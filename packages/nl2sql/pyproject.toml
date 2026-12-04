@@ -41,7 +41,8 @@ dependencies = [
     "pyarrow>=14.0.0",
     "pybreaker>=1.3.0",
     "polars>=1.44",
-    "duckdb>=1.5",
+    # shortcut: duckdb 2 is untested and changes the plan `estimate` reads; verify the adapter against it and lift the cap.
+    "duckdb>=1.5,<2",
     # nl2sql.config.load_env_file loads the .env next to nl2sql.yaml for the
     # entry points.
     "python-dotenv>=1.0.0",

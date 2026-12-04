@@ -27,7 +27,8 @@ dependencies = [
     "nl2sql-engine~=0.10.0", # x-release-please-version
     "rich>=13.0.0",
     # typer no longer has an [all] extra; asking for it only warns.
-    "typer>=0.9.0",
+    # shortcut: typer 0.28+ is untested and 0.29 drops click and `click_type`, which breaks every command; port the two choice options and lift the cap.
+    "typer>=0.9.0,<0.28",
     "typing_extensions>=4.0",
     # The terminal app, `nl2sql chat`; a normal dependency, not an extra.
     "textual>=0.80",
