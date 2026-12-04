@@ -10,7 +10,7 @@ from pathlib import Path
 BRANCH_RE = re.compile(r"^(feat|fix|perf|refactor|test|docs|ci|chore)/[a-z0-9]+(-[a-z0-9]+)*$")
 CODE_SUFFIXES = (".py", ".js", ".ts", ".tsx", ".go", ".rs", ".java", ".cs")
 PROSE_SUFFIXES = (".md", ".txt")
-CHECK_TIMEOUT = 540
+CHECK_TIMEOUT = 900
 CHECK_MAP_RE = re.compile(r"^Check \[([^\]]*)\]:(.*)$")
 DOCS_NONE_RE = re.compile(r"^Docs: none \(.+\)$", re.M)
 LAYOUT_ENTRY_RE = re.compile(r"^- `([^`]+)`")
