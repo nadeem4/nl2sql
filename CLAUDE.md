@@ -13,11 +13,11 @@ API, CLI), a web app inside the API package, and a hosted demo.
 
 ## Check and release
 
-Check command: pytest -m "not integration and not realdb" -q && mkdocs build --strict
+Check command: pytest packages/nl2sql/tests/architecture -q && mkdocs build --strict
 Check [docs/**, mkdocs.yml]: mkdocs build --strict
 Check [nl2sql-ui/**]: npm --prefix nl2sql-ui test
 
-Optional `Check [glob, glob]: command` lines run only that command when every changed file matches a glob. The slower suites CI runs are under [Checks](#checks).
+Optional `Check [glob, glob]: command` lines run only that command when every changed file matches a glob. The check command is the fast local gate; the full unit suite runs in CI only (`test.yml`), never as a whole on the laptop. The suites CI runs are under [Checks](#checks).
 
 Release targets:
 - nl2sql-sdk: pypi, from packages/sdk, auto-release: no
