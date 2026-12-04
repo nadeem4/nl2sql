@@ -73,7 +73,8 @@ mssql = [
 ]
 mysql = ["pymysql[rsa]>=1.1.0"]  # rsa: cryptography, for MySQL 8's default caching_sha2_password login
 # The `otel` observer: OpenTelemetry metrics and traces, exported over OTLP.
-otel = ["opentelemetry-api>=1.20.0", "opentelemetry-sdk>=1.20.0", "opentelemetry-exporter-otlp>=1.20.0"]
+# shortcut: capped below 1.46, whose get_logger no longer takes the positional arguments FastAPI passes; lift when FastAPI calls it by keyword
+otel = ["opentelemetry-api>=1.20.0,<1.46", "opentelemetry-sdk>=1.20.0,<1.46", "opentelemetry-exporter-otlp>=1.20.0,<1.46"]
 postgres = ["psycopg2-binary>=2.9"]
 all = [
     "duckdb",
