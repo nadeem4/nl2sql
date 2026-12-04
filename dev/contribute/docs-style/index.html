@@ -6192,7 +6192,8 @@
 <li><strong>Code, tests and comments never cite doc sections.</strong> Tests are named after what they test. <em>Why: a section number breaks silently when the doc is edited, and a comment should explain the code, not point away from it.</em></li>
 <li><strong>Diagrams are Mermaid with no forced colours on anything GitHub or the docs site renders.</strong> <em>Why: the reader picks the theme, and a forced colour can be unreadable on a dark canvas. Carry emphasis in shape and layout.</em></li>
 <li><strong>Docs change in the same PR as the code.</strong> <em>Why: a doc that lags is worse than no doc.</em></li>
-<li><strong>Moved pages keep their old URLs working, through <code>mkdocs-redirects</code>.</strong> Add an entry to <code>redirect_maps</code> in <code>mkdocs.yml</code> for every page you move or rename. <em>Why: people bookmark, link and search for pages; a move should not break them.</em></li>
+<li><strong>Moved pages keep their old URLs working, through <code>mkdocs-redirects</code>.</strong> Add an entry to <code>redirect_maps</code> in <code>mkdocs.yml</code> for every page you move or rename. <em>Why: people bookmark, link and search for pages; a move should not break them.</em>
+   A link to the docs site from outside <code>docs/</code> (a README, <code>SECURITY.md</code>, code) names a version, usually <code>https://nadeem4.github.io/nl2sql/latest/&lt;page&gt;/</code>: the site keeps one copy per release, and only its front page redirects. <code>packages/nl2sql/tests/unit/test_docs_site_links.py</code> checks it.</li>
 </ol>
 <h2 id="checking-a-change">Checking a change</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">DISABLE_MKDOCS_2_WARNING</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
