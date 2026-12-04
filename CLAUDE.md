@@ -45,6 +45,7 @@ All five release together when the release-please PR merges; the steps are in `d
 - `packages/nl2sql/src/nl2sql/evaluation/suites/`: eval suite YAML; start at `suite.py`
 - `testbed/`: real-database test bed; start at `docker-compose.yml`
 - `scripts/`: dev and release tooling; start at `testbed.py`, `fresh_install_check.py`
+- `examples/`: runnable SDK examples; start at `01_quickstart_sqlite.py`
 - `deploy/`: Compose and Hugging Face Space configs; start at `compose/README.md`
 - `.github/workflows/`: CI; start at `test.yml`
 
