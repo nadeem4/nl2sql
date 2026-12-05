@@ -48,8 +48,8 @@ no model, so tests that index real data run key-free.
 - **`test`** runs `pytest -n auto -m "not integration and not realdb"`, in parallel
   across the runner's cores (`pytest-xdist`), on Python 3.12 for a pull request and
   on 3.12 and 3.13 for a push to `main`. This is the fast job and must stay fast.
-- **`integration`** runs `pytest -n auto --dist loadfile -m "integration and not llm"`
-  on one Python version, one test file per worker at a time, after writing and indexing a demo project (`nl2sql init --demo
+- **`integration`** runs `pytest -m "integration and not llm"` on one Python
+  version, serially (the embedder already uses every core), after writing and indexing a demo project (`nl2sql init --demo
   demo-ci` and `nl2sql --config demo-ci/nl2sql.yaml index`), key-free with the
   local embedder. The ONNX model is cached across runs. That
   subset covers schema indexing, datasource resolution, schema retrieval,
@@ -63,7 +63,10 @@ The `code-changes` job decides which jobs a pull request runs, from the files it
 |---|---|
 | only documentation (`docs/**` or Markdown files) | `docs` |
 | only the web app (`nl2sql-ui/**`) | `web`, `build`, `api-image`, `fresh-install`, `docs` |
-| anything else | every job; `web` only when `nl2sql-ui/**` also changes |
+| anything else | `test`, `integration`, `docs`, plus the rows below |
+| engine, SDK or CLI source, or `benchmarks/**` | `eval-gates` |
+| a `pyproject.toml`, the `Dockerfile`, `deploy/**`, the web app, the API's source or `scripts/fresh_install_check.py` | `build`, `api-image`, `fresh-install` |
+| `nl2sql-ui/**` | `web` |
 
 Both test jobs print their 25 slowest tests (`--durations=25`).
 
