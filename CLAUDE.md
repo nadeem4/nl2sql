@@ -1,4 +1,55 @@
-# Working in this repo
+# NL2SQL
+
+A natural-language-to-SQL engine for developers: the model emits a typed plan and a
+datasource adapter turns it into SQL. Ships as four PyPI packages (SDK, engine, REST
+API, CLI), a web app inside the API package, and a hosted demo.
+
+## Constraints
+
+- Who uses it: no users yet; the owner, plus developers trying the PyPI packages and the hosted demo.
+- Scale: one developer on a low-memory laptop; schemas tested up to Pagila size.
+- Optimises for: answer accuracy first, then a working demo.
+- Will not spend effort on: scale-only problems, the multi-project platform, demo-limit hardening.
+
+## Check and release
+
+Check command: pytest packages/nl2sql/tests/architecture -q && mkdocs build --strict
+Check [docs/**, mkdocs.yml]: mkdocs build --strict
+Check [nl2sql-ui/**]: npm --prefix nl2sql-ui test
+
+Optional `Check [glob, glob]: command` lines run only that command when every changed file matches a glob. The check command is the fast local gate; the full unit suite runs in CI only (`test.yml`), never as a whole on the laptop. The suites CI runs are under [Checks](#checks).
+
+Release targets:
+- nl2sql-sdk: pypi, from packages/sdk, auto-release: no
+- nl2sql-engine: pypi, from packages/nl2sql, auto-release: no
+- nl2sql-api: pypi, from packages/api, auto-release: no
+- nl2sql-cli: pypi, from nl2sql-cli, auto-release: no
+- demo: hf-space (nadeem4nk/nl2sql-demo), from deploy/huggingface, auto-release: no
+
+All five release together when the release-please PR merges; the steps are in `docs/contribute/releasing.md`, which wins over any generic release recipe.
+
+## Commands
+
+- Setup: `py -3.13 -m venv .venv`, then `.\.venv\Scripts\python.exe -m pip install -e packages/sdk -e "packages/nl2sql[postgres,duckdb]" -e packages/api -e "nl2sql-cli[web]"` and `.\.venv\Scripts\python.exe -m pip install --group dev` (`CONTRIBUTING.md`)
+- Run: `nl2sql demo`
+
+## Layout
+
+- `packages/nl2sql/`: the engine, `import nl2sql`; start at `src/nl2sql/__init__.py` (facade), tests in `tests/`
+- `packages/sdk/`: adapter SDK `nl2sql_sdk` (pydantic and stdlib only); start at `src/nl2sql_sdk/`
+- `packages/api/`: FastAPI REST app `nl2sql_api`; start at `src/nl2sql_api/main.py`
+- `nl2sql-cli/`: the `nl2sql` command; start at `src/nl2sql_cli/main.py`
+- `nl2sql-ui/`: React/Vite web app, built into the API wheel; start at `src/main.jsx`, then `src/App.jsx`
+- `docs/`: MkDocs site, built with `--strict`; start at `docs/index.md` and the `mkdocs.yml` nav
+- `benchmarks/`: recorded eval baselines (`plans/`, `retrieval/`, `tier2/`); start at `benchmarks/README.md`
+- `packages/nl2sql/src/nl2sql/evaluation/suites/`: eval suite YAML; start at `suite.py`
+- `testbed/`: real-database test bed; start at `docker-compose.yml`
+- `scripts/`: dev and release tooling; start at `testbed.py`, `fresh_install_check.py`
+- `examples/`: runnable SDK examples; start at `01_quickstart_sqlite.py`
+- `deploy/`: Compose and Hugging Face Space configs; start at `compose/README.md`
+- `.github/workflows/`: CI; start at `test.yml`
+
+## Conventions
 
 Hard rules, with the reason in one line each. The reasoning, the examples and the
 enforcement points are in [`docs/how-it-works/invariants.md`](docs/how-it-works/invariants.md);
