@@ -456,7 +456,7 @@ The whole release flow is in [Releasing](../contribute/releasing.md).
 **A push to `main` does not deploy the Space.** A merge reaches the Space with
 the next release, so the public demo never runs code no release contains and a
 broken merge cannot reach visitors before anyone has decided to ship it. Nothing is lost by waiting: the `fresh-install`
-job on every pull request builds the wheels, installs them as a user would and
+job, on every pull request that changes packaging and on every push to `main`, builds the wheels, installs them as a user would and
 boots this exact command, so a change that would break the Space fails its PR.
 To see a change running on a Space before it is released, deploy it to a
 scratch Space of your own (below), never to the public one.

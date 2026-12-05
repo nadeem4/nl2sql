@@ -21,7 +21,7 @@ fails the suite rather than review.
 
 ## Prerequisites
 
-- Python 3.12+ (CI tests 3.12 and 3.13)
+- Python 3.12+ (CI tests 3.12 on pull requests, 3.12 and 3.13 on `main`)
 - Docker (required for integration tests that spin up databases)
 
 ## Local setup
@@ -96,7 +96,7 @@ is expected, not a regression.
 ### The web app
 
 The web app (`nl2sql-ui/`) unit tests use Node's built-in runner, and CI's `web` job runs
-them on every pull request, then builds the page and writes its size to the job
+them on every pull request that changes `nl2sql-ui/`, then builds the page and writes its size to the job
 summary. To reproduce it:
 
 ```bash

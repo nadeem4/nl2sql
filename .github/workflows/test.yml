@@ -11,14 +11,20 @@ permissions:
   pull-requests: read
 
 jobs:
-  # True when the pull request touches anything but documentation, so the two
-  # slow jobs below are skipped on a docs-only change. A skipped job counts as
-  # passing for merge. Pushes to main always run them. The `docs` job still
-  # builds the docs on every run.
+  # Decides which jobs a pull request needs, from the files it changes. `code`:
+  # anything but documentation. `python`: anything but documentation and the
+  # web app's source. `ui`: the web app's source. `engine`: source the eval
+  # gates measure. `packaging`: what decides the wheels, the image and the
+  # served page. A skipped job counts as passing for merge. Pushes to main run
+  # every job. The `docs` job builds the docs on every run.
   code-changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code || 'true' }}
+      python: ${{ steps.filter.outputs.python || 'true' }}
+      ui: ${{ steps.filter.outputs.ui || 'true' }}
+      engine: ${{ steps.areas.outputs.engine || 'true' }}
+      packaging: ${{ steps.areas.outputs.packaging || 'true' }}
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
@@ -33,13 +39,44 @@ jobs:
               - '**'
               - '!docs/**'
               - '!**/*.md'
+            python:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
+              - '!nl2sql-ui/**'
+            ui:
+              - 'nl2sql-ui/**'
 
+      - uses: dorny/paths-filter@v3
+        id: areas
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            engine:
+              - 'packages/nl2sql/src/**'
+              - 'packages/sdk/src/**'
+              - 'nl2sql-cli/src/**'
+              - 'benchmarks/**'
+              - '.github/workflows/test.yml'
+            packaging:
+              - '**/pyproject.toml'
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'deploy/**'
+              - 'nl2sql-ui/**'
+              - 'packages/api/src/**'
+              - 'scripts/fresh_install_check.py'
+              - '.github/workflows/test.yml'
+
+  # A pull request runs one Python version; a push to main runs both.
   test:
+    needs: code-changes
+    if: needs.code-changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ${{ fromJSON(github.event_name == 'push' && '["3.12", "3.13"]' || '["3.12"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,7 +96,7 @@ jobs:
       - name: Install packages
         run: |
           python -m pip install --upgrade pip
-          pip install -e packages/sdk -e "packages/nl2sql[postgres,duckdb,anthropic,otel,mcp]" -e packages/api -e nl2sql-cli pytest pytest-randomly
+          pip install -e packages/sdk -e "packages/nl2sql[postgres,duckdb,anthropic,otel,mcp]" -e packages/api -e nl2sql-cli pytest pytest-randomly pytest-xdist
 
       # Anything needing generated demo data or a downloaded model is marked
       # `integration` and runs in the job below. Only the four modules whose
@@ -67,14 +104,16 @@ jobs:
       # in CI. Tests marked `realdb` need the test bed's real servers and run
       # in realdb.yml.
       - name: Run tests
-        run: pytest -m "not integration and not realdb"
+        run: pytest -n auto --durations=25 -m "not integration and not realdb"
 
   # The tests marked `integration` that need neither an LLM API key nor an
   # external database: the Chinook SQLite demo and the local ONNX embedder are
-  # enough. Kept separate from the unit job so that one stays fast.
+  # enough. Kept separate from the unit job so that one stays fast. Serial on
+  # purpose: the embedder already uses every core, so parallel workers only
+  # slow each other down (measured: 550 s on four workers, 586 s on one).
   integration:
     needs: code-changes
-    if: needs.code-changes.outputs.code == 'true'
+    if: needs.code-changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     env:
       EMBEDDING_PROVIDER: local
@@ -123,13 +162,13 @@ jobs:
       # hand-written gold plan through the validator, generator and executor,
       # once per demo role.
       - name: Run key-free integration tests
-        run: pytest -m "integration and not llm"
+        run: pytest --durations=25 -m "integration and not llm"
 
   # The key-free eval gates, in parallel with `integration`: they need the
   # indexed demo and the model cache, not the integration tests.
   eval-gates:
     needs: code-changes
-    if: needs.code-changes.outputs.code == 'true'
+    if: needs.code-changes.outputs.engine == 'true'
     runs-on: ubuntu-latest
     env:
       EMBEDDING_PROVIDER: local
@@ -218,6 +257,8 @@ jobs:
   # writes the page nl2sql-api serves (index.html and its chunks); its size goes
   # to the job summary so growth shows up in review.
   web:
+    needs: code-changes
+    if: needs.code-changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -244,6 +285,8 @@ jobs:
           echo "Built web app (nl2sql-ui): ${size} bytes" >> "$GITHUB_STEP_SUMMARY"
 
   build:
+    needs: code-changes
+    if: needs.code-changes.outputs.packaging == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -303,6 +346,8 @@ jobs:
   # release did, so v0.2.0 reached PyPI with an image still on Python 3.11
   # that pip refused to install the packages into.
   api-image:
+    needs: code-changes
+    if: needs.code-changes.outputs.packaging == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

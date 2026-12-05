@@ -45,10 +45,11 @@ no model, so tests that index real data run key-free.
 
 `.github/workflows/test.yml` has three test jobs over the source tree:
 
-- **`test`** runs `pytest -m "not integration and not realdb"` across Python 3.12 and 3.13.
-  This is the fast job and must stay fast.
+- **`test`** runs `pytest -n auto -m "not integration and not realdb"`, in parallel
+  across the runner's cores (`pytest-xdist`), on Python 3.12 for a pull request and
+  on 3.12 and 3.13 for a push to `main`. This is the fast job and must stay fast.
 - **`integration`** runs `pytest -m "integration and not llm"` on one Python
-  version, after writing and indexing a demo project (`nl2sql init --demo
+  version, serially (the embedder already uses every core), after writing and indexing a demo project (`nl2sql init --demo
   demo-ci` and `nl2sql --config demo-ci/nl2sql.yaml index`), key-free with the
   local embedder. The ONNX model is cached across runs. That
   subset covers schema indexing, datasource resolution, schema retrieval,
@@ -56,7 +57,18 @@ no model, so tests that index real data run key-free.
   it with `--collect-only -q` for the current list.
 - **`eval-gates`** runs in parallel with `integration`: the same demo project and model cache, then the three key-free eval gates (plans, retrieval, routing; see [Evals](../evals/index.md#in-ci)) and the upload of their reports.
 
-`integration` and `eval-gates` are skipped, and count as passing, on a pull request that changes only documentation (`docs/**` or Markdown files); the `code-changes` job decides.
+The `code-changes` job decides which jobs a pull request runs, from the files it changes. A skipped job counts as passing, and a push to `main` runs every job.
+
+| The pull request changes | Jobs that run |
+|---|---|
+| only documentation (`docs/**` or Markdown files) | `docs` |
+| only the web app (`nl2sql-ui/**`) | `web`, `build`, `api-image`, `fresh-install`, `docs` |
+| anything else | `test`, `integration`, `docs`, plus the rows below |
+| engine, SDK or CLI source, or `benchmarks/**` | `eval-gates` |
+| a `pyproject.toml`, the `Dockerfile`, `deploy/**`, the web app, the API's source or `scripts/fresh_install_check.py` | `build`, `api-image`, `fresh-install` |
+| `nl2sql-ui/**` | `web` |
+
+Both test jobs print their 25 slowest tests (`--durations=25`).
 
 A separate workflow, `.github/workflows/realdb.yml`, runs `pytest -m realdb`
 against the [test bed](test-bed.md) on GitHub's runners: on pull requests that

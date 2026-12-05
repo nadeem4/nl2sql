@@ -37,7 +37,7 @@ flowchart TD
     SP --> SS[space-smoke: the live Space<br/>reports version X.Y.Z]
 ```
 
-The same chain runs on every pull request up to the point of publishing: the
+The same chain runs on every pull request that changes packaging (see [Testing](testing.md)), and on every push to `main`, up to the point of publishing: the
 `build` and `fresh-install` jobs in `test.yml` build the wheels, install them
 the way a user does and boot the demo, and the `api-image` job builds the GHCR
 image from the root `Dockerfile` (without pushing it), so a release does
@@ -231,7 +231,7 @@ the release decision.
    (`>=3.12`), or pip refuses to install the SDK and this job fails after PyPI
    and the docs have published. `tests/unit/test_docker_images.py` checks every
    Dockerfile's base against every `pyproject.toml`, and the `api-image` job
-   in `test.yml` builds this image on every pull request.
+   in `test.yml` builds this image on every pull request that changes packaging and on every push to `main`.
 
 4. **`docs`** — `needs: pypi`, likewise after all four uploads.
    `mike deploy --push --update-aliases $TAG latest` adds a versioned copy of
