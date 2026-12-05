@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.10.1](https://github.com/nadeem4/nl2sql/compare/v0.10.0...v0.10.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** cap opentelemetry-api below 1.46, which breaks every REST request ([#455](https://github.com/nadeem4/nl2sql/issues/455)) ([b5c3190](https://github.com/nadeem4/nl2sql/commit/b5c3190eaf16722b216d01257a0b6abc9775b341))
+* **deps:** cap typer below 0.28 and duckdb below 2 ([#452](https://github.com/nadeem4/nl2sql/issues/452)) ([90c187e](https://github.com/nadeem4/nl2sql/commit/90c187e1a4910bdd720ca8f8039d3e14f5e30836))
+* **docs:** link to docs pages through /latest/ so they resolve ([#449](https://github.com/nadeem4/nl2sql/issues/449)) ([6081ae6](https://github.com/nadeem4/nl2sql/commit/6081ae60d749e94ac7979398fb840ac5d1479e0d))
+* **engine:** keep parse-and-retry with langchain-openai 1.7's refusal check ([#450](https://github.com/nadeem4/nl2sql/issues/450)) ([7aaf05f](https://github.com/nadeem4/nl2sql/commit/7aaf05fbed52f3a58fe574715acdf4c26b43b94b))
+* **testbed:** repin the Sakila archive after MySQL re-published it ([#453](https://github.com/nadeem4/nl2sql/issues/453)) ([5ab4e21](https://github.com/nadeem4/nl2sql/commit/5ab4e2138d5a1f53a2c5481c489cf1eb42cbf2a3))
+
+
+### Documentation
+
+* none (CLAUDE.md is the doc) ([09e8074](https://github.com/nadeem4/nl2sql/commit/09e80745b6d0289093338d2c621315ec942e984d))
+* none (dependency pin only; no documented behaviour changes) ([90c187e](https://github.com/nadeem4/nl2sql/commit/90c187e1a4910bdd720ca8f8039d3e14f5e30836))
+* none (the docs do not quote the hash) ([5ab4e21](https://github.com/nadeem4/nl2sql/commit/5ab4e2138d5a1f53a2c5481c489cf1eb42cbf2a3))
+
 ## [0.10.0](https://github.com/nadeem4/nl2sql/compare/v0.9.1...v0.10.0) (2026-11-04)
 
 
