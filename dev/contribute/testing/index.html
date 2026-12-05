@@ -2860,10 +2860,11 @@ model directly. Nothing else in the directory needs a key: indexing calls
 no model, so tests that index real data run key-free.</p>
 <p><code>.github/workflows/test.yml</code> has three test jobs over the source tree:</p>
 <ul>
-<li><strong><code>test</code></strong> runs <code>pytest -m "not integration and not realdb"</code> across Python 3.12 and 3.13.
-  This is the fast job and must stay fast.</li>
+<li><strong><code>test</code></strong> runs <code>pytest -n auto -m "not integration and not realdb"</code>, in parallel
+  across the runner's cores (<code>pytest-xdist</code>), on Python 3.12 for a pull request and
+  on 3.12 and 3.13 for a push to <code>main</code>. This is the fast job and must stay fast.</li>
 <li><strong><code>integration</code></strong> runs <code>pytest -m "integration and not llm"</code> on one Python
-  version, after writing and indexing a demo project (<code>nl2sql init --demo
+  version, serially (the embedder already uses every core), after writing and indexing a demo project (<code>nl2sql init --demo
   demo-ci</code> and <code>nl2sql --config demo-ci/nl2sql.yaml index</code>), key-free with the
   local embedder. The ONNX model is cached across runs. That
   subset covers schema indexing, datasource resolution, schema retrieval,
@@ -2871,7 +2872,42 @@ no model, so tests that index real data run key-free.</p>
   it with <code>--collect-only -q</code> for the current list.</li>
 <li><strong><code>eval-gates</code></strong> runs in parallel with <code>integration</code>: the same demo project and model cache, then the three key-free eval gates (plans, retrieval, routing; see <a href="../../evals/#in-ci">Evals</a>) and the upload of their reports.</li>
 </ul>
-<p><code>integration</code> and <code>eval-gates</code> are skipped, and count as passing, on a pull request that changes only documentation (<code>docs/**</code> or Markdown files); the <code>code-changes</code> job decides.</p>
+<p>The <code>code-changes</code> job decides which jobs a pull request runs, from the files it changes. A skipped job counts as passing, and a push to <code>main</code> runs every job.</p>
+<table>
+<thead>
+<tr>
+<th>The pull request changes</th>
+<th>Jobs that run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>only documentation (<code>docs/**</code> or Markdown files)</td>
+<td><code>docs</code></td>
+</tr>
+<tr>
+<td>only the web app (<code>nl2sql-ui/**</code>)</td>
+<td><code>web</code>, <code>build</code>, <code>api-image</code>, <code>fresh-install</code>, <code>docs</code></td>
+</tr>
+<tr>
+<td>anything else</td>
+<td><code>test</code>, <code>integration</code>, <code>docs</code>, plus the rows below</td>
+</tr>
+<tr>
+<td>engine, SDK or CLI source, or <code>benchmarks/**</code></td>
+<td><code>eval-gates</code></td>
+</tr>
+<tr>
+<td>a <code>pyproject.toml</code>, the <code>Dockerfile</code>, <code>deploy/**</code>, the web app, the API's source or <code>scripts/fresh_install_check.py</code></td>
+<td><code>build</code>, <code>api-image</code>, <code>fresh-install</code></td>
+</tr>
+<tr>
+<td><code>nl2sql-ui/**</code></td>
+<td><code>web</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both test jobs print their 25 slowest tests (<code>--durations=25</code>).</p>
 <p>A separate workflow, <code>.github/workflows/realdb.yml</code>, runs <code>pytest -m realdb</code>
 against the <a href="../test-bed/">test bed</a> on GitHub's runners: on pull requests that
 change database-facing code, nightly on <code>main</code>, and on demand before a

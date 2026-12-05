@@ -3144,7 +3144,7 @@ the outside before the release counts as done.</p>
     PY --&gt; PS[pypi-smoke: pip install the release&lt;br/&gt;from PyPI, boot the demo]
     PS --&gt; SP[publish_space.yml: Space pinned to&lt;br/&gt;nl2sql-cli[web] == X.Y.Z]
     SP --&gt; SS[space-smoke: the live Space&lt;br/&gt;reports version X.Y.Z]</code></pre>
-<p>The same chain runs on every pull request up to the point of publishing: the
+<p>The same chain runs on every pull request that changes packaging (see <a href="../testing/">Testing</a>), and on every push to <code>main</code>, up to the point of publishing: the
 <code>build</code> and <code>fresh-install</code> jobs in <code>test.yml</code> build the wheels, install them
 the way a user does and boot the demo, and the <code>api-image</code> job builds the GHCR
 image from the root <code>Dockerfile</code> (without pushing it), so a release does
@@ -3365,7 +3365,7 @@ the release decision.</p>
    (<code>&gt;=3.12</code>), or pip refuses to install the SDK and this job fails after PyPI
    and the docs have published. <code>tests/unit/test_docker_images.py</code> checks every
    Dockerfile's base against every <code>pyproject.toml</code>, and the <code>api-image</code> job
-   in <code>test.yml</code> builds this image on every pull request.</p>
+   in <code>test.yml</code> builds this image on every pull request that changes packaging and on every push to <code>main</code>.</p>
 </li>
 <li>
 <p><strong><code>docs</code></strong> — <code>needs: pypi</code>, likewise after all four uploads.
