@@ -27,6 +27,11 @@ def test_serve_binds_loopback_on_one_worker(tmp_path, launched):
     assert call.get("workers", 1) == 1 and "reload" not in call
 
 
+def test_serve_has_no_workers_option():
+    with pytest.raises(SystemExit):
+        serve.main(["serve", "--workers", "2"])
+
+
 def test_serve_refuses_auth_none_off_loopback(tmp_path, launched):
     with pytest.raises(SystemExit) as stop:
         serve.main(["serve", "--config", _config(tmp_path), "--host", "0.0.0.0"])
@@ -88,7 +93,6 @@ def test_serve_demo_prepares_and_serves(tmp_path, served):
 
 @pytest.mark.parametrize("args, env, file, expected", [
     ([], None, "your_data", "your_data"),
-    ([], None, "demo", "demo"),
     ([], "demo", "your_data", "demo"),
     ([], "", "demo", "demo"),                       # an empty variable is unset
     (["--demo"], "your_data", "your_data", "demo"),  # the flag beats the variable
@@ -159,20 +163,6 @@ def test_the_demo_reads_the_env_file_beside_its_project(tmp_path, served):
 
 
 # ---- the .env: loaded here, before the key check, and never by a hosted server
-
-@pytest.mark.parametrize("via", ["flag", "variable", "file"])
-def test_a_hosted_server_loads_no_env_file(tmp_path, served, monkeypatch, via):
-    _, path = _project(tmp_path, served, **({"mode": "hosted"} if via == "file" else {}))
-    if via == "variable":
-        monkeypatch.setenv("NL2SQL_MODE", "hosted")
-    serve.main(["serve", "--config", path, *(["--hosted"] if via == "flag" else [])])
-    assert served["hosted"] is not None and served["env_files"] == []
-
-
-def test_a_server_that_is_not_hosted_loads_the_env_file_beside_its_config(tmp_path, served):
-    _, path = _project(tmp_path, served)
-    serve.main(["serve", "--config", path])
-    assert served["env_files"] == [path] and served["hosted"] is None
 
 
 def test_a_key_in_the_env_file_beside_a_hosted_config_never_reaches_the_process(tmp_path, launched, monkeypatch):

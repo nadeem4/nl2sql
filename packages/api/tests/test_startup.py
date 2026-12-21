@@ -150,52 +150,28 @@ def test_api_lifespan_runs_the_scheduler(tmp_path, monkeypatch):
             del app.state.engine
 
 
-def test_the_scheduler_runs_until_shutdown_and_survives_a_failure():
+@pytest.mark.parametrize("name, namespace, method, result", [
+    ("run_schedules", "dashboards", "run_scheduled", []),
+    ("purge_daily", "storage", "purge", {"traces": 0, "results": 0}),
+])
+def test_a_background_loop_runs_until_shutdown_and_survives_a_failure(name, namespace, method, result):
     import asyncio
     from types import SimpleNamespace
 
-    from nl2sql_api.main import run_schedules
+    from nl2sql_api import main
 
     calls = []
 
-    def run_scheduled():
+    def work():
         calls.append(1)
         if len(calls) == 1:
             raise OSError("disk busy")
-        return []
+        return result
 
-    engine = SimpleNamespace(dashboards=SimpleNamespace(run_scheduled=run_scheduled))
-
-    async def run():
-        task = asyncio.create_task(run_schedules(engine, interval_s=0.01))
-        while len(calls) < 3:
-            await asyncio.sleep(0.01)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-
-    asyncio.run(run())
-    assert len(calls) >= 3
-
-
-def test_the_daily_purge_runs_until_shutdown_and_survives_a_failure():
-    import asyncio
-    from types import SimpleNamespace
-
-    from nl2sql_api.main import purge_daily
-
-    calls = []
-
-    def purge():
-        calls.append(1)
-        if len(calls) == 1:
-            raise OSError("disk busy")
-        return {"traces": 0, "results": 0}
-
-    engine = SimpleNamespace(storage=SimpleNamespace(purge=purge))
+    engine = SimpleNamespace(**{namespace: SimpleNamespace(**{method: work})})
 
     async def run():
-        task = asyncio.create_task(purge_daily(engine, interval_s=0.01))
+        task = asyncio.create_task(getattr(main, name)(engine, interval_s=0.01))
         while len(calls) < 3:
             await asyncio.sleep(0.01)
         task.cancel()

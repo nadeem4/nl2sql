@@ -106,12 +106,6 @@ def test_an_approver_denies_with_a_reason(served):
 
     assert denied.status_code == 200, denied.text
     assert denied.json()["status"] == "denied"
-
-
-def test_a_denial_needs_no_body(served):
-    client, request, who = served
-    who["user"] = DBA
-
     assert client.post(f"/api/v1/approvals/{request.id}/deny").status_code == 200
 
 

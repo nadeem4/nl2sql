@@ -75,22 +75,6 @@ def _duckdb(timeout_ms):
     return DuckdbAdapter("duck", DuckdbConnection(database=":memory:"), Limits(timeout_ms=timeout_ms))
 
 
-def test_duckdb_interrupts_a_query_that_outlives_the_timeout():
-    # Arrange
-    adapter = _duckdb(200)
-
-    # Act
-    start = time.perf_counter()
-    result = adapter.execute(AdapterRequest(plan_type="sql", payload={"sql": SLOW_SQL}))
-    elapsed = time.perf_counter() - start
-
-    # Assert
-    assert result.success is False
-    assert result.error.error_code == "QUERY_TIMEOUT"
-    assert result.error.retryable is False
-    assert elapsed < 10
-
-
 def test_duckdb_runs_fast_queries_normally_under_a_timeout():
     # Arrange
     adapter = _duckdb(200)

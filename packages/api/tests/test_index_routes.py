@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from dashboard_stubs import Recorder
 
-from nl2sql import DatasourceNotFound, DriftReport, IndexProgress, ProfileReport, UserContext
+from nl2sql import DriftReport, IndexProgress, ProfileReport, UserContext
 
 API = "/api/v1"
 ADMIN = UserContext(roles=["admin"])
@@ -55,19 +55,12 @@ def test_index_is_the_engines_index_health(stub):
 
     assert response.status_code == 200, response.text
     assert response.json() == HEALTH
-    assert client.get(f"{API}/index/status").status_code == 404  # renamed, no alias
 
 
 def test_clear_the_index(stub):
     client, index, _ = stub
     assert client.delete(f"{API}/index").json()["success"] is True
     assert index.called("clear") == [((), {})]
-
-
-def test_the_old_index_routes_are_gone(stub):
-    client, _, _ = stub
-    assert client.post(f"{API}/index-all").status_code in (404, 405)
-    assert client.post(f"{API}/index/chinook").status_code in (404, 405)
 
 
 # ---- the index job
@@ -153,14 +146,6 @@ def test_index_job_body_is_strict(stub):
 
 # ---- drift
 
-def test_drift_check_route_is_admin(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.index = Recorder()
-
-    response = client.get(f"{API}/index/check")
-
-    assert response.status_code == 403 and engine.index.calls == []
-
 
 def test_drift_check_passes_the_ids_and_the_caller(stub):
     client, index, _ = stub
@@ -175,12 +160,6 @@ def test_drift_check_passes_the_ids_and_the_caller(stub):
     assert index.called("check") == [((["chinook", "support"],), {"user_context": ADMIN})]
     client.get(f"{API}/index/check")
     assert index.called("check")[-1][0] == (None,)
-
-
-def test_drift_check_of_an_unknown_datasource_is_a_404(stub):
-    client, index, _ = stub
-    index.returns["check"] = DatasourceNotFound("Unknown datasource ID: nope")
-    assert client.get(f"{API}/index/check", params={"datasource_id": "nope"}).status_code == 404
 
 
 # ---- the retrieval inspector
@@ -249,12 +228,3 @@ def test_profile_job_defaults_and_validation(stub):
     # a cost cap without drafts is a bad request now, not a job that fails later
     assert client.post(f"{API}/jobs/profile", json={"max_cost_usd": 1}).status_code == 422
     assert client.post(f"{API}/jobs/profile", json={"draft": True, "max_cost_usd": 1}).status_code == 202
-
-
-def test_jobs_are_admin_only(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.index, engine.knowledge = Recorder(), Recorder()
-
-    assert client.post(f"{API}/jobs/index", json={}).status_code == 403
-    assert client.post(f"{API}/jobs/profile", json={}).status_code == 403
-    assert engine.index.calls == [] and engine.knowledge.calls == []

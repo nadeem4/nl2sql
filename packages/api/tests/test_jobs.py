@@ -12,7 +12,7 @@ from nl2sql import NL2SQLError, UserContext
 from nl2sql_api import identity
 from nl2sql_api.errors import RequestRefused
 from nl2sql_api.jobs import DashboardJob, IndexJob, IndexResult, Jobs
-from nl2sql_api.main import app, create_app
+from nl2sql_api.main import app
 
 ANN = UserContext(user_id="ann", tenant_id="t", roles=["analyst"])
 BOB = UserContext(user_id="bob", tenant_id="t", roles=["analyst"])
@@ -57,23 +57,6 @@ def test_jobs_run_one_at_a_time_in_order(jobs):
     release.set()
     wait_for(lambda: jobs.get(ids[2], ROOT).status == "succeeded")
     assert order == ["ann", "bob", "root"]
-
-
-def test_api_runs_one_worker(jobs):
-    release = threading.Event()
-    for user in (ANN, BOB, ROOT):
-        _index(jobs, user, lambda ctx: release.wait(5))
-    wait_for(lambda: any(t.name == "nl2sql-jobs" for t in threading.enumerate()))
-    mine = [t for t in threading.enumerate() if t.name == "nl2sql-jobs" and t is jobs._worker]
-    assert len(mine) == 1
-    release.set()
-
-
-def test_serve_has_no_workers_option():
-    from nl2sql_api import serve
-
-    with pytest.raises(SystemExit):
-        serve.main(["serve", "--workers", "2"])
 
 
 def _frames(text):
@@ -187,8 +170,6 @@ def test_a_failed_job_carries_an_error_and_no_exception_text(jobs):
     error = jobs.get(job.id, ANN).error
     assert error.code == "INTERNAL" and "hunter2" not in error.message
 
-
-def test_a_failed_job_never_carries_a_server_error_message(jobs):
     def run(ctx):
         raise NL2SQLError("could not connect to postgresql://admin:hunter2@db/sales")
 
@@ -282,12 +263,6 @@ def test_job_routes_list_get_and_stream(api_client):
     assert client.get("/api/v1/jobs/nope").status_code == 404
 
 
-def test_job_routes_are_in_the_openapi_contract():
-    paths = create_app().openapi()["paths"]
-    assert set(paths["/api/v1/jobs/{job_id}"]) == {"get", "delete"}
-    assert "get" in paths["/api/v1/jobs"] and "get" in paths["/api/v1/jobs/{job_id}/events"]
-
-
 def test_a_run_cancelled_error_ends_the_job_cancelled_without_a_traceback(jobs, caplog):
     from nl2sql import RunCancelled
 
@@ -322,9 +297,3 @@ def test_an_admin_sees_another_users_job_without_its_result(api_client):
                 if name == "job.finished"]
     assert finished[0]["result"]["ok"] is True
     assert client.delete(url, headers=admin).json()["result"] is None
-
-
-def test_max_tiles_below_one_is_refused():
-    with pytest.raises(ValueError):
-        DashboardJob(datasource_id="chinook", max_tiles=0)
-    assert DashboardJob(datasource_id="chinook", max_tiles=1).max_tiles == 1

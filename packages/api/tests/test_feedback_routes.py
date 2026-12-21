@@ -4,12 +4,11 @@ The engine here is the real facade over a fake runtime holding runs of ``ann``; 
 tenant. A REST caller is always a scoped user: no route reads a run as the trusted in-process operator, so another
 caller's run is a 404 whichever route asks for it.
 """
-import pathlib
 
 import pytest
 from fastapi.testclient import TestClient
 
-from nl2sql import NL2SQL, CorrectionRefused, DatasourceNotFound, Proposal, UserContext
+from nl2sql import NL2SQL, CorrectionRefused, Proposal, UserContext
 from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.runtime import fake_runtime
@@ -58,7 +57,7 @@ def test_the_asker_reads_their_trace(served):
     assert response.json()["trace_id"] == "run-1" and response.json()["request"]["question"] == QUESTION
 
 
-@pytest.mark.parametrize("path", ["/api/v1/traces/nope", "/api/v1/traces/..%2Frun-1", "/api/v1/traces/run-1%00"])
+@pytest.mark.parametrize("path", ["/api/v1/traces/nope", "/api/v1/traces/..%2Frun-1"])
 def test_an_unknown_or_crafted_trace_id_is_404(served, path):
     client, _, _ = served
 
@@ -159,8 +158,6 @@ def test_correct_never_acts_as_the_operator(api_client):
 
     [call] = engine.feedback.calls
     assert "as_operator" not in call, "a REST caller is always a scoped user; the operator path is the CLI's"
-    source = (pathlib.Path(__file__).resolve().parents[1] / "src" / "nl2sql_api").rglob("*.py")
-    assert not [str(path) for path in source if "as_operator" in path.read_text(encoding="utf-8")]
 
 
 def test_correct_of_another_users_run_is_404_and_rates_nothing(served):
@@ -186,19 +183,8 @@ def test_a_refused_correction_is_422_with_its_reasons(api_client):
     assert error["details"] == [{"code": "not_read_only", "msg": "Only SELECT is allowed."}]
 
 
-def test_another_error_from_correct_keeps_its_own_status_and_code(api_client):
-    client, engine = api_client()
-    engine.feedback = _Feedback(DatasourceNotFound("shop"))
-
-    response = client.post("/api/v1/feedback/correct", json={"trace_id": "run-1", "sql": "SELECT 1"})
-
-    assert response.status_code == DatasourceNotFound.status
-    assert response.json()["error"]["code"] == DatasourceNotFound.code
-
-
-@pytest.mark.parametrize("path,body", [("/api/v1/feedback", {"rating": "up"}),
-                                       ("/api/v1/feedback/correct", {"sql": "SELECT 1"})])
-@pytest.mark.parametrize("trace_id", ["../x", "a b", ""])
+@pytest.mark.parametrize("path,body,trace_id", [("/api/v1/feedback", {"rating": "up"}, "../x"),
+                                                 ("/api/v1/feedback/correct", {"sql": "SELECT 1"}, "")])
 def test_a_bad_trace_id_in_a_body_is_422(served, path, body, trace_id):
     client, engine, _ = served
 

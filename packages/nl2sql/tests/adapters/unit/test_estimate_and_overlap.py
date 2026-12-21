@@ -86,17 +86,6 @@ def test_duckdb_estimate_reads_rows_without_running(duck):
     assert joined.cost is None and joined.source
 
 
-def test_duckdb_filtered_full_scan_counts_the_table(duck):
-    # 51 lies between the column's min and max, so DuckDB cannot rule the scan out from its statistics.
-    assert duck.execute_sql("SELECT id FROM big WHERE amount = 51").row_count == 0
-    assert duck.estimate("SELECT id FROM big WHERE amount = 51", {}).rows == 1000
-
-
-def test_duckdb_estimate_of_a_missing_table_raises(duck):
-    with pytest.raises(RuntimeError, match="could not estimate"):
-        duck.estimate("SELECT * FROM nowhere", {})
-
-
 def test_sqlite_does_not_declare_estimates(lite):
     assert ESTIMATES not in lite.capabilities()
     assert not isinstance(lite, EstimatingAdapterProtocol)

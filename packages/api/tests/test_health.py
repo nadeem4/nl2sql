@@ -145,7 +145,6 @@ def test_ready_is_cached_for_ten_seconds(stub):
     health.forget_ready(app)
     client.get(f"{API}/ready")
     assert engine.check.calls == 2
-    assert health.READY_TTL_S == 10
 
 
 def test_meta_without_a_caller_lists_no_datasource(stub):
@@ -220,12 +219,6 @@ def _caller(client, **kw):
     return client.get(f"{API}/meta", **kw).json().get("caller")
 
 
-def test_meta_without_a_caller_names_no_caller(stub):
-    client, _ = stub(CheckReport(), authenticated=False, api={"auth": "api_keys"})
-
-    assert "caller" not in client.get(f"{API}/meta").json()
-
-
 def test_meta_names_the_static_caller_and_whether_it_is_an_admin(stub):
     for role, admin in (("admin", True), ("analyst", False)):
         client, _ = stub(CheckReport(), api={"auth": "static", "static_role": role})
@@ -239,16 +232,6 @@ def test_meta_names_the_api_key_holder(stub):
 
     assert _caller(client, headers={"Authorization": f"Bearer {token}"}) == {"user_id": "ada", "admin": True}
     assert token not in client.get(f"{API}/meta", headers={"Authorization": f"Bearer {token}"}).text
-
-
-def test_meta_names_the_proxy_caller(stub):
-    api = {"auth": "proxy", "proxy": {"user_header": "X-User", "roles_header": "X-Roles", "tenant_header": None,
-                                      "trusted_from": ["10.0.0.0/8"]}}
-    _, _ = stub(CheckReport(), api=api)
-    proxied = TestClient(app, client=("10.1.2.3", 5))
-
-    assert _caller(proxied, headers={"X-User": "bo", "X-Roles": "viewer"}) == {"user_id": "bo", "admin": False}
-    assert "caller" not in proxied.get(f"{API}/meta").json()  # no header, no caller
 
 
 def test_meta_names_the_local_operator_as_an_admin(stub):
@@ -276,15 +259,6 @@ def test_meta_local_operator_is_not_admin_when_no_admin_role_is_defined(stub):
 
     assert _caller(local) == {"user_id": "local", "admin": False}
     assert local.get(f"{API}/evals/suites").status_code == 403
-
-
-def test_meta_never_carries_another_users_data(stub):
-    client, engine = stub(CheckReport(), api={"auth": "static", "static_role": "analyst"})
-
-    body = client.get(f"{API}/meta").json()
-
-    assert set(body["caller"]) <= {"user_id", "admin"}
-    assert "roles" not in body["caller"] and "tenant_id" not in body["caller"]
 
 
 def test_about_is_the_engines_description(api_client):

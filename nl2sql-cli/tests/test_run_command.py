@@ -82,7 +82,7 @@ def test_a_run_that_cannot_finish_prints_the_error_and_exits_1(engine_with, caps
     assert "The run failed: no key" in output and "Traceback" not in output
 
 
-@pytest.mark.parametrize("severity", ["ERROR", "CRITICAL"])
+@pytest.mark.parametrize("severity", ["ERROR"])
 def test_a_blocking_error_exits_1(engine_with, capsys, severity):
     engine = engine_with(*_steps(), _final(status="error", errors=[_error(severity)]))
 

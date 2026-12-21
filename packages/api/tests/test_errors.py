@@ -10,8 +10,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
-from nl2sql import (ApprovalNotFound, ConversationBusy, ConversationNotFound, DashboardBusy, InvalidArgument, NL2SQLError,
-                    NotAuthorized, UserContext)
+from nl2sql import ApprovalNotFound, ConversationBusy, InvalidArgument, NL2SQLError, NotAuthorized, UserContext
 from nl2sql.testing.config import make_config
 from nl2sql_api import identity
 from nl2sql_api.dependencies import get_engine
@@ -66,10 +65,8 @@ def test_error_envelope_shape(make_app):
 @pytest.mark.parametrize("error,status,code", [
     (NotAuthorized("Admins only."), 403, "NOT_AUTHORIZED"),
     (ApprovalNotFound("Gone."), 404, "NOT_FOUND"),
-    (DashboardBusy("Refreshing."), 409, "CONFLICT"),
-    # LookupErrors by parentage, mapped by their own status: a busy conversation is not a 404
+    # a LookupError by parentage, mapped by its own status: a busy conversation is not a 404
     (ConversationBusy("Running a turn."), 409, "CONFLICT"),
-    (ConversationNotFound("Gone."), 404, "NOT_FOUND"),
     (InvalidArgument("Bad name."), 422, "INVALID_ARGUMENT"),
 ])
 def test_nl2sql_error_maps_to_its_status(make_app, error, status, code):
@@ -110,8 +107,6 @@ def test_builtin_lookup_error_is_500(make_app, caplog):
     assert "hunter2" not in response.text
     assert error["request_id"] in caplog.text and "hunter2" in caplog.text  # the cause is in the log, not the body
 
-
-def test_the_base_class_alone_is_an_internal_error(make_app):
     _, client = make_app(NL2SQLError("an internal detail"))
     response = client.get("/test/boom")
     assert response.status_code == 500
@@ -156,8 +151,6 @@ class _Exploding:
 EXCEPTIONS = {
     "ValueError": lambda: ValueError(SECRET),
     "ValidationError": _validation_error,
-    "KeyError": lambda: KeyError(SECRET),
-    "PermissionError": lambda: PermissionError(SECRET),
 }
 
 

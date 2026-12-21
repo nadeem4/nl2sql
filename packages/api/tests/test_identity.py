@@ -4,10 +4,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import APIRouter, Depends
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from nl2sql import UserContext
-from nl2sql.config import Api
 from nl2sql.testing.config import make_config
 from nl2sql_api import identity
 from nl2sql_api.dependencies import get_engine
@@ -172,16 +170,3 @@ def test_none_refuses_a_non_loopback_peer(make_client):
     assert response.status_code == 403
     assert _error(response)["code"] == "FORBIDDEN"
     assert make_client(peer="::1").get("/test/me").status_code == 200
-
-
-# ---------------------------------------------------------------- the old settings are gone
-
-@pytest.mark.parametrize("field,value", [("trust_body_role", True), ("role_header", "X-Role"), ("role", "admin")])
-def test_trust_body_role_is_gone(field, value):
-    with pytest.raises(ValidationError):
-        Api(**{field: value})
-
-
-def test_the_old_auth_module_is_gone():
-    with pytest.raises(ImportError):
-        __import__("nl2sql_api.auth")

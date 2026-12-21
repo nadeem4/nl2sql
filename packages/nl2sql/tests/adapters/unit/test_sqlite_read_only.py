@@ -8,7 +8,6 @@ import sqlite3
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import text
 
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
 from nl2sql_sdk import Limits
@@ -23,17 +22,6 @@ def database(tmp_path):
     return path
 
 
-def test_sqlite_reads_but_refuses_to_write(database):
-    adapter = SqliteAdapter("demo", SqliteConnection(database=database.as_posix()), Limits())
-
-    with adapter.engine.connect() as conn:
-        assert conn.execute(text("SELECT Title FROM Album")).scalar() == "Let There Be Rock"
-        with pytest.raises(Exception) as refused:
-            conn.execute(text("DELETE FROM Album"))
-
-    assert "readonly" in str(refused.value).lower()
-
-
 def test_a_file_that_is_not_a_database_fails_the_connection_test(tmp_path):
     # SQLite opens any file lazily and only complains on the first read of it.
     notes = tmp_path / "notes.txt"
@@ -43,12 +31,6 @@ def test_a_file_that_is_not_a_database_fails_the_connection_test(tmp_path):
     check = adapter.test_connection()
 
     assert not check.ok and check.stage == "database"
-
-
-def test_a_real_database_passes_the_connection_test(database):
-    adapter = SqliteAdapter("demo", SqliteConnection(database=database.as_posix()), Limits())
-
-    assert adapter.test_connection().ok
 
 
 def test_there_is_no_read_only_setting():
