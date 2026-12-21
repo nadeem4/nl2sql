@@ -21,7 +21,7 @@ class _FailingService:
         raise ValueError("parquet: File out of specification")
 
 
-def test_a_failed_aggregation_records_its_error_on_the_response():
+def test_a_failed_aggregation_records_its_error_on_the_response_and_ends_the_run():
     node = EngineAggregatorNode.__new__(EngineAggregatorNode)
     node.node_name = "aggregator"
     node.service = _FailingService()
@@ -31,14 +31,6 @@ def test_a_failed_aggregation_records_its_error_on_the_response():
     [error] = out["errors"]
     assert error.error_code == ErrorCode.AGGREGATOR_FAILED
     assert out["aggregator_response"].errors == [error]
-
-
-def test_the_run_ends_after_a_failed_aggregation():
-    node = EngineAggregatorNode.__new__(EngineAggregatorNode)
-    node.node_name = "aggregator"
-    node.service = _FailingService()
-    out = node(SimpleNamespace(execution_dag=object(), artifact_refs={}))
-
     assert aggregator_route(SimpleNamespace(aggregator_response=out["aggregator_response"])) == END
 
 

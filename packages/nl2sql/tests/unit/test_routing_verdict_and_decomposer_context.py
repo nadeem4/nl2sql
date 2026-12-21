@@ -149,34 +149,25 @@ def test_both_datasources_go_forward_when_the_verdict_accepts_both(serve):
 # --- the decomposer sees descriptions and tables ---------------------------
 
 
-def test_the_decomposer_prompt_carries_descriptions_and_sorted_table_names(serve):
-    server = serve(["chinook", "hr"])
-
-    _, prompt = _route(server, ["chinook", "hr"])
-
-    assert "A digital music store." in prompt
-    assert "Employees, departments and salaries." in prompt
-    assert '"tables":["Album","Customer","Track"]' in prompt
-    assert '"tables":["Department","Employee"]' in prompt
+MUSIC = ["A digital music store.", '"tables":["Album","Customer","Track"]']
+STAFF = ["Employees, departments and salaries.", '"tables":["Department","Employee"]']
 
 
-def test_the_override_still_gets_context(serve):
-    server = serve(["hr"])
+@pytest.mark.parametrize("verdict, candidates, route_kwargs, present, absent", [
+    (["chinook", "hr"], ["chinook", "hr"], {}, MUSIC + STAFF, []),
+    (["hr"], ["chinook", "hr"], {"datasource_id": "hr"}, STAFF, ["A digital music store."]),
+    (["chinook"], ["chinook"], {}, MUSIC, []),
+], ids=["two_datasources", "the_override", "a_single_datasource"])
+def test_the_decomposer_prompt_carries_descriptions_and_sorted_table_names(serve, verdict, candidates, route_kwargs,
+                                                                           present, absent):
+    server = serve(verdict)
 
-    _, prompt = _route(server, ["chinook", "hr"], datasource_id="hr")
+    _, prompt = _route(server, candidates, **route_kwargs)
 
-    assert "Employees, departments and salaries." in prompt
-    assert '"tables":["Department","Employee"]' in prompt
-    assert "A digital music store." not in prompt
-
-
-def test_a_single_datasource_still_gets_context(serve):
-    server = serve(["chinook"])
-
-    _, prompt = _route(server, ["chinook"])
-
-    assert "A digital music store." in prompt
-    assert '"tables":["Album","Customer","Track"]' in prompt
+    for text in present:
+        assert text in prompt
+    for text in absent:
+        assert text not in prompt
 
 
 def test_a_large_schema_is_capped_with_a_count_of_the_rest(serve):

@@ -109,14 +109,6 @@ def test_http_ask_needs_a_bearer_key(engine, runs):
     assert runs.callers == []
 
 
-def test_a_good_key_is_served(engine):
-    _, token = _token(engine)
-    with _client(engine) as client:
-        body = _result(_call(client, "list_datasources", token=token))
-
-    assert body == {"datasources": []}
-
-
 def test_revoked_key_is_401_and_audited(engine, caplog):
     key, token = _token(engine)
     engine.api_keys.revoke(key.id, by=ADMIN)
@@ -344,8 +336,7 @@ def test_auth_none_refuses_a_public_allowed_host(make):
     ok = make(mcp={"auth": "none", "http": {"allowed_hosts": ["localhost:*", "127.0.0.1", "[::1]:*"]}})
     http.build_app(ok, me)
 
-
-def test_a_public_allowed_host_is_fine_with_keys(make):
+    # With keys, a public host is fine.
     http.build_app(make(mcp={"http": {"allowed_hosts": ["mcp.example.com"]}}), None)
 
 

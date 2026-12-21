@@ -150,6 +150,14 @@ def test_up_starts_copies_composes_and_tunnels(tb):
     assert argv[3][:2] == ["compute", "ssh"] and "--tunnel-through-iap" in argv[3]
     command = next(a for a in argv[3] if "docker compose" in a)
     assert "TESTBED_BIND=0.0.0.0" in command and "up -d --wait" in command
+    remote = [a for a in argv if a[:2] in (["compute", "ssh"], ["compute", "scp"])]
+    assert len(remote) == 3
+    for a in remote:
+        assert "--strict-host-key-checking=no" in a and "--tunnel-through-iap" in a
+    wait = next(a for a in argv[2] if a.startswith("--command="))
+    assert "command -v docker" in wait and "docker compose version" in wait
+    assert "seq" in wait and "exit 1" in wait          # bounded, not `until ...; done`
+    assert "until" not in next(a for a in argv[3] if a.startswith("--command="))
     tunnels = [a for a in argv if a[:2] == ["compute", "start-iap-tunnel"]]
     assert sorted(int(a[3]) for a in tunnels) == [11433, 13306, 15432]
     for _, local in tb.TUNNELS.values():
@@ -225,15 +233,6 @@ def test_run_stops_after_a_failed_up(tb, monkeypatch, capsys):
     _stopped(tb)
 
 
-def test_every_ssh_and_scp_call_skips_the_host_key_prompt(tb):
-    assert tb.main(["up"]) == 0
-
-    remote = [c["argv"] for c in tb.calls() if c["argv"][:2] in (["compute", "ssh"], ["compute", "scp"])]
-    assert len(remote) == 3
-    for argv in remote:
-        assert "--strict-host-key-checking=no" in argv and "--tunnel-through-iap" in argv
-
-
 def test_compose_reads_its_stdin_through_plink(tb):
     # gcloud on Windows feeds plink a "y" instead of our stdin unless told not to;
     # the copy and the Docker wait keep that answer, which caches the host key.
@@ -276,16 +275,6 @@ def test_compose_strips_a_carriage_return_from_each_password(tb):
     assert result.stdout == b"abc|def|ghi"
     assert tb.COMPOSE.startswith(tb.READ_PASSWORDS + " && ")
     assert '"' not in tb.COMPOSE      # on Windows a double quote would unquote the `&&` in gcloud.cmd
-
-
-def test_waits_for_docker_before_compose_and_gives_up(tb):
-    assert tb.main(["up"]) == 0
-
-    ssh = [c["argv"] for c in tb.calls() if c["argv"][:2] == ["compute", "ssh"]]
-    wait = next(a for a in ssh[0] if a.startswith("--command="))
-    assert "command -v docker" in wait and "docker compose version" in wait
-    assert "seq" in wait and "exit 1" in wait          # bounded, not `until ...; done`
-    assert "until" not in next(a for a in ssh[1] if a.startswith("--command="))
 
 
 def test_a_connection_failure_while_the_key_propagates_is_retried(tb, monkeypatch):

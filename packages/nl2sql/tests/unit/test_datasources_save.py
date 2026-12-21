@@ -7,7 +7,6 @@ from __future__ import annotations
 import os
 import threading
 import time
-from pathlib import Path
 from typing import Optional
 
 import pytest
@@ -212,17 +211,6 @@ def test_a_datasource_id_that_is_not_a_file_name_is_refused(project):
         engine.datasources.save("../escape", by=ADMIN)
 
     assert not (folder.parent / "escape.yaml").exists()
-
-
-def test_save_never_calls_a_model_or_a_database(project):
-    folder, engine = project
-    seen = []
-    engine.events.subscribe(seen.append)
-    engine.datasources.add(_shop())
-
-    engine.datasources.save("shop", by=ADMIN)
-
-    assert not [e.name for e in seen if e.name.startswith(("llm.", "datasource.connect", "run."))]
 
 
 def test_testing_a_datasource_never_echoes_its_secret(project):

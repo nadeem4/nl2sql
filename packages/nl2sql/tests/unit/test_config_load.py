@@ -76,13 +76,9 @@ def test_inline_and_split_layouts_build_the_same_config(tmp_path):
     assert b.storage.path == split / ".nl2sql"
 
 
-def test_datasources_may_be_an_empty_list(tmp_path):
-    cfg = load_config(write(tmp_path, "nl2sql.yaml", MINIMAL))
-    assert cfg.datasources == []
-
-
 def test_optional_sections_default_when_absent(tmp_path):
     cfg = load_config(write(tmp_path, "nl2sql.yaml", MINIMAL))
+    assert cfg.datasources == []
     assert cfg.curated is None
     assert cfg.secrets.providers == []
     assert cfg.settings.pipeline.timeout_s == 60
@@ -116,11 +112,6 @@ def test_missing_version_points_to_the_mapping(tmp_path):
     assert len(error.problems) == 1
     assert error.problems[0].path == "version"
     assert MAPPING_PAGE in str(error)
-
-
-def test_glossary_is_not_a_phase_1_section(tmp_path):
-    error = load_error(write(tmp_path, "nl2sql.yaml", MINIMAL + "glossary: { file: glossary.yaml }\n"))
-    assert [(p.path, p.message) for p in error.problems] == [("glossary", "Unknown key.")]
 
 
 def test_no_path_reads_nl2sql_config_then_the_working_directory(tmp_path, monkeypatch):
@@ -360,11 +351,6 @@ def test_unknown_key_without_a_close_match_has_no_suggestion(tmp_path):
     error = load_error(write(tmp_path, "nl2sql.yaml", MINIMAL.replace(
         "storage:    { path: .nl2sql }", "storage:    { path: .nl2sql, zzz: 1 }")))
     assert problems_of(error) == [("nl2sql.yaml", "storage.zzz", "Unknown key.")]
-
-
-def test_the_removed_feedback_setting_is_reported_as_an_unknown_key(tmp_path):
-    error = load_error(write(tmp_path, "nl2sql.yaml", MINIMAL + "settings:\n  feedback: { enabled: true }\n"))
-    assert problems_of(error) == [("nl2sql.yaml", "settings.feedback", "Unknown key.")]
 
 
 def test_unknown_agent_name_suggests_the_node_name(tmp_path):

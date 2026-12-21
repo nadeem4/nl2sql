@@ -110,7 +110,7 @@ def _prompt(call) -> str:
     return "\n".join(str(m.get("content") or "") for m in call["body"]["messages"])
 
 
-# --- Row 53: one datasource, no vector search -------------------------------
+# --- one datasource, no vector search -------------------------------
 
 
 def test_one_datasource_skips_the_vector_search_but_still_resolves_it(serve):
@@ -125,6 +125,7 @@ def test_one_datasource_skips_the_vector_search_but_still_resolves_it(serve):
     assert [d.datasource_id for d in response.resolved_datasources] == ["chinook"]
     assert response.allowed_datasource_ids == ["chinook"]
     assert resolver_route(GraphState(user_query="q", datasource_resolver_response=response)) == "continue"
+    assert any("Customers are in chinook." in r["content"] for r in result["reasoning"])
 
 
 def test_one_datasource_still_refuses_a_denied_role_without_asking_the_model(serve):
@@ -160,7 +161,7 @@ def test_two_datasources_without_a_vector_store_fail_loudly(serve):
     assert "Vector store unavailable" in result["errors"][0].message
 
 
-# --- Row 54: answerability ---------------------------------------------------
+# --- answerability ---------------------------------------------------
 
 
 def test_an_unanswerable_question_is_refused_before_the_decomposer(serve):
@@ -176,15 +177,6 @@ def test_an_unanswerable_question_is_refused_before_the_decomposer(serve):
     assert resolver_route(GraphState(user_query="q", **{k: v for k, v in result.items()
                                                         if k == "datasource_resolver_response"})) == "end"
     assert [c["name"] for c in server.calls] == [JUDGE]
-
-
-def test_an_answerable_question_proceeds_and_records_the_reason(serve):
-    server = serve(ANSWERABLE)
-
-    result = DatasourceResolverNode(_ctx(server, ["chinook"]))(_state())
-
-    assert "errors" not in result
-    assert any("Customers are in chinook." in r["content"] for r in result["reasoning"])
 
 
 def test_the_explicit_override_is_judged_too(serve):
@@ -238,18 +230,12 @@ def test_the_prompt_is_byte_identical_apart_from_the_trailing_question(serve):
     assert a[: -len("How many customers are there?")] == b[: -len("Which department pays the most?")]
 
 
-def test_the_judge_uses_its_own_agent_config_when_one_is_set(serve):
+@pytest.mark.parametrize("agents, model", [({"datasourceresolver": "gpt-4.1-mini"}, "gpt-4.1-mini"), ({}, "gpt-4o")],
+                         ids=["its_own_agent_config", "the_default_agent"])
+def test_the_judge_uses_its_own_agent_config_or_falls_back_to_the_default(serve, agents, model):
     server = serve(ANSWERABLE)
-    ctx = _ctx(server, ["chinook"], datasourceresolver="gpt-4.1-mini")
+    ctx = _ctx(server, ["chinook"], **agents)
 
     DatasourceResolverNode(ctx)(_state())
 
-    assert server.calls[0]["body"]["model"] == "gpt-4.1-mini"
-
-
-def test_the_judge_falls_back_to_the_default_agent(serve):
-    server = serve(ANSWERABLE)
-
-    DatasourceResolverNode(_ctx(server, ["chinook"]))(_state())
-
-    assert server.calls[0]["body"]["model"] == "gpt-4o"
+    assert server.calls[0]["body"]["model"] == model

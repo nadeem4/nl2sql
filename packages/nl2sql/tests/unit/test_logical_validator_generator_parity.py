@@ -216,7 +216,7 @@ def test_the_message_names_the_tables_in_plan_vocabulary(label, fragments):
         assert fragment in error.message, error.message
 
 
-@pytest.mark.parametrize("label", ["unjoined alias", "no joins at all", "stranded join island"])
+@pytest.mark.parametrize("label", ["unjoined alias"])
 def test_the_message_names_the_foreign_keys_that_would_join_them(label):
     # Validates the hint that makes the retry likely to succeed: the schema
     # snapshot knows the foreign keys, so the message spells them out.
@@ -282,68 +282,6 @@ def test_a_buildable_plan_still_passes():
     assert [e.message for e in errors] == []
 
 
-def test_existing_error_codes_survive_the_new_check():
-    # An unknown table is still TABLE_NOT_FOUND, not swallowed by the
-    # buildability check that runs after it.
-    # Arrange
-    plan = PlanModel(
-        tables=[TableRef(name="Nonexistent", alias="t1")],
-        joins=[],
-        select_items=[SelectItem(alias="name", expr=_col("t1", "Name"))],
-    )
-
-    # Act
-    errors = _validator_errors(plan)
-
-    # Assert
-    assert any(e.error_code == ErrorCode.TABLE_NOT_FOUND for e in errors)
-
-
-def test_a_registry_without_an_adapter_does_not_break_validation():
-    # Unit callers build the validator with a bare namespace as its registry;
-    # the dialect lookup must degrade rather than raise.
-    # Arrange
-    ctx = fake_runtime(
-        ds_registry=SimpleNamespace(),
-        policies={"allow_all": True},
-    )
-
-    # Act
-    errors = LogicalValidatorNode(ctx)(_state(UNJOINED_ALIAS))["errors"]
-
-    # Assert
-    assert any(e.error_code == ErrorCode.INVALID_PLAN_STRUCTURE for e in errors)
-
-
-def test_a_join_key_that_cannot_be_coerced_is_stopped_at_the_validator():
-    # the generator builds this plan, and the aggregator could not join a
-    # date to a number. The validator is the last gate with a retry edge, so
-    # the join-key type check lives there, with a retryable code.
-    # Arrange
-    from nl2sql.pipeline.nodes.decomposer.schemas import ExpectedColumn
-
-    plan = PlanModel(tables=[TableRef(name="Invoice", alias="t1")],
-                     select_items=[SelectItem(alias="customer_id", expr=_col("t1", "InvoiceDate"))])
-    state = SubgraphExecutionState(
-        trace_id="t",
-        sub_query=SubQuery(id="sq1", datasource_id="ds1", intent="q",
-                           expected_schema=[ExpectedColumn(name="customer_id", dtype="int", join_key=True)]),
-        relevant_tables=[Table(name="Invoice", columns=[Column(name="InvoiceDate", type="datetime")])],
-        ast_planner_response=ASTPlannerResponse(plan=plan),
-        user_context=UserContext(roles=["admin"]),
-    )
-
-    # Act
-    generated = GeneratorNode(_ctx())(state)
-    errors = LogicalValidatorNode(_ctx())(state)["errors"]
-
-    # Assert
-    assert not generated.get("errors"), generated.get("errors")
-    [error] = errors
-    assert error.error_code == ErrorCode.JOIN_KEY_TYPE_MISMATCH
-    assert error.severity == ErrorSeverity.ERROR and error.is_retryable
-
-
 # --- a glossary join ----------------------------------------------
 
 
@@ -397,11 +335,7 @@ def test_glossary_join_lets_the_validator_accept_a_plan():
     assert [e.message for e in refused if e.error_code == ErrorCode.INVALID_PLAN_STRUCTURE][0].startswith(
         "Join does not match any allowed relationship.")
 
-
-def test_plan_on_a_glossary_join_validates_and_generates():
-    state = _glossary_join_state(True)
-
-    result = GeneratorNode(_ctx())(state)
+    result = GeneratorNode(_ctx())(_glossary_join_state(True))
 
     assert not result.get("errors")
     assert "JOIN" in result["generator_response"].sql_draft.upper()

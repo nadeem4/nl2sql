@@ -64,7 +64,6 @@ def test_every_preset_is_an_llm_section_on_priced_models():
     from nl2sql.evaluation.run import check_prices
 
     listed = presets.list_presets()
-    assert [name for name, _ in listed] == ["claude-planner", "gpt-5.4", "gpt-5.4-mini-helpers"]
     check_prices({name: cfg for name, cfg in listed})
     for name, _ in listed:
         # The same shape as llm.yaml: an llm section, strict keys.

@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 from test_clarifier import ANA, GROSS, INVOICED, QUESTION, _sq
-from test_plan_cache import store  # noqa: F401
 
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.clarify.choice import choice_problem, pinned_from_choice
@@ -48,8 +47,12 @@ def _problem(choice=None, *, question=QUESTION, user=ANA, ctx=None, approvals=()
                           approvals=approvals)
 
 
-def test_a_consistent_choice_has_no_problem():
+def test_a_consistent_choice_has_no_problem_but_one_with_approvals_is_refused():
     assert _problem() is None
+
+    problem = _problem(approvals=[object()])
+
+    assert problem.error_code == ErrorCode.CLARIFICATION_INVALID and "approval" in problem.message
 
 
 def test_choice_is_a_one_sub_query_standalone_run_of_the_chosen_plan():
@@ -96,12 +99,6 @@ def test_denied_datasource_in_a_choice_is_refused():
     ctx = _ctx(policies={"roles": {"user": {"description": "d", "allow": ["other.main.t"]}}})
 
     assert _problem(ctx=ctx).error_code == ErrorCode.CLARIFICATION_STALE
-
-
-def test_choice_and_approvals_together_are_refused():
-    problem = _problem(approvals=[object()])
-
-    assert problem.error_code == ErrorCode.CLARIFICATION_INVALID and "approval" in problem.message
 
 
 # ---------------------------------------------------------------- run_query
@@ -288,18 +285,3 @@ def test_choice_skips_resolver_decomposer_and_datasources_after():
 
     assert out["decomposer_response"] == pinned.decomposition and not out.get("errors")
     assert seen == []
-
-
-def test_chosen_plan_is_not_cached(store):
-    from test_plan_cache import _artifact, _executed, _run_wrapped, _sq as cache_sq
-
-    from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
-    from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse
-    from nl2sql.pipeline.plan_cache import PlanCache
-
-    out = _run_wrapped(store, {
-        "ast_planner_response": ASTPlannerResponse(plan=INVOICED.plan, plan_source="chosen"),
-        "generator_response": GeneratorResponse(sql_draft="SELECT 1"), "executor_response": _executed(_artifact())})
-
-    assert out["subgraph_outputs"]["sql_agent:sq1:t1"].plan_source == "chosen"
-    assert PlanCache(store).get(cache_sq()) is None

@@ -17,11 +17,9 @@ import pytest
 from langchain_core.runnables import RunnableLambda
 from pagila_snapshot import DS, pagila_snapshot, ref
 
-from nl2sql.config.models import AgentName
 from nl2sql.knowledge.merge import LoadedSource, merge
 from nl2sql.common.cancellation import RunCancelled
 from nl2sql.limits import LimitReached, RunStop
-from nl2sql.llm.providers import LLM_AGENTS
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever import selector
@@ -130,6 +128,7 @@ def test_the_trace_says_which_step_added_each_table(monkeypatch):
     assert steps["rental"] == steps["inventory"] == ["join_path"]
     # The record keeps the keys retrieval_recall.sent() reads.
     assert all({"table", "columns"} <= set(t) for t in out["retrieval"]["tables"])
+    assert {t["qualified"] for t in out["retrieval"]["tables"]} >= {name("payment"), name("rental")}
 
 
 def test_the_join_path_alone_connects_film_to_payment(monkeypatch):
@@ -320,15 +319,6 @@ def test_the_model_is_built_on_the_first_call_and_not_before(monkeypatch):
     assert model.agents == ["tableselector"]
 
 
-def test_the_selector_is_a_named_agent_with_settings():
-    from nl2sql.config import Settings
-
-    assert "table_selector" in AgentName.__args__
-    assert LLM_AGENTS["table_selector"] == "tableselector"
-    retrieval = Settings().retrieval
-    assert (retrieval.table_selector, retrieval.selector_catalog_max, retrieval.join_path_max_hops) == (True, 200, 4)
-
-
 def test_a_cancel_by_the_selector_ends_the_run(monkeypatch):
     model = Model(raises=RunCancelled("cancelled")).install(monkeypatch)
 
@@ -366,11 +356,3 @@ def test_a_term_column_survives_the_selector_and_the_planning_cuts(monkeypatch):
     out = _node(store, model, knowledge=knowledge)(_state())
 
     assert {"rating", "extra_3", "film_id"} <= _tables(out)["film"]
-
-
-def test_the_trace_names_each_table_by_its_qualified_name(monkeypatch):
-    model = Model(picks=["payment", "film"]).install(monkeypatch)
-
-    out = _node(_store(pagila_snapshot()), model)(_state())
-
-    assert {t["qualified"] for t in out["retrieval"]["tables"]} >= {name("payment"), name("rental")}

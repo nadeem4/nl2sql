@@ -11,7 +11,7 @@ from nl2sql.config import ConfigError, Embeddings
 from nl2sql.embeddings import EmbeddingInfo
 from nl2sql.embeddings.local import LOCAL
 from nl2sql.embeddings.openai import OPENAI, OPENAI_COMPATIBLE
-from nl2sql.registry import INTERFACE_VERSIONS, Registry
+from nl2sql.registry import Registry
 from nl2sql.runtime import Runtime
 from nl2sql.testing.config import make_config
 
@@ -43,12 +43,6 @@ class NoCalls(LangChainEmbeddings):
         raise AssertionError("the model was called")
 
 
-def test_embeddings_interface_is_version_2():
-    assert INTERFACE_VERSIONS["embeddings"] == 2
-    for provider in (LOCAL, OPENAI, OPENAI_COMPATIBLE):
-        assert provider.interface_version == 2
-
-
 # ------------------------------------------------------------ openai_compatible
 
 def test_openai_compatible_needs_a_model_and_base_url():
@@ -69,6 +63,9 @@ def test_openai_compatible_passes_base_url_and_sends_plain_text():
     # No key needed: a placeholder, since the OpenAI client refuses to start without one.
     assert embedder.openai_api_key.get_secret_value()
 
+    openai = OPENAI.create(Embeddings(provider="openai", api_key=FAKE_KEY, base_url="http://gateway/v1"))
+    assert openai.openai_api_base == "http://gateway/v1"
+
 
 def test_openai_compatible_uses_the_configured_key(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -86,11 +83,6 @@ def test_openai_compatible_describes_its_dimension_only_when_written():
 
 
 # ------------------------------------------------------------ openai and local
-
-def test_openai_passes_base_url():
-    embedder = OPENAI.create(Embeddings(provider="openai", api_key=FAKE_KEY, base_url="http://gateway/v1"))
-    assert embedder.openai_api_base == "http://gateway/v1"
-
 
 def test_openai_knows_its_own_models_dimension():
     assert OPENAI.describe(Embeddings(provider="openai")) == EmbeddingInfo(
@@ -112,11 +104,6 @@ def test_local_describes_its_one_model():
 def test_local_rejects_another_dimension():
     with pytest.raises(ValueError, match="384"):
         LOCAL.create(Embeddings(provider="local", dimension=768))
-
-
-def test_dimension_must_be_positive():
-    with pytest.raises(ValueError):
-        Embeddings(provider="local", dimension=0)
 
 
 def test_a_bad_section_is_a_config_error(tmp_path):
@@ -158,16 +145,12 @@ def _runtime(tmp_path, provider, **section):
     return Runtime.components(make_config(tmp_path, embeddings={"provider": "mine", **section}), registry)
 
 
-def test_known_dimension_needs_no_call(tmp_path):
-    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=None), dimension=768)
+@pytest.mark.parametrize("provider_dimension, section, expected", [(None, {"dimension": 768}, 768), (384, {}, 384)],
+                         ids=["from_the_config", "from_the_provider"])
+def test_known_dimension_needs_no_call(tmp_path, provider_dimension, section, expected):
+    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=provider_dimension), **section)
 
-    assert runtime.embedding_info == EmbeddingInfo("mine", "m", 768)
-
-
-def test_a_provider_that_knows_its_dimension_needs_no_call(tmp_path):
-    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=384))
-
-    assert runtime.embedding_info.dimension == 384
+    assert runtime.embedding_info == EmbeddingInfo("mine", "m", expected)
 
 
 def test_building_the_engine_makes_no_call(tmp_path):
@@ -182,7 +165,6 @@ def test_unknown_dimension_is_probed_once(tmp_path):
     runtime = _runtime(tmp_path, _Provider(embedder, dimension=None))
 
     assert runtime.embedding_info == EmbeddingInfo("mine", "m", 5)
-    assert runtime.embedding_info.dimension == 5
     assert runtime.derive({}).embedding_info.dimension == 5
     assert embedder.calls == 1
 

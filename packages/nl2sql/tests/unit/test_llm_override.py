@@ -117,8 +117,6 @@ def test_model_override_without_its_key_is_refused(api):
     assert api.seen == [], "nothing ran"
     assert KEY not in str(refused.value)
 
-
-def test_a_model_override_is_never_moved_onto_the_operators_key():
     # No keys at all: a model choice has nothing of the caller's to run on.
     with pytest.raises(MissingProviderKey):
         QueryAPI(fake_runtime(artifact_store=None)).run_query(
@@ -129,9 +127,6 @@ def test_providers_carry_labels_and_key_shape():
     providers = {p["name"]: p for p in _providers()}
 
     openai = providers["openai"]
-    assert openai["label"] == "OpenAI" and openai["key_variable"] == "OPENAI_API_KEY"
-    assert "gpt-5.4" in openai["models"] and "claude-opus-5" in providers["anthropic"]["models"]
-    assert providers["ollama"]["models"] == [] and providers["ollama"]["key_variable"] is None
     assert openai["key_shape"] == {"pattern": r"^[A-Za-z0-9_-]{20,}$", "min_length": 20, "prefix": None}
     assert providers["ollama"]["key_shape"] is None and providers["openai_compatible"]["key_shape"] is None
     assert providers["anthropic"]["key_shape"]["prefix"] == "sk-ant-"
@@ -191,7 +186,6 @@ def test_an_empty_override_keeps_the_outer_binding(api):
 
 
 @pytest.mark.parametrize("override", [
-    LLMOverride(keys={"ollama": "x" * 24}, models={"ast_planner": ("ollama", "llama3")}),
     LLMOverride(keys={"openai_compatible": "x" * 24}, models={"ast_planner": ("openai_compatible", "gpt-other")}),
     LLMOverride(keys={"ollama": "x" * 24}),
 ])

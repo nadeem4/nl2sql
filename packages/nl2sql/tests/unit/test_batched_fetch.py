@@ -11,14 +11,11 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import polars as pl
-import pytest
 
-from nl2sql.config import ResultSettings
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.storage.local import LocalResults
 from nl2sql.execution.contracts import ExecutorRequest
 from nl2sql.execution.executor.sql_executor import SqlExecutorService
-from nl2sql_sdk import StreamingAdapterProtocol
 from nl2sql_sdk.contracts import ResultError, ResultFrame
 
 COLUMNS = ["id", "name", "note"]
@@ -76,11 +73,6 @@ def _read(service, artifact):
     return service.artifact_store.read_parquet(artifact)
 
 
-def test_the_streaming_protocol_is_part_of_the_sdk():
-    assert isinstance(_StreamingAdapter([]), StreamingAdapterProtocol)
-    assert not isinstance(_OneShotAdapter([]), StreamingAdapterProtocol)
-
-
 def test_a_result_larger_than_a_batch_is_written_batch_by_batch(tmp_path, monkeypatch):
     adapter = _StreamingAdapter(_rows(23))
     service = _service(tmp_path / "streamed", adapter, batch_size=5)
@@ -132,10 +124,6 @@ def test_an_empty_streamed_result_keeps_its_columns(tmp_path, monkeypatch):
 
     assert response.artifact.row_count == 0
     assert _read(service, response.artifact).columns == COLUMNS
-
-
-def test_the_batch_size_has_a_setting():
-    assert ResultSettings().fetch_batch_size == 10_000
 
 
 def test_the_store_writes_batches_to_one_artifact(tmp_path):

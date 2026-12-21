@@ -8,7 +8,6 @@ events, one per field. Each is validated against the event catalog.
 """
 import uuid
 
-import pytest
 
 from langchain_core.messages import AIMessageChunk
 from langchain_core.outputs import ChatGenerationChunk
@@ -134,16 +133,6 @@ def test_a_sub_querys_steps_carry_its_id():
     assert ids == [("node.started", "sql_agent", "sq_2"), ("node.started", "ast_planner", "sq_2"),
                    ("node.finished", "ast_planner", "sq_2"), ("node.finished", "sql_agent", "sq_2"),
                    ("node.started", "decomposer", None), ("node.finished", "decomposer", None)]
-
-
-def test_query_event_is_gone():
-    import nl2sql
-    import nl2sql.pipeline.events as run_events
-
-    assert not hasattr(run_events, "QueryEvent")
-    assert "QueryEvent" not in nl2sql.__all__
-    with pytest.raises(AttributeError):
-        nl2sql.QueryEvent
 
 
 def test_a_failed_llm_call_clears_its_answer_even_when_langchain_passes_the_partial_response():

@@ -18,8 +18,8 @@ from nl2sql.api.workspaces_api import WorkspacesAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.common.errors import (ChartNotSupported, DashboardNotFound, ScheduleTooFrequent, WorkspaceNotEmpty, WorkspaceNotFound)
 from nl2sql.dashboards.models import (
-    Arrange, ChartPlan, Dashboard, DashboardFilter, EDIT_KINDS, RemoveTile, RenameDashboard, RenameTile, SetFilters,
-    Tile, TileArrangement, TileLayout, TileRun,
+    Arrange, ChartPlan, Dashboard, DashboardFilter, EDIT_KINDS, RemoveTile, RenameDashboard, RenameTile, Tile,
+    TileArrangement, TileLayout, TileRun
 )
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.hooks.approval import VerifiedRef
@@ -218,6 +218,11 @@ def test_pin_saves_a_draft_whole(engine):
     seed(engine, "d2", workspace="gone")
     assert engine.dashboards.pin("d2", user_context=ANA).workspace_id == general.id, "General is reused"
     assert len(engine.workspaces.list(user_context=ANA)) == 1
+
+    seed(engine, "d3", workspace="gone")
+    with pytest.raises(ValueError, match="title"):
+        engine.dashboards.pin("d3", user_context=ANA, title="  ")
+    assert engine.dashboards.get("d3", user_context=ANA).status == "draft"
 
 
 def test_pin_goes_to_the_workspace_given_or_the_one_the_draft_is_in(engine):
@@ -444,15 +449,6 @@ def test_set_schedule_saves_the_callers_identity(engine):
     assert seen[-1].data["every_minutes"] is None
 
 
-def test_set_schedule_changes_only_the_schedule_and_runs_nothing(engine, server):
-    seed(engine, status="saved")
-    put_run(engine, "t1")
-
-    engine.dashboards.set_schedule("d1", 60, user_context=ANA)
-
-    assert stored_runs(engine) == ["t1"] and server.calls == []
-
-
 # ---------------------------------------------------------------- no model, no question, no plan
 
 def test_manual_edits_make_no_model_call(engine, server):
@@ -516,15 +512,6 @@ def test_a_missing_caller_is_refused_not_treated_as_anonymous(engine):
             call()
 
 
-def test_pin_with_a_blank_title_is_refused_like_rename(engine):
-    seed(engine)
-
-    with pytest.raises(ValueError, match="title"):
-        engine.dashboards.pin("d1", user_context=ANA, title="  ")
-
-    assert engine.dashboards.get("d1", user_context=ANA).status == "draft"
-
-
 def test_a_failed_drop_leaves_the_dashboard_and_its_results_as_they_were(engine, monkeypatch):
     seed(engine)
     put_run(engine, "t1")
@@ -551,11 +538,6 @@ def test_a_table_result_can_be_forced_to_a_bar_from_its_stored_column_kinds(engi
     assert engine.dashboards.set_tile_chart("d1", "t1", "bar", user_context=ANA).tiles[0].chart == "bar"
     with pytest.raises(ValueError, match="cannot be drawn as 'line'"):
         engine.dashboards.set_tile_chart("d1", "t1", "line", user_context=ANA)
-
-
-def test_a_stored_result_without_column_kinds_falls_back_to_its_encodings(engine):
-    old = TileRun.model_validate({"tile_id": "t1", "at": NOW.isoformat(), "status": "ok"})
-    assert old.column_kinds == {}, "rows stored before the field existed still load"
 
 
 # ---------------------------------------------------------------- retention

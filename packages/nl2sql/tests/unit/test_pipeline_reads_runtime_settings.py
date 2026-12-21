@@ -7,10 +7,8 @@ and a module with no runtime takes the value as a parameter (``run_date(today)``
 """
 from __future__ import annotations
 
-import datetime as dt
 from types import SimpleNamespace
 
-from nl2sql.common.dates import run_date
 from nl2sql.config import Policies, Settings
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.storage.local import LocalResults
@@ -20,23 +18,13 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, 
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.generator.node import GeneratorNode
 from nl2sql.pipeline.nodes.validator.node import LogicalValidatorNode
-from nl2sql.pipeline.plan_cache import PlanCache
 from nl2sql.pipeline.state import SubgraphExecutionState
-from index_helpers import memory_state  # same directory
 from nl2sql_sdk.contracts import ResultFrame
 from nl2sql.testing.runtime import stub_ds_registry
 
 
 def _settings(**sections) -> Settings:
     return Settings.model_validate(sections)
-
-
-def test_run_date_is_the_pinned_date():
-    assert run_date(dt.date(2013, 12, 31)) == dt.date(2013, 12, 31)
-
-
-def test_run_date_without_a_pin_is_today_in_utc():
-    assert run_date(None) == dt.datetime.now(dt.timezone.utc).date()
 
 
 def _generate(settings: Settings):
@@ -68,31 +56,6 @@ def test_the_validator_takes_strict_columns_and_the_refusal_policy_from_its_runt
     assert node(False, True).strict_columns is False
     assert node(False, True).refusal_names_tables is True
     assert node(True, False).refusal_names_tables is False
-
-
-def _sub_query():
-    return SubQuery(id="sq1", datasource_id="ds", intent="How many customers?", schema_version="v1")
-
-
-def _plan():
-    return PlanModel(tables=[TableRef(name="Customer", alias="t1")],
-                     select_items=[SelectItem(expr=Expr(kind="column", alias="t1", column_name="Id"))])
-
-
-def test_a_plan_cache_turned_off_in_the_settings_neither_reads_nor_writes():
-    store = memory_state()
-
-    assert PlanCache(store, enabled=False).put(_sub_query(), _plan()) is False
-    assert PlanCache(store, enabled=True).put(_sub_query(), _plan()) is True
-    assert PlanCache(store, enabled=False).get(_sub_query()) is None
-
-
-def test_the_plan_cache_keys_on_the_date_it_is_given():
-    store = memory_state()
-    PlanCache(store, today=dt.date(2013, 12, 31)).put(_sub_query(), _plan())
-
-    assert PlanCache(store, today=dt.date(2013, 12, 31)).get(_sub_query()) == _plan()
-    assert PlanCache(store, today=dt.date(2014, 1, 1)).get(_sub_query()) is None
 
 
 class _StreamingAdapter:

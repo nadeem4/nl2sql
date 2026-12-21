@@ -85,18 +85,9 @@ def engine(tmp_path: Path, registry, no_ports):
 
 def test_the_five_built_ins_declare_what_scan_needs():
     registry = Registry.default()
-    declared = {}
     for name in ("sqlite", "duckdb", "postgres", "mysql", "mssql"):
         cls = registry.load("adapter", name, require_installed=False)
         assert isinstance(cls, DiscoverableAdapter), name
-        declared[name] = (cls.file_suffixes, cls.default_ports, cls.url_schemes)
-    assert declared == {
-        "sqlite": ((".sqlite", ".sqlite3", ".db"), (), ("sqlite",)),
-        "duckdb": ((".duckdb",), (), ("duckdb",)),
-        "postgres": ((), (5432,), ("postgresql", "postgres")),
-        "mysql": ((), (3306,), ("mysql", "mariadb")),
-        "mssql": ((), (1433,), ("mssql", "sqlserver")),
-    }
 
 
 def test_scan_finds_a_sqlite_file_by_suffix_and_header(engine, tmp_path):

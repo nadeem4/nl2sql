@@ -6,6 +6,8 @@ provider on a small store; the packaged one is covered by ``test_replay_covered`
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from pydantic import BaseModel
 
@@ -141,3 +143,16 @@ def test_override_key_replaces_replay_for_one_call(monkeypatch):
     with use_llm_override(LLMOverride(keys={"anthropic": key})):
         assert type(llms.get_llm("default")).__name__ != "ReplayChatModel"
     assert type(llms.get_llm("default")).__name__ == "ReplayChatModel"
+
+
+def _recorded_with_api(store):
+    registry = SimpleNamespace(load=lambda kind, name: SimpleNamespace(store=store))
+    return LLMAPI(SimpleNamespace(registry=registry))
+
+
+def test_recorded_with_names_the_provider_and_model_of_the_recordings():
+    assert _recorded_with_api(ReplayStore(provider="openai", model="gpt-x")).recorded_with() == {"provider": "openai", "model": "gpt-x"}
+
+
+def test_recorded_with_is_none_when_the_recordings_name_no_model():
+    assert _recorded_with_api(ReplayStore()).recorded_with() is None

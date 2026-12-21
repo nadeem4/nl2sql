@@ -89,16 +89,6 @@ def test_a_post_combine_op_on_a_column_the_combine_lacks_is_asked_again():
     assert op.filters[0].attribute == "customer"
 
 
-def test_a_second_bad_answer_ends_the_run_in_the_decomposer_with_the_reason():
-    result, prompts = _run(BAD)
-
-    assert len(prompts) == 3  # two retries (MAX_RETRIES), not a loop
-    assert "execution_dag" not in result
-    [error] = result["errors"]
-    assert error.node == "decomposer"
-    assert "bought_rock" in error.message and "Available columns: customer" in error.message
-
-
 def test_a_good_answer_is_asked_for_once():
     result, prompts = _run(GOOD)
 
@@ -155,13 +145,18 @@ def test_a_sorted_column_both_joined_sides_have_is_asked_again():
     assert op.order_by[0].attribute == "film_revenue"
 
 
-def test_a_second_ambiguous_answer_ends_the_run_with_the_reason():
-    result, prompts = _run(SHARED)
+@pytest.mark.parametrize("payload, in_message", [
+    (BAD, ["bought_rock", "Available columns: customer"]),
+    (SHARED, ["'total_revenue' is on both sides"]),
+], ids=["missing_column", "ambiguous_column"])
+def test_a_second_bad_answer_ends_the_run_in_the_decomposer_with_the_reason(payload, in_message):
+    result, prompts = _run(payload)
 
-    assert len(prompts) == 3
+    assert len(prompts) == 3  # two retries (MAX_RETRIES), not a loop
     assert "execution_dag" not in result
     [error] = result["errors"]
-    assert "'total_revenue' is on both sides" in error.message
+    assert error.node == "decomposer"
+    assert all(part in error.message for part in in_message)
 
 
 def test_distinct_names_are_asked_for_once():
@@ -224,23 +219,20 @@ def test_the_message_shows_the_key_without_its_side_qualifier():
     assert "join on category (" in prompts[1] and "left.category" not in prompts[1].split("PREVIOUS ANSWER")[1]
 
 
-def test_ambiguous_columns_with_two_keys_and_a_side_qualified_left_key():
+@pytest.mark.parametrize("operation, inputs, keys, ambiguous", [
+    ("join", [["a", "b", "x", "y"], ["a", "b", "x"]],
+     [{"left": "left.a", "right": "a"}, {"left": "b", "right": "right.b"}], ["x"]),
+    ("join", [["category", "total", "a"], ["category", "total", "b"]],
+     [{"left": "category", "right": "right.category"}], ["total"]),
+    ("compare", [["category", "total", "a"], ["category", "total", "b"]],
+     [{"left": "category", "right": "right.category"}], []),
+    ("union", [["category", "total", "a"], ["category", "total", "b"]],
+     [{"left": "category", "right": "right.category"}], []),
+])
+def test_ambiguous_columns_are_the_non_key_names_on_both_sides_of_a_join(operation, inputs, keys, ambiguous):
     from nl2sql.aggregation.columns import ambiguous_columns
 
-    keys = [{"left": "left.a", "right": "a"}, {"left": "b", "right": "right.b"}]
-
-    assert ambiguous_columns("join", [["a", "b", "x", "y"], ["a", "b", "x"]], keys) == ["x"]
-
-
-def test_ambiguous_columns_are_the_non_key_names_on_both_sides_of_a_join():
-    from nl2sql.aggregation.columns import ambiguous_columns
-
-    keys = [{"left": "category", "right": "right.category"}]
-    inputs = [["category", "total", "a"], ["category", "total", "b"]]
-
-    assert ambiguous_columns("join", inputs, keys) == ["total"]
-    assert ambiguous_columns("compare", inputs, keys) == []
-    assert ambiguous_columns("union", inputs, keys) == []
+    assert ambiguous_columns(operation, inputs, keys) == ambiguous
 
 
 # --- the prediction matches the engine -------------------------------------------

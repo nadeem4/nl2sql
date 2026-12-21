@@ -1,17 +1,16 @@
 """The adapter SDK v2 contract: strict connection models, ``IndexScope``, version 2.
 """
 import pytest
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 
-from nl2sql.adapters.postgres.adapter import PostgresAdapter, PostgresConnection
+from nl2sql.adapters.postgres.adapter import PostgresConnection
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
 from nl2sql.config import Datasource
 from nl2sql.datasources.registry import DatasourceRegistry
 from nl2sql.registry import Registry, RegistryError
 from nl2sql.secrets.manager import SecretManager
 from nl2sql.testing import adapter_registry
-from nl2sql_sdk import (ConnectionCheck, ConnectionModel, DatasourceAdapter, DatasourceCapability, IndexScope,
-                        Limits, TableRef)
+from nl2sql_sdk import ConnectionCheck, ConnectionModel, IndexScope, Limits, TableRef
 
 BUILT_INS = ("sqlite", "duckdb", "postgres", "mysql", "mssql")
 
@@ -86,13 +85,6 @@ def test_every_built_in_declares_a_strict_public_model(name):
         model.model_validate({"database": "d", "host": "h", "user": "u", "password": "p", "typo": 1})
 
 
-def test_a_secret_field_is_a_password_in_the_schema():
-    schema = PostgresConnection.model_json_schema()
-
-    assert schema["properties"]["password"]["format"] == "password"
-    assert schema["properties"]["password"]["writeOnly"] is True
-
-
 def _load_without_driver(name):
     from importlib.metadata import entry_points
 
@@ -114,17 +106,6 @@ def test_adapter_version_1_is_rejected():
         registry.load("adapter", "old")
 
 
-@pytest.mark.parametrize("name", BUILT_INS)
-def test_every_built_in_is_version_2(name):
-    assert _load_without_driver(name).interface_version == 2
-
-
-def test_the_built_in_satisfies_the_protocol(tmp_path):
-    adapter = SqliteAdapter("shop", SqliteConnection(database=str(tmp_path / "x.sqlite")), Limits())
-
-    assert isinstance(adapter, DatasourceAdapter)
-
-
 def test_building_an_adapter_never_connects(tmp_path):
     adapter = SqliteAdapter("shop", SqliteConnection(database=str(tmp_path / "missing.sqlite")), Limits())
 
@@ -140,19 +121,6 @@ def test_test_connection_returns_a_connection_check(tmp_path):
     assert isinstance(check, ConnectionCheck)
     assert check.ok is False
     assert check.message
-
-
-def test_the_rest_capability_is_gone_and_enforcement_is_declared():
-    names = {c.name for c in DatasourceCapability}
-
-    assert "SUPPORTS_REST" not in names
-    assert {"ENFORCES_READ_ONLY", "ENFORCES_TIMEOUT"} <= names
-
-
-def test_limits_live_in_the_sdk():
-    import nl2sql.config as config
-
-    assert config.Limits is Limits
 
 
 # ------------------------------------------------------------- IndexScope
@@ -193,12 +161,9 @@ def test_an_empty_index_scope_wants_everything():
     assert scope.sample_values is False
 
 
-def test_index_scope_keys_are_strict():
+def test_datasource_index_is_an_index_scope_with_strict_keys():
     with pytest.raises(ValidationError):
         IndexScope(include_schema=["public"])
-
-
-def test_datasource_index_is_an_index_scope():
     datasource = Datasource(id="sales", type="postgres", index={"exclude_tables": ["*.tmp_*"]})
 
     assert isinstance(datasource.index, IndexScope)

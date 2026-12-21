@@ -637,13 +637,3 @@ def test_review_commands_list_show_accept_and_reject(tmp_path):
     assert rejected.exit_code == 0, rejected.output
     exported = _cli(tmp_path, "review", "export", "--out", str(tmp_path / "r.yaml"), "--as", "admin")
     assert exported.exit_code == 0 and yaml.safe_load((tmp_path / "r.yaml").read_text())["proposals"] == []
-
-
-def test_curated_proposals_export_is_gone(tmp_path):
-    import nl2sql.feedback as feedback
-
-    _project(tmp_path)
-    result = _cli(tmp_path, "curated", "proposals", "export")
-
-    assert result.exit_code != 0
-    assert not hasattr(feedback, "build_proposals") and not hasattr(feedback, "write_proposals")

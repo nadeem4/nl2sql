@@ -4,11 +4,8 @@ Key-free: each scorer is given a hand-built ``CaseRun``.
 """
 from __future__ import annotations
 
-import pathlib
-from decimal import Decimal
 
 import pytest
-import tomllib
 
 from nl2sql.api.query_api import QueryResult, RowSample, SubQueryResult
 from nl2sql.config.models import DEFAULT_SCORERS
@@ -18,11 +15,10 @@ from nl2sql.evaluation.scorers.outcome import Outcome
 from nl2sql.evaluation.scorers.result_match import ResultMatch
 from nl2sql.evaluation.scorers.retrieval_recall import RetrievalRecall
 from nl2sql.evaluation.scorers.routing import Routing
-from nl2sql.evaluation.suite import SUITES_DIR, EvalCase, load_suite
+from nl2sql.evaluation.suite import EvalCase
 from nl2sql.pipeline.nodes.validator.node import REFUSAL_MESSAGE
 from nl2sql.registry import Registry
 
-PYPROJECT = pathlib.Path(__file__).resolve().parents[2] / "pyproject.toml"
 GOLD = [{"Country": "USA", "customer_count": 13}, {"Country": "Canada", "customer_count": 8}]
 
 
@@ -58,15 +54,9 @@ NOT_ANSWERABLE = QueryResult(status="error", errors=[{
     "message": "This question can't be answered from the connected data (chinook)."}])
 
 result_match, outcome = ResultMatch(), Outcome()
-PAGILA = {c.id: c for c in load_suite(SUITES_DIR / "pagila.yaml").cases}
 
 
 # --- the registry ------------------------------------------------------------
-
-
-def test_the_engine_declares_the_five_built_ins_as_entry_points():
-    declared = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["entry-points"]["nl2sql.scorers"]
-    assert set(declared) == set(DEFAULT_SCORERS)
 
 
 def test_each_built_in_loads_through_the_registry_and_is_a_scorer():
@@ -265,15 +255,6 @@ def test_routing_does_not_apply_to_a_refused_role():
 # --- extra columns pass; the preview size reaches the faithfulness check ----
 
 
-def test_result_match_passes_the_right_rows_with_extra_columns():
-    # pagila_004: the gold has the title only; the run grouped by title and added a count.
-    case = PAGILA["pagila_004"]
-    got = _rows_result([[row["title"], 30 - i % 5] for i, row in enumerate(case.rows)])
-    score = result_match.score(_run(case, "admin", got))
-    assert score.passed is True and score.value == 1.0
-    assert score.detail["lenient"] is True and score.detail["match"] == "extra columns"
-
-
 def test_result_match_names_a_strict_match_and_keeps_other_lenient_readings_failing():
     strict = result_match.score(_run(_case({"a": "allowed"}), "a", _rows_result([["USA", 13], ["Canada", 8]])))
     assert strict.passed and strict.detail["match"] == "strict"
@@ -298,20 +279,6 @@ def test_result_match_reordering_goes_through_the_alternatives_and_the_order_rul
     assert not result_match.score(_run(ordered, "a", _rows_result([[8, "Canada"], [13, "USA"]]))).passed
     loose = _case({"a": "allowed"}, order_matters=False)
     assert result_match.score(_run(loose, "a", _rows_result([[8, "Canada"], [13, "USA"]]))).passed
-
-
-def test_result_match_with_extra_columns_still_needs_the_right_rows():
-    wrong = result_match.score(_run(_case({"a": "allowed"}), "a",
-                                    _rows_result([["USA", 13, "x"], ["Canada", 9, "y"]])))
-    assert not wrong.passed
-    short = result_match.score(_run(_case({"a": "allowed"}), "a", _rows_result([["USA", 13, "x"]])))
-    assert not short.passed
-
-
-def test_result_match_pagila_005_with_decimal_counts_passes_strictly():
-    case = PAGILA["pagila_005"]
-    live = _rows_result([[row["name"], Decimal(row["rentals"])] for row in case.rows])
-    assert result_match.score(_run(case, "admin", live)).detail["match"] == "strict"
 
 
 def test_faithfulness_accepts_the_preview_size_the_run_was_given():

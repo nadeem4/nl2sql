@@ -15,53 +15,13 @@ import yaml
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from pydantic import ValidationError
 
-from nl2sql import NL2SQL, Config, ConfigError, Embeddings, QueryResult, Registry, Settings, load_config
+from nl2sql import NL2SQL, Config, ConfigError, Embeddings, QueryResult, Registry, load_config
 from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.config import EvalsConfig, HookConfig, ObserverConfig
-from nl2sql.config.models import AgentName
 from nl2sql.registry import GROUPS, INTERFACE_VERSIONS
 from nl2sql.testing.config import make_config
 
 # ---------------------------------------------------------------- settings
-
-
-def test_new_settings_have_the_designed_defaults():
-    s = Settings()
-    assert (s.pipeline.max_llm_calls, s.pipeline.max_cost_usd, s.pipeline.sanity_checks) == (60, None, True)
-    assert (s.routing.candidates, s.routing.max_datasources, s.routing.max_sub_queries,
-            s.routing.floor_ratio) == (3, 3, 6, 0.5)
-    assert (s.retrieval.full_snapshot_max_tables, s.retrieval.table_k, s.retrieval.planning_k,
-            s.retrieval.decomposer_tables) == (15, 8, 12, 30)
-
-
-def test_caps_may_be_turned_off():
-    s = Settings(pipeline={"max_llm_calls": None, "max_cost_usd": 0.5})
-    assert (s.pipeline.max_llm_calls, s.pipeline.max_cost_usd) == (None, 0.5)
-
-
-@pytest.mark.parametrize("update", [
-    {"pipeline": {"max_llm_calls": 0}},
-    {"pipeline": {"max_cost_usd": 0}},
-    {"routing": {"floor_ratio": 1.5}},
-    {"routing": {"max_datasources": 0}},
-    {"retrieval": {"table_k": 0}},
-    {"routing": {"max_datasource": 3}},
-])
-def test_new_settings_are_checked(update):
-    with pytest.raises(ValidationError):
-        Settings.model_validate(update)
-
-
-def test_observability_setting_is_gone():
-    assert "observability" not in Settings.model_fields
-    with pytest.raises(ValidationError):
-        Settings.model_validate({"observability": {"exporter": "otlp"}})
-
-
-def test_eval_seeder_is_an_agent():
-    from typing import get_args
-
-    assert "eval_seeder" in get_args(AgentName)
 
 
 # ---------------------------------------------------------------- the three sections
@@ -129,18 +89,6 @@ def test_new_config_sections_are_strict(tmp_path):
     assert "observers[0].type" in text
 
 
-def test_hook_defaults():
-    hook = HookConfig(type="question_rewriter")
-    assert (hook.points, hook.on_error, hook.approver_roles) == (None, "closed", None)
-
-
-def test_evals_defaults():
-    evals = EvalsConfig()
-    assert evals.suites == [] and evals.curated is True and evals.max_cost_usd is None
-    assert evals.scorers == ["result_match", "outcome", "faithfulness", "retrieval_recall", "routing"]
-    assert (evals.gate.max_regressions, evals.gate.alpha, evals.gate.max_cost_increase) == (2, 0.05, 0.20)
-
-
 def test_objects_are_used_as_given_in_code(tmp_path):
     class Printer:
         def on_event(self, event):
@@ -187,24 +135,13 @@ def test_registry_lists_observers_hooks_and_scorers():
 
 NOT_RETRYABLE = ["HOOK_DENIED", "HOOK_FAILED", "NEEDS_APPROVAL", "RUN_LIMIT_REACHED", "QUESTION_TOO_BROAD"]
 RETRYABLE = ["JOIN_KEY_TYPE_MISMATCH", "JOIN_FAN_OUT"]
-WARNINGS = ["JOIN_KEY_UNCONVERTED", "ALL_NULL_COLUMN"]
 
 
-@pytest.mark.parametrize("code", NOT_RETRYABLE + RETRYABLE + WARNINGS)
-def test_run_event_and_eval_error_codes_exist(code):
-    assert ErrorCode(code).value == code
-
-
-@pytest.mark.parametrize("code", NOT_RETRYABLE)
-def test_ending_codes_are_never_retried(code):
+@pytest.mark.parametrize("code, retryable", [(c, False) for c in NOT_RETRYABLE + ["MISSING_DATASOURCE_ID"]]
+                         + [(c, True) for c in RETRYABLE + ["PLANNING_FAILURE"]])
+def test_only_codes_another_attempt_can_fix_are_retried(code, retryable):
     error = PipelineError(node="n", message="m", severity=ErrorSeverity.ERROR, error_code=ErrorCode(code))
-    assert not error.is_retryable
-
-
-@pytest.mark.parametrize("code", RETRYABLE)
-def test_retry_codes_are_retried(code):
-    error = PipelineError(node="n", message="m", severity=ErrorSeverity.ERROR, error_code=ErrorCode(code))
-    assert error.is_retryable
+    assert error.is_retryable is retryable
 
 
 def test_query_result_has_the_new_fields():
@@ -300,10 +237,3 @@ def test_hook_point_is_importable_from_nl2sql_hooks():
     from nl2sql.hooks import HookPoint
 
     assert HookPoint is defined
-
-
-def test_verified_ref_is_exported_from_nl2sql():
-    from nl2sql import VerifiedRef
-    from nl2sql.hooks.approval import VerifiedRef as defined
-
-    assert VerifiedRef is defined

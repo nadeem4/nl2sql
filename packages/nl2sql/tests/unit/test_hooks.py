@@ -158,24 +158,6 @@ def test_sub_query_deny_names_its_scope():
     assert verdict.error("executor").details["scope"] == "sub_query"
 
 
-def test_datasources_after_cannot_add_a_datasource():
-    runner = HookRunner([_bind("router", lambda ctx: Modify(datasource_ids=["chinook", "payroll"]))])
-
-    verdict = runner.call("datasources.after", trace_id="t1", question="q", user=USER,
-                          datasource_ids=["chinook", "support"])
-
-    assert verdict.error("datasource_resolver").error_code == ErrorCode.HOOK_FAILED
-
-
-def test_datasources_after_may_remove_a_datasource():
-    runner = HookRunner([_bind("router", lambda ctx: Modify(datasource_ids=["chinook"]))])
-
-    verdict = runner.call("datasources.after", trace_id="t1", question="q", user=USER,
-                          datasource_ids=["chinook", "support"])
-
-    assert verdict.allowed and verdict.ctx.datasource_ids == ["chinook"]
-
-
 def test_a_hook_runs_only_at_its_points():
     seen = []
     runner = HookRunner([_bind("sql_only", lambda ctx: seen.append(ctx.point) or Allow(),

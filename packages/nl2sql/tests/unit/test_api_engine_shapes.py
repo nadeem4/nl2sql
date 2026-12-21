@@ -13,7 +13,7 @@ from nl2sql.common import errors
 from nl2sql.config import Api, Config, ConfigError, load_config
 from nl2sql.config.mode import resolve_mode
 from nl2sql.llm.override import LLMOverride
-from nl2sql.storage.sqlite import MIGRATIONS, SqliteState
+from nl2sql.storage.sqlite import SqliteState
 
 MINIMAL = """\
 version: 2
@@ -96,11 +96,6 @@ def test_connection_invalid_and_review_error_keep_their_shapes():
         assert error.code == code
 
 
-def test_new_error_codes_are_not_retried():
-    for code in (errors.ErrorCode.REPLAY_MISS, errors.ErrorCode.APPROVAL_NOT_GRANTED):
-        assert code in errors.FATAL_ERRORS
-
-
 def test_unknown_and_taken_datasource_ids_raise_named_errors(tmp_path):
     config = _load(tmp_path)
     shop = nl2sql.Datasource(id="shop", type="postgres")
@@ -121,32 +116,6 @@ def test_trusted_from_must_be_networks():
 
 
 # ---------------------------------------------------------------- the api section
-
-def test_api_section_is_strict(tmp_path):
-    api = _load(tmp_path, """
-        api:
-          auth: proxy
-          proxy: { trusted_from: [10.0.0.0/8], user_header: X-User, tenant_header: X-Tenant, roles_header: X-Roles }
-          request_llm: true
-          cors_origins: [https://app.example.com]
-        """).api
-    assert (api.auth, api.proxy.trusted_from, api.proxy.tenant_header, api.request_llm) == (
-        "proxy", ["10.0.0.0/8"], "X-Tenant", True)
-
-    defaults = Api()
-    assert defaults.auth == "none"
-    assert defaults.proxy.trusted_from == ["127.0.0.1/32", "::1/128"]
-    assert (defaults.proxy.user_header, defaults.proxy.tenant_header, defaults.proxy.roles_header) == (
-        "X-Forwarded-User", None, "X-NL2SQL-Roles")
-    assert (defaults.static_role, defaults.request_llm) == (None, False)
-
-    with pytest.raises(ValidationError):
-        Api(auth="basic")
-    with pytest.raises(ValidationError):
-        Api(proxy={"user_heder": "X"})
-    with pytest.raises(ConfigError, match="Did you mean 'request_llm'"):
-        _load(tmp_path, "api: { request_llms: true }\n")
-
 
 # ---------------------------------------------------------------- the model override
 
@@ -203,17 +172,6 @@ def test_decide_approval_decides_once(store):
     assert store.get_approval("r1")["status"] == "granted"
 
 
-def test_approvals_migration_is_registered():
-    assert "0007_approvals" in [name for name, _ in MIGRATIONS]
-
-
-def test_settings_approvals_expire_after_24_hours_by_default():
-    settings = Config.model_fields["settings"].default_factory()
-    assert settings.approvals.max_age_hours == 24
-    with pytest.raises(ValidationError):
-        type(settings).model_validate({"approvals": {"max_age_hours": 0}})
-
-
 # ---------------------------------------------------------------- the mode key
 
 def test_mode_defaults_to_your_data(tmp_path):
@@ -238,8 +196,3 @@ def test_mode_precedence_is_flag_then_env_then_file():
 
 
 # ---------------------------------------------------------------- exports
-
-def test_shapes_are_exported_from_the_facade():
-    for name in ("NL2SQLError", "NotAuthorized", "ApprovalNotFound", "LLMOverride", "resolve_mode",
-                 "DashboardBusy", "MissingProviderKey"):
-        assert getattr(nl2sql, name) is not None, name

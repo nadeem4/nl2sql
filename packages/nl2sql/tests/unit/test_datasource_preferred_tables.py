@@ -11,7 +11,7 @@ from index_helpers import Chunk, TestIndex  # same directory
 from langchain_core.embeddings import FakeEmbeddings
 from pydantic import ValidationError
 
-from nl2sql.config import Datasource, Limits
+from nl2sql.config import Datasource
 from nl2sql.datasources.models import matches_table
 from nl2sql.datasources.registry import DatasourceRegistry
 from nl2sql.indexing.health import index_health, preferred_table_warnings
@@ -28,19 +28,6 @@ from nl2sql_sdk.schema import (
 
 def _config(**extra):
     return Datasource(id="ds1", type="stub", **extra)
-
-
-def test_preferred_tables_default_to_empty():
-    assert _config().preferred_tables == []
-
-
-def test_preferred_tables_are_read_from_yaml_shape():
-    config = Datasource.model_validate({
-        "id": "ds1", "type": "stub",
-        "preferred_tables": ["v_customer_revenue", "sales.v_monthly"],
-    })
-
-    assert config.preferred_tables == ["v_customer_revenue", "sales.v_monthly"]
 
 
 def test_a_blank_preferred_table_is_refused():

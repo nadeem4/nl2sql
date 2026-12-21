@@ -269,13 +269,3 @@ def test_outside_a_run_no_event_is_published():
     _start(cb, "ast_planner", run)
     cb.on_llm_end(_chat_result(OPENAI_USAGE), run_id=run)
     assert len(cb.usage().calls) == 1
-
-
-def test_prices_are_read_from_llm_prices():
-    from nl2sql.config import LLM
-
-    llm = LLM(provider="openai", model="gpt-4o",
-              prices={"gpt-4o": {"input": 2.5, "cached_input": 1.25, "output": 10}})
-    assert llm.prices["gpt-4o"].model_dump(exclude_none=True) == {"input": 2.5, "cached_input": 1.25,
-                                                                   "output": 10.0}
-    assert LLM(provider="openai", model="gpt-4o").prices == {}

@@ -70,20 +70,19 @@ def test_init_writes_each_section_in_its_own_file(tmp_path):
                      "policies.yaml", "storage.yaml", "knowledge.yaml", "glossary.yaml", ".gitignore"}
 
 
-def test_init_ignores_the_data_folder_and_env_in_git(tmp_path):
-    init_project(tmp_path)
+def test_init_ignores_the_data_folder_and_env_in_git_and_keeps_an_existing_gitignore(tmp_path):
+    init_project(tmp_path / "fresh")
 
-    lines = (tmp_path / ".gitignore").read_text(encoding="utf-8").splitlines()
+    lines = (tmp_path / "fresh" / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".nl2sql/" in lines
     assert ".env" in lines
 
+    (tmp_path / "kept").mkdir()
+    (tmp_path / "kept" / ".gitignore").write_text("node_modules/\n.env\n", encoding="utf-8")
 
-def test_init_keeps_an_existing_gitignore_and_adds_what_is_missing(tmp_path):
-    (tmp_path / ".gitignore").write_text("node_modules/\n.env\n", encoding="utf-8")
+    init_project(tmp_path / "kept")
 
-    init_project(tmp_path)
-
-    lines = (tmp_path / ".gitignore").read_text(encoding="utf-8").splitlines()
+    lines = (tmp_path / "kept" / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert lines[:2] == ["node_modules/", ".env"]
     assert lines.count(".env") == 1
     assert ".nl2sql/" in lines

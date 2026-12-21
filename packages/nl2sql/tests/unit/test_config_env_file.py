@@ -1,11 +1,11 @@
-"""``load_env_file`` and the ``make_config`` test helper."""
+"""``load_env_file``."""
 from __future__ import annotations
 
 import os
 
 import pytest
 
-from nl2sql.config import Config, ConfigError, load_config, load_env_file
+from nl2sql.config import ConfigError, load_env_file
 from nl2sql.testing.config import make_config
 
 
@@ -52,21 +52,3 @@ def test_load_config_never_reads_the_env_file(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------- make_config
-
-def test_make_config_writes_a_folder_that_loads(tmp_path):
-    config = make_config(tmp_path)
-    assert isinstance(config, Config)
-    assert (tmp_path / "nl2sql.yaml").is_file()
-    assert load_config(tmp_path / "nl2sql.yaml") == config
-    assert config.storage.path == tmp_path / ".nl2sql"
-    assert config.policies.allow_all is True
-
-
-def test_make_config_takes_sections(tmp_path):
-    config = make_config(
-        tmp_path,
-        datasources=[{"id": "shop", "type": "sqlite", "connection": {"database": "shop.db"}}],
-        settings={"tenant_id": "acme"},
-    )
-    assert [d.id for d in config.datasources] == ["shop"]
-    assert config.settings.tenant_id == "acme"

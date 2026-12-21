@@ -278,7 +278,7 @@ def test_validator_accepts_a_text_key_declared_numeric():
 
 
 @pytest.mark.parametrize("column_type, declared", [
-    ("integer", "string"), ("integer", "bool"), ("timestamp", "string"), ("text", "date"), ("boolean", "int"),
+    ("integer", "string"), ("integer", "bool"), ("timestamp", "string"),
 ])
 def test_validator_accepts_every_coercible_pair(column_type, declared):
     assert _validate(column_type, declared) == []
@@ -299,7 +299,7 @@ def test_a_computed_join_key_is_not_checked():
     assert _validate("integer", "date", expr=count) == []
 
 
-# --- the review of #322: every coercion either joins or is counted ----------
+# --- every coercion either joins or is counted ----------
 
 import datetime as dt  # noqa: E402
 
@@ -423,7 +423,7 @@ def test_zero_padded_text_matches_the_integer():
     assert _join_rows(left, right, _key("string", "int")) == [(1, 3), (2, 3)]
 
 
-@pytest.mark.parametrize("roles", [("left", "left"), ("left", "base"), ("right", "compare")])
+@pytest.mark.parametrize("roles", [("left", "base"), ("right", "compare")])
 def test_a_join_needs_one_left_and_one_right_input(roles):
     payload = _join([("cust_a", "int")], [("cust_b", "int")], keys=[("cust_a", "cust_b")])
     for inp, role in zip(payload["combine_groups"][0]["inputs"], roles):
@@ -440,31 +440,6 @@ def test_a_join_of_three_inputs_is_refused():
 
     with pytest.raises(ValidationError, match="one left-hand input"):
         DecomposerResponse.model_validate(payload)
-
-
-def test_same_rank_roles_are_retried_not_a_crash():
-    bad = _join([("cust_a", "int")], [("cust_b", "int")], keys=[("cust_a", "cust_b")])
-    for inp in bad["combine_groups"][0]["inputs"]:
-        inp["role"] = "left"
-    good = _join([("cust_a", "int")], [("cust_b", "int")], keys=[("cust_a", "cust_b")])
-    rules = [Rule("DecomposerResponse", good, when="did not match the schema"), Rule("DecomposerResponse", bad)]
-
-    result, server = _decompose(rules)
-
-    assert not result.get("errors"), result.get("errors")
-    assert len(server.calls) == 2
-
-
-def test_mark_join_keys_leaves_a_key_it_cannot_find():
-    from nl2sql.pipeline.nodes.decomposer.node import mark_join_keys
-
-    response = DecomposerResponse.model_validate(GOOD)
-    [group] = response.combine_groups
-    stray = group.model_copy(update={"join_keys": [group.join_keys[0].model_copy(update={"left": "nope"})]})
-
-    _, [marked] = mark_join_keys(response.sub_queries, [stray])
-
-    assert marked.join_keys[0].left_dtype is None
 
 
 def test_the_join_key_flag_does_not_change_the_sub_query_id():

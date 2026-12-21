@@ -23,18 +23,6 @@ def _hvac_client(monkeypatch, client_cls):
     monkeypatch.setitem(sys.modules, "hvac", types.SimpleNamespace(Client=client_cls))
 
 
-def test_a_provider_whose_package_is_missing_fails_with_the_install_hint(monkeypatch):
-    # ``None`` in sys.modules makes the import raise ImportError.
-    monkeypatch.setitem(sys.modules, "hvac", None)
-
-    with pytest.raises(ValueError) as excinfo:
-        SecretManager().configure([_vault()])
-
-    message = str(excinfo.value)
-    assert "'vault'" in message
-    assert "nl2sql-engine[hashicorp]" in message
-
-
 def test_a_provider_that_raises_on_init_fails_with_its_reason(monkeypatch):
     class Broken:
         def __init__(self, **_kwargs):

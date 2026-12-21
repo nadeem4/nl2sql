@@ -127,7 +127,7 @@ def _fake_secret_clients(monkeypatch) -> dict:
     return seen
 
 
-@pytest.mark.parametrize("kind", ["azure", "hashicorp"])
+@pytest.mark.parametrize("kind", ["azure", "hashicorp", "hashicorp_env_reference"])
 def test_secret_provider_clients_get_the_plain_credential(kind, monkeypatch):
     from nl2sql.secrets import SecretManager, SecretProviderConfig
 
@@ -139,24 +139,18 @@ def test_secret_provider_clients_get_the_plain_credential(kind, monkeypatch):
         assert FAKE_PASSWORD not in repr(config)
         SecretManager().configure([config])
         assert seen["client_secret"] == FAKE_PASSWORD
-    else:
+    elif kind == "hashicorp":
         config = SecretProviderConfig(id="vault", type="hashicorp", url="https://vault", token=FAKE_PASSWORD)
         assert FAKE_PASSWORD not in repr(config)
         SecretManager().configure([config])
         assert seen["token"] == FAKE_PASSWORD
-
-
-def test_secret_manager_resolves_an_env_reference_in_a_secret_field(monkeypatch):
-    from nl2sql.secrets import SecretManager, SecretProviderConfig
-
-    seen = _fake_secret_clients(monkeypatch)
-    monkeypatch.setenv("NEVERPRINT_VAULT_TOKEN", FAKE_PASSWORD)
-
-    manager = SecretManager()
-    manager.configure([SecretProviderConfig(id="vault", type="hashicorp", url="https://vault",
-                                            token="${env:NEVERPRINT_VAULT_TOKEN}")])
-    assert seen["token"] == FAKE_PASSWORD
-    assert "vault" in manager._providers
+    else:
+        monkeypatch.setenv("NEVERPRINT_VAULT_TOKEN", FAKE_PASSWORD)
+        manager = SecretManager()
+        manager.configure([SecretProviderConfig(id="vault", type="hashicorp", url="https://vault",
+                                                token="${env:NEVERPRINT_VAULT_TOKEN}")])
+        assert seen["token"] == FAKE_PASSWORD
+        assert "vault" in manager._providers
 
 
 # --- the typed config (nl2sql.config) -----------------------------------------
@@ -261,4 +255,3 @@ def test_a_demo_key_given_in_memory_never_prints_from_the_engine(tmp_path):
         assert FAKE_KEY not in _printed(engine.config)
     finally:
         engine.close()
-

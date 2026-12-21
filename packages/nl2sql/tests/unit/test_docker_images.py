@@ -46,13 +46,6 @@ def requires_python(pyproject: pathlib.Path) -> SpecifierSet:
         return SpecifierSet(tomllib.load(handle)["project"]["requires-python"])
 
 
-def test_python_base_reads_the_minor_version_of_the_from_line(tmp_path):
-    dockerfile = tmp_path / "Dockerfile"
-    dockerfile.write_text("# FROM python:2.7\nFROM python:3.12-slim\nRUN true\n", encoding="utf-8")
-
-    assert python_base(dockerfile) == Version("3.12")
-
-
 @pytest.mark.parametrize("dockerfile", DOCKERFILES, ids=lambda p: str(p.relative_to(ROOT)))
 @pytest.mark.parametrize("pyproject", PYPROJECTS, ids=lambda p: p.parent.name)
 def test_every_image_runs_a_python_every_package_supports(dockerfile, pyproject):
@@ -94,11 +87,6 @@ def test_the_api_image_reads_a_mounted_config_folder():
 
 def _image_text() -> str:
     return IMAGE.read_text(encoding="utf-8")
-
-
-def test_the_dockerfile_moved_to_the_repository_root():
-    assert IMAGE.is_file()
-    assert not (ROOT / "packages" / "api" / "Dockerfile").exists()
 
 
 def test_api_image_builds_the_ui_in_a_node_stage():

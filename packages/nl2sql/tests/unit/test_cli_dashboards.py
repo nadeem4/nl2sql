@@ -94,12 +94,6 @@ def test_a_bad_call_is_an_error(project, runs, args, message):
     assert result.exit_code == 1 and message in out
 
 
-def test_the_help_says_user_and_tenant_act_as_that_owner(project):
-    result, out = _run(project, "refresh", "--help")
-
-    assert result.exit_code == 0 and "operator" in out
-
-
 def test_a_dashboard_being_refreshed_is_an_error(project, runs):
     _seed(project)
     with NL2SQL(make_config(project, **SECTIONS)) as engine:

@@ -22,11 +22,5 @@ def engine(tmp_path) -> NL2SQL:
     return NL2SQL(cfg.model_copy(update={"embeddings": Embeddings(instance=DeterministicFakeEmbedding(size=8))}))
 
 
-def test_facade_constructs(engine):
-    """Constructing the facade must not raise; every namespace is wired up."""
-    for name in ("datasources", "index", "llm", "policies", "curated", "results", "traces"):
-        assert getattr(engine, name) is not None, name
-
-
 def test_the_settings_are_the_config(engine):
     assert engine.config.settings.tenant_id == "acme"

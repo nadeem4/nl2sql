@@ -11,7 +11,7 @@ repeated here:
 * ``packages/api/tests/test_architecture.py`` -- the REST API imports only the
   top-level ``nl2sql`` namespace, and its response model *is* the engine's
   ``QueryResult``. It runs where ``nl2sql_api`` is installed.
-* ``packages/nl2sql/tests/unit/test_logical_validator_security.py`` -- the
+* ``packages/nl2sql/tests/unit/test_validator_function_names.py`` -- the
   validator's function allow-list, which is the other half of "the model emits
   a plan, never SQL".
 

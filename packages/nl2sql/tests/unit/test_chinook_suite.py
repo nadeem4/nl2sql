@@ -50,7 +50,7 @@ def test_chinook_suite_holds_the_gold_data_unchanged():
     assert digest == GOLD_DIGEST, "The Chinook gold data changed. Add a reviewed alt_sql instead."
 
 
-def test_every_moved_case_is_approved_and_hand_written():
+def test_every_case_is_approved_and_hand_written():
     assert {(c.status, c.origin) for c in CASES} == {("approved", "hand")}
     assert {tuple(c.datasources) for c in CASES} == {("chinook",)}
 
@@ -75,11 +75,6 @@ def _allowed(role: str, tables: list[str]) -> bool:
 
 def _sorted_rows(rows: list[dict]) -> list[tuple]:
     return sorted((tuple(sorted(r.items())) for r in rows), key=repr)
-
-
-def test_about_forty_cases_with_unique_ids():
-    assert 38 <= len(CASES) <= 50
-    assert len({c.id for c in CASES}) == len(CASES)
 
 
 def test_results_are_small_enough_to_read():

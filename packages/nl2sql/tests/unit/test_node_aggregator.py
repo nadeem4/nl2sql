@@ -22,9 +22,6 @@ TEMPLATE = "<tenant_id>/<request_id>/<subgraph_name>/<dag_node_id>/<schema_versi
 def test_aggregator_filters_rows_deterministically():
     # Validates post-filter logic because aggregation must be deterministic.
     # Arrange
-    ctx = fake_runtime()
-    node = EngineAggregatorNode(ctx)
-
     scan = LogicalNode(node_id="sq_1", kind="scan", inputs=[])
     post_filter = LogicalNode(
         node_id="op_filter",
@@ -69,9 +66,6 @@ def test_aggregator_filters_rows_deterministically():
 def test_aggregator_join_requires_keys():
     # Validates join guardrails because joins without keys must fail fast.
     # Arrange
-    ctx = fake_runtime()
-    node = EngineAggregatorNode(ctx)
-
     scan_left = LogicalNode(node_id="sq_left", kind="scan", inputs=[])
     scan_right = LogicalNode(node_id="sq_right", kind="scan", inputs=[])
     combine = LogicalNode(
@@ -142,8 +136,6 @@ def test_aggregator_requires_execution_dag():
 
 def test_aggregator_post_aggregate_sum():
     # Validates post-aggregate because aggregations must be computed deterministically.
-    ctx = fake_runtime()
-    node = EngineAggregatorNode(ctx)
 
     scan = LogicalNode(node_id="sq_1", kind="scan", inputs=[])
     post_agg = LogicalNode(
@@ -190,8 +182,6 @@ def test_aggregator_post_aggregate_sum():
 
 def test_aggregator_post_sort_limit():
     # Validates sort/limit because ordering and truncation must be enforced.
-    ctx = fake_runtime()
-    node = EngineAggregatorNode(ctx)
 
     scan = LogicalNode(node_id="sq_1", kind="scan", inputs=[])
     post_sort = LogicalNode(
@@ -249,8 +239,6 @@ def test_aggregator_post_sort_limit():
 
 def test_aggregator_union_combines_rows():
     # Validates union because combined result should include all rows.
-    ctx = fake_runtime()
-    node = EngineAggregatorNode(ctx)
 
     scan_left = LogicalNode(node_id="sq_left", kind="scan", inputs=[])
     scan_right = LogicalNode(node_id="sq_right", kind="scan", inputs=[])

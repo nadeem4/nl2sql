@@ -54,18 +54,6 @@ def _ctx(llm_registry, vector_store, allowed, ds_ids=TWO, version="v1"):
     )
 
 
-def test_datasource_resolver_handles_missing_vector_store(llm_registry):
-    # With more than one datasource the resolver needs its vector search, so a
-    # missing store is an error rather than a silent end of the run.
-    node = DatasourceResolverNode(_ctx(llm_registry, None, []))
-
-    result = node(GraphState(user_query="q", user_context=UserContext()))
-
-    assert result["datasource_resolver_response"].resolved_datasources == []
-    assert result["errors"][0].error_code == ErrorCode.SCHEMA_RETRIEVAL_FAILED
-    assert "Vector store unavailable" in result["errors"][0].message
-
-
 def test_datasource_resolver_allows_wildcard_datasource(llm_registry):
     # Validates wildcard because demo policy uses '*' to allow all datasources.
     vector_store = SimpleNamespace(route=_routes("ds1"))

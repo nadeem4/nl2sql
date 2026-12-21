@@ -369,22 +369,6 @@ def test_a_follow_up_takes_its_datasource_from_the_conversation():
     assert body["errors"][0]["code"] == "INVALID_REQUEST" and "datasource_id" in body["errors"][0]["message"]
 
 
-def _clarification():
-    from nl2sql import ClarificationOption, ClarificationRequest
-    from nl2sql.explain.render import explain_plan
-    from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
-
-    plan = PlanModel.model_validate({"tables": [{"name": "Album", "alias": "a"}], "select_items": [
-        {"alias": "n", "expr": {"kind": "column", "alias": "a", "column_name": "AlbumId"}}]})
-    options = [ClarificationOption(id=i, label=label, plan=plan.model_dump(mode="json"),
-                                   explanation=explain_plan(plan, datasource_id="chinook"))
-               for i, label in (("a", "Albums"), ("b", "Releases"))]
-    return ClarificationRequest.build(
-        question="How many records?", asker_user_id="ana", phrase="records", datasource_id="chinook",
-        schema_version="v1", knowledge_digest="d", sub_query={"id": "sq1", "datasource_id": "chinook"},
-        options=options)
-
-
 def test_choice_is_an_option_id_of_the_pending_request():
     engine = _Engine(QueryResult(status="needs_clarification", clarification=_clarification()))
     asked = _call(engine, VIEWER, "ask", question="How many records?")
@@ -434,21 +418,16 @@ def test_a_busy_conversation_is_reported_not_raised():
     assert body["errors"][0]["code"] == "CONVERSATION_BUSY"
 
 
-def test_an_identity_without_a_user_id_asks_as_the_default_user():
+@pytest.mark.parametrize("identity, user_id", [(UserContext(roles=["viewer"]), "mcp"), (VIEWER, "ana")],
+                         ids=["without_a_user_id", "with_a_user_id"])
+def test_an_identity_asks_as_its_user_or_as_the_default_user(identity, user_id):
     engine = _Engine()
 
-    _call(engine, UserContext(roles=["viewer"]), "ask", question="q")
+    _call(engine, identity, "ask", question="q")
 
-    assert engine.conversations.started_as.user_id == "mcp" and engine.conversations.started_as.roles == ["viewer"]
-    assert engine.calls[0][2].user_id == "mcp"
-
-
-def test_an_identity_with_a_user_id_keeps_it():
-    engine = _Engine()
-
-    _call(engine, VIEWER, "ask", question="q")
-
-    assert engine.conversations.started_as.user_id == "ana"
+    assert engine.conversations.started_as.user_id == user_id
+    assert engine.conversations.started_as.roles == identity.roles
+    assert engine.calls[0][2].user_id == user_id
 
 
 def test_a_conversation_at_max_turns_is_conversation_too_long():

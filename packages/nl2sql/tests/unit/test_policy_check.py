@@ -17,7 +17,7 @@ from nl2sql.config import Policies, Role
 from nl2sql.policies import PolicyEngine, UserContext
 from nl2sql.registry import Registry, RegistryError
 from nl2sql.testing.config import make_config
-from nl2sql_sdk.policy import Grant, PolicyCheck
+from nl2sql_sdk.policy import Grant
 
 
 class FixedCheck:
@@ -147,29 +147,13 @@ def test_a_check_that_returns_no_grant_denies():
     assert not _engine(NoGrant(), ANALYST).scope(USER, "sales").reaches_datasource()
 
 
-def test_without_a_check_the_roles_decide_alone():
-    scope = _engine(None, ANALYST).scope(USER, "sales")
-    assert scope.allows("public", "orders")
-
-
 def test_the_check_is_asked_about_an_anonymous_caller_too():
     check = FixedCheck(allow=["*"])
     _engine(check, allow_all=True).scope(None, "sales")
     assert check.asked == [(None, "sales")]
 
 
-def test_a_fixed_check_satisfies_the_protocol():
-    assert isinstance(FixedCheck(), PolicyCheck)
-
-
 # --- the config ----------------------------------------------------------------------
-
-
-def test_the_check_block_takes_a_type_and_its_own_keys():
-    policies = Policies(allow_all=True, check={"type": "corp_iam", "url": "${env:IAM_URL}"})
-
-    assert policies.check.type == "corp_iam"
-    assert policies.check.model_extra == {"url": "${env:IAM_URL}"}
 
 
 @pytest.mark.parametrize("value", ["corp_iam", ["corp_iam"], object()])

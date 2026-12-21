@@ -18,7 +18,6 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import List
 
-import pytest
 from index_helpers import TestIndex, memory_state  # same directory
 from langchain_core.embeddings import Embeddings
 
@@ -41,8 +40,6 @@ from nl2sql_sdk.schema import (
     TableRef,
 )
 from nl2sql_sdk.stores import Filter
-
-ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 VOCAB = ["revenue", "sales", "turnover", "customer", "order", "invoice", "total", "country", "money", "region",
          "many", "orders"]
@@ -374,11 +371,6 @@ def test_refresh_of_an_unindexed_datasource_fails_for_that_datasource(tmp_path):
     assert "nl2sql index" in result.errors[0]["error"]
 
 
-def test_the_orchestrator_refresh_is_not_called_refresh_curated():
-    assert hasattr(IndexingOrchestrator, "refresh")
-    assert not hasattr(IndexingOrchestrator, "refresh_curated")
-
-
 # ------------------------------------------------------------------ the snapshot holds only what the database said, and the removed options
 
 
@@ -396,31 +388,6 @@ def test_snapshot_holds_only_database_text(tmp_path):
 
 def _pointer_version(ctx) -> str:
     return ctx.index.pointers(ctx.namespace)["shop"].schema_version
-
-
-def test_enrich_option_is_gone():
-    from nl2sql.api.indexing_api import IndexAPI
-    from nl2sql_cli.common.indexing import run_indexing
-
-    for fn in (IndexAPI.build, rebuild_index, inspect.unwrap(run_indexing)):
-        parameters = inspect.signature(fn).parameters
-        assert "enrich" not in parameters and "curated_only" not in parameters, fn.__qualname__
-    assert "enrich" not in inspect.signature(IndexingOrchestrator.__init__).parameters
-    with pytest.raises(ImportError):
-        __import__("nl2sql.indexing.enrichment_service")
-
-
-def test_the_cli_has_refresh_and_not_enrich_or_curated_only():
-    from typer.testing import CliRunner
-
-    from nl2sql_cli import main
-
-    result = CliRunner().invoke(main.app, ["index", "--help"])
-    output = ANSI.sub("", result.output)  # Rich colours --help on CI
-    assert "--refresh" in output
-    assert "--enrich" not in output and "--curated-only" not in output
-    for option in ("--enrich", "--curated-only"):
-        assert CliRunner().invoke(main.app, ["index", option]).exit_code == 2
 
 
 def test_index_refresh_is_on_the_facade():

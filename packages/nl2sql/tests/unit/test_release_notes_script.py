@@ -145,11 +145,6 @@ def test_every_release_page_in_the_repo_has_a_summary(notes):
         assert notes.extract_summary(page.read_text(encoding="utf-8")), page.name
 
 
-def test_the_released_version_has_a_page(notes):
-    ok, message = notes.check(ROOT, notes.manifest_version(ROOT))
-    assert ok, message
-
-
 def test_the_gate_runs_after_release_please_refreshes_its_pr():
     workflow = yaml.safe_load(RELEASE.read_text(encoding="utf-8"))
     gate = workflow["jobs"]["release-notes-gate"]

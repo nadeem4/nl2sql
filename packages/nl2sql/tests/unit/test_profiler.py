@@ -116,16 +116,6 @@ def test_declared_foreign_key_is_not_proposed():
     assert _joins(snapshot) == []
 
 
-def test_glossary_join_is_not_proposed_again():
-    snapshot = _snapshot({
-        "customers": {"columns": [("id", "INTEGER", True)]},
-        "orders": {"columns": [("customer_id", "INTEGER")]},
-    })
-    known = frozenset({frozenset({("[main].[orders]", "customer_id"), ("[main].[customers]", "id")})})
-    assert _joins(snapshot, known=known) == []
-    assert _pairs(_joins(snapshot)) == ["orders.customer_id->customers.id"]
-
-
 def test_a_denied_table_is_not_a_candidate():
     snapshot = _snapshot({
         "customers": {"columns": [("id", "INTEGER", True)]},
@@ -492,7 +482,7 @@ def test_unknown_datasource_is_a_value_error(engine):
         engine.knowledge.profile(["nope"], user_context=ADMIN)
 
 
-def test_glossary_join_is_not_proposed_again_by_the_engine(tmp_path):
+def test_glossary_join_is_not_proposed_again(tmp_path):
     (tmp_path / "glossary.yaml").write_text(yaml.safe_dump({"version": 1, "datasources": {"shop": {
         "joins": [{"from": "orders.customer_id", "to": "customers.customer_id"}],
         "columns": {"orders.total": {"role": "money"}}}}}), encoding="utf-8")
@@ -501,6 +491,14 @@ def test_glossary_join_is_not_proposed_again_by_the_engine(tmp_path):
 
         assert "orders.customer_id->customers.customer_id" not in _targets(engine)
         assert "orders.total" not in _targets(engine, "column")
+
+    snapshot = _snapshot({
+        "customers": {"columns": [("id", "INTEGER", True)]},
+        "orders": {"columns": [("customer_id", "INTEGER")]},
+    })
+    known = frozenset({frozenset({("[main].[orders]", "customer_id"), ("[main].[customers]", "id")})})
+    assert _joins(snapshot, known=known) == []
+    assert _pairs(_joins(snapshot)) == ["orders.customer_id->customers.id"]
 
 
 def test_profile_finished_is_published(engine):

@@ -32,9 +32,6 @@ from nl2sql.testing.runtime import fake_runtime
 
 
 def test_supplied_plan_is_public_and_one_sub_query_has_one_plan():
-    import nl2sql
-
-    assert nl2sql.SuppliedPlan is SuppliedPlan
     plan = SuppliedPlan.for_sub_query(_sq(), _plan())
     assert [sq.id for sq in plan.decomposition.sub_queries] == ["sq1"] and plan.plans == {"sq1": _plan()}
     assert plan.verified is None
@@ -88,7 +85,6 @@ def test_a_verified_query_pins_its_ref_and_does_not_enter_pinned():
     assert pinned.verified_datasource_id == "chinook" and pinned.decomposition is None
 
 def test_the_three_sources_of_a_pinned_plan():
-    assert {s.value for s in PinnedSource} == {"supplied", "approved", "chosen"}
     pinned = PinnedRun.supplied(SuppliedPlan.for_sub_query(_sq(), _plan()))
     assert pinned.source == PinnedSource.SUPPLIED and pinned.plans == {"sq1": _plan()}
     [group] = pinned.decomposition.combine_groups
@@ -375,13 +371,6 @@ def test_a_chosen_plan_with_approvals_is_refused_before_the_scope_opens(how):
     assert started == []
 
 
-def test_the_rest_schema_lists_the_plan_sources():
-    from nl2sql.api.query_api import SubQueryResult
-
-    schema = SubQueryResult.model_json_schema()["properties"]["plan_source"]
-    assert set(schema["enum"]) == {"llm", "cache", "verified", "supplied", "approved", "chosen"}
-
-
 # ---------------------------------------------------------------- answer=False
 
 
@@ -440,15 +429,3 @@ def test_the_curated_route_ends_a_run_the_matcher_ended_with_an_error():
     assert curated_route(GraphState(user_query="q", errors=[
         __import__("nl2sql.common.errors", fromlist=["PipelineError"]).PipelineError(
             node="curated_matcher", message="m", severity="ERROR", error_code=ErrorCode.INVALID_STATE)])) == "end"
-
-
-def test_the_facade_and_the_query_api_take_answer(monkeypatch):
-    import inspect
-
-    from nl2sql import NL2SQL
-    from nl2sql.api.query_api import QueryAPI
-
-    for cls in (NL2SQL, QueryAPI):
-        for method in ("run_query", "stream_query"):
-            parameter = inspect.signature(getattr(cls, method)).parameters["answer"]
-            assert parameter.default is True and parameter.kind is inspect.Parameter.KEYWORD_ONLY, (cls, method)

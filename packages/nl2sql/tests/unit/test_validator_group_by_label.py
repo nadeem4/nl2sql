@@ -79,10 +79,6 @@ def test_concat_function_of_two_columns_is_rejected_too():
     assert len(_errors([label])) == 1
 
 
-def test_the_message_says_to_group_by_the_key():
-    assert "group by" in _errors([_label()])[0].message.lower()
-
-
 def test_arithmetic_coalesce_and_date_diff_of_two_columns_are_allowed():
     minus = Expr(kind="binary", op="-", left=_col("first_name"), right=_col("last_name"))
     coalesce = Expr(kind="func", func_name="COALESCE", args=[_col("first_name"), _col("last_name")])

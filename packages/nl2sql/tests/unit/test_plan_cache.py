@@ -73,11 +73,7 @@ def test_normalisation_keeps_inner_punctuation_and_words():
     # Only the end is stripped: the question's meaning is untouched.
     assert normalize_question("Sales in 2009, by country?") == "sales in 2009, by country"
     assert normalize_question("top 5 artists") != normalize_question("top 10 artists")
-
-
-def test_normalisation_of_empty_text_is_empty():
-    assert normalize_question("") == ""
-    assert normalize_question("  ?! ") == ""
+    assert normalize_question("") == normalize_question("  ?! ") == ""
 
 
 # -- the cache over the schema store -------------------------------------
@@ -92,26 +88,14 @@ def test_a_stored_plan_comes_back_for_the_same_normalised_question(store):
     assert hit == _plan()
 
 
-def test_a_changed_schema_version_misses(store):
+@pytest.mark.parametrize("other", [{"version": "v2"}, {"ds": "sales"}, {"intent": "How many customers are there in Brazil?"}],
+                         ids=["schema_version", "datasource", "question"])
+def test_a_changed_schema_version_datasource_or_question_misses(store, other):
     cache = PlanCache(store)
     cache.put(_sq(version="v1"), _plan())
 
-    assert cache.get(_sq(version="v2")) is None
+    assert cache.get(_sq(**other)) is None
     assert cache.get(_sq(version="v1")) == _plan()
-
-
-def test_another_datasource_misses(store):
-    cache = PlanCache(store)
-    cache.put(_sq(ds="chinook"), _plan())
-
-    assert cache.get(_sq(ds="sales")) is None
-
-
-def test_a_different_question_misses(store):
-    cache = PlanCache(store)
-    cache.put(_sq(), _plan())
-
-    assert cache.get(_sq(intent="How many customers are there in Brazil?")) is None
 
 
 def test_a_plan_cached_on_one_day_misses_on_the_next(store):
@@ -197,28 +181,20 @@ def test_the_sqlite_cache_lives_in_the_state_file_and_survives_a_reopen(tmp_path
         reopened.close()
 
 
-def test_an_unreadable_cached_plan_is_a_miss(tmp_path):
-    store = _opened(tmp_path / "state.db")
-    try:
-        store.put_plan(*PlanCache(store)._key(_sq()), "{not json")
-        assert PlanCache(store).get(_sq()) is None
-    finally:
-        store.close()
-
-
-def test_a_plan_cached_before_the_ordinal_fields_were_dropped_is_a_miss(tmp_path):
+@pytest.mark.parametrize("stored", ["{not json", json.dumps({
+    "query_type": "READ",
+    "tables": [{"name": "Customer", "alias": "t1", "ordinal": 0}],
+    "select_items": [{"ordinal": 0, "alias": "n",
+                      "expr": {"kind": "column", "alias": "t1", "column_name": "CustomerId"}}],
+})], ids=["unreadable", "carries_the_dropped_ordinal_fields"])
+def test_an_unreadable_or_outdated_cached_plan_is_a_miss(tmp_path, stored):
     """An entry written by an older version is skipped, not raised on.
 
     ``PlanModel`` forbids extra fields, so a stored plan carrying the
     ``ordinal`` keys no longer deserialises. A store full of them must still
     behave as an empty cache: the planner runs and overwrites the entry.
     """
-    stale = json.dumps({
-        "query_type": "READ",
-        "tables": [{"name": "Customer", "alias": "t1", "ordinal": 0}],
-        "select_items": [{"ordinal": 0, "alias": "n",
-                          "expr": {"kind": "column", "alias": "t1", "column_name": "CustomerId"}}],
-    })
+    stale = stored
     store = _opened(tmp_path / "state.db")
     try:
         cache = PlanCache(store)

@@ -24,15 +24,6 @@ def provider_class(type_name):
 FAKE_TOKEN = "-".join(["fake", "vault", "token"])
 
 
-def test_the_built_in_provider_types():
-    assert set(BUILT_IN) <= set(Registry.default().names("secrets"))
-
-
-@pytest.mark.parametrize("type_name", BUILT_IN)
-def test_built_in_provider_declares_interface_version_1(type_name):
-    assert provider_class(type_name).interface_version == 1
-
-
 @pytest.mark.parametrize("type_name", BUILT_IN)
 def test_built_in_provider_rejects_an_unknown_key(type_name):
     with pytest.raises(ValidationError, match="bogus"):

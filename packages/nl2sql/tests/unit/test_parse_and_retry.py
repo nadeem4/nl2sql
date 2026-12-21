@@ -7,7 +7,7 @@ raise ``StructuredOutputError``, which ``provider_error()`` reports as
 """
 import pytest
 from langchain_core.prompts import ChatPromptTemplate
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from nl2sql.common.errors import ErrorCode
 from nl2sql.config import LLM, AgentLLM
@@ -43,15 +43,12 @@ def _ask(chain, callbacks=()):
                                                  "metadata": {"langgraph_node": "ast_planner"}})
 
 
-def test_parse_retries_defaults_to_one_and_is_inherited():
+def test_parse_retries_is_inherited():
     llm = LLM(provider="openai", model="m", parse_retries=3, agents={"refiner": AgentLLM(parse_retries=0),
                                                                    "ast_planner": AgentLLM(model="x")})
     agents = agents_from_config(llm)
     assert (agents["default"].parse_retries, agents["astplanner"].parse_retries,
             agents["refiner"].parse_retries) == (3, 3, 0)
-    assert LLM(provider="openai", model="m").parse_retries == 1
-    with pytest.raises(ValidationError):
-        LLM(provider="openai", model="m", parse_retries=-1)
 
 
 def test_malformed_answer_is_retried_with_the_error():
@@ -206,21 +203,17 @@ def _chat(answers, middle=(), steps_seen=None):
     return Chat()
 
 
-def test_a_three_step_chain_is_retried_and_its_middle_step_runs_every_attempt():
+@pytest.mark.parametrize("with_a_middle_step", [False, True], ids=["two_steps", "three_steps"])
+def test_a_chain_is_retried_and_its_middle_step_runs_every_attempt(with_a_middle_step):
     ran = []
 
     def check(message):
         ran.append(message.content)
         return message
 
-    chat = _chat(['{"tabel": "orders"}', '{"table": "orders"}'], middle=[check])
+    chat = _chat(['{"tabel": "orders"}', '{"table": "orders"}'], middle=[check] if with_a_middle_step else [])
     assert _ask(PROMPT | structured(chat, Pick)) == Pick(table="orders")
-    assert ran == ['{"tabel": "orders"}', '{"table": "orders"}']
-
-
-def test_a_two_step_chain_is_still_retried():
-    chat = _chat(['{"tabel": "orders"}', '{"table": "orders"}'])
-    assert _ask(PROMPT | structured(chat, Pick)) == Pick(table="orders")
+    assert ran == (['{"tabel": "orders"}', '{"table": "orders"}'] if with_a_middle_step else [])
 
 
 @pytest.mark.parametrize("wire", [structured, streaming_structured], ids=["plain", "streamed"])

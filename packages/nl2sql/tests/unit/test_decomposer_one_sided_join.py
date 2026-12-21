@@ -78,16 +78,11 @@ def test_a_combine_that_lost_an_input_to_rbac_is_refused(operation):
     assert error.error_code == ErrorCode.PLANNER_FAILED
     assert "g1" in error.message and operation in error.message
     assert "restricted_datasource" in error.message
+    assert "support" not in error.message
     # No DAG, so the layer router ends the run before any sub-query executes.
     assert "execution_dag" not in result
     # A permission is not something asking the model again can fix.
     assert len(server.calls) == 1
-
-
-def test_the_refusal_does_not_name_the_restricted_datasource():
-    result, _ = _run(_decomposition("join"), allowed=["chinook"])
-
-    assert "support" not in result["errors"][0].message
 
 
 def test_a_join_with_both_inputs_still_builds_its_dag():

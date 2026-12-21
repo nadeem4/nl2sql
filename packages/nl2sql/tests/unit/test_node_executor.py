@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from nl2sql.common.errors import ErrorCode
 from nl2sql.config import Datasource, Limits
 from nl2sql.datasources.registry import DatasourceRegistry
@@ -77,35 +79,21 @@ def test_executor_node_runs_sql_executor_for_sql_capable_datasource(monkeypatch)
     assert not result["errors"]
 
 
-def test_executor_node_refuses_datasource_without_sql_capability(monkeypatch):
-    # Pins the capability gate: no SUPPORTS_SQL means no executor, not a SQL run.
+@pytest.mark.parametrize("ds_id, adapter", [("rest_ds", FakeAdapter({"supports_rest"})),
+                                            ("broken_ds", FakeAdapter(RuntimeError("boom")))],
+                         ids=["without_sql_capability", "capability_lookup_raises"])
+def test_executor_node_refuses_datasource_without_sql_capability_or_when_the_lookup_raises(monkeypatch, ds_id, adapter):
+    # Pins the capability gate: no SUPPORTS_SQL, or a failing capabilities() call, means no executor, not a SQL run.
     # Arrange
     _patch_execute(monkeypatch)
-    node = ExecutorNode(_ctx({"rest_ds": FakeAdapter({"supports_rest"})}, monkeypatch))
+    node = ExecutorNode(_ctx({ds_id: adapter}, monkeypatch))
 
     # Act
-    result = node(_state("rest_ds"))
+    result = node(_state(ds_id))
 
     # Assert
     assert result["executor_response"] is None
     assert len(result["errors"]) == 1
     error = result["errors"][0]
-    assert error.message == "No executor available for datasource 'rest_ds'."
-    assert error.error_code == ErrorCode.INVALID_STATE
-
-
-def test_executor_node_refuses_datasource_when_capability_lookup_raises(monkeypatch):
-    # Pins the capability gate: a failing capabilities() call denies execution.
-    # Arrange
-    _patch_execute(monkeypatch)
-    node = ExecutorNode(_ctx({"broken_ds": FakeAdapter(RuntimeError("boom"))}, monkeypatch))
-
-    # Act
-    result = node(_state("broken_ds"))
-
-    # Assert
-    assert result["executor_response"] is None
-    assert len(result["errors"]) == 1
-    error = result["errors"][0]
-    assert error.message == "No executor available for datasource 'broken_ds'."
+    assert error.message == f"No executor available for datasource '{ds_id}'."
     assert error.error_code == ErrorCode.INVALID_STATE
