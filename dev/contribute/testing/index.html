@@ -2834,7 +2834,7 @@ are three markers. A test may carry more than one.</p>
 <tbody>
 <tr>
 <td><code>integration</code></td>
-<td>Needs external resources: the demo's SQLite databases - vendored Chinook and the generated <code>support</code> and <code>webanalytics</code>, read from the installed package (<code>nl2sql.testing.config.make_demo_config</code>) - or the downloaded ONNX embedding model.</td>
+<td>Needs external resources: the demo's SQLite databases - vendored Chinook and the generated <code>support</code> and <code>webanalytics</code>, read from the installed package (read from the demo project <code>nl2sql init --demo</code> writes) - or the downloaded ONNX embedding model.</td>
 <td>The package; <code>tests/e2e</code> writes its own project with <code>nl2sql init --demo</code></td>
 </tr>
 <tr>
@@ -2864,8 +2864,8 @@ no model, so tests that index real data run key-free.</p>
   across the runner's cores (<code>pytest-xdist</code>), on Python 3.12 for a pull request and
   on 3.12 and 3.13 for a push to <code>main</code>. This is the fast job and must stay fast.</li>
 <li><strong><code>integration</code></strong> runs <code>pytest -m "integration and not llm"</code> on one Python
-  version, serially (the embedder already uses every core), after writing and indexing a demo project (<code>nl2sql init --demo
-  demo-ci</code> and <code>nl2sql --config demo-ci/nl2sql.yaml index</code>), key-free with the
+  version, serially (the embedder already uses every core), after writing a demo project and checking its connections (<code>nl2sql init --demo
+  demo-ci</code> and <code>nl2sql --config demo-ci/nl2sql.yaml config check --connect</code>), key-free with the
   local embedder. The ONNX model is cached across runs. That
   subset covers schema indexing, datasource resolution, schema retrieval,
   aggregation and the local embedder against the real Chinook database; run
@@ -2894,7 +2894,7 @@ no model, so tests that index real data run key-free.</p>
 <td><code>test</code>, <code>integration</code>, <code>docs</code>, plus the rows below</td>
 </tr>
 <tr>
-<td>engine, SDK or CLI source, or <code>benchmarks/**</code></td>
+<td>engine, SDK or CLI source, <code>benchmarks/**</code> or a <code>pyproject.toml</code></td>
 <td><code>eval-gates</code></td>
 </tr>
 <tr>
@@ -2962,12 +2962,14 @@ up only at call time - which is the point of running the key-free subset in CI
 rather than gating on <code>--collect-only</code>. The subset is worth keeping wide: every
 test that can run without a key should, because the ones that cannot are never
 run by CI at all.</p>
-<p><code>tests/e2e</code> builds one demo project per session (<code>demo_project</code>), indexes it,
+<p><code>demo_project</code> (in <code>tests/conftest.py</code>, so <code>tests/integration</code> and <code>tests/e2e</code>
+both get it) builds one demo project per session, indexes it,
 then moves its <code>.nl2sql</code> aside and leaves a file of that name, so no test can
 open the shared index or state store. Each test runs on its own copy:
 <code>private_storage(demo_project, tmp_path / "store")</code> as <code>project_config</code>'s
 <code>storage</code>, or <code>copy_demo(demo_project, tmp_path / "demo")</code> for a whole
-project. When tests shared the one <code>state.db</code>, engines left open by one test,
+project; <code>tests/integration</code> modules that need an index copy it the same way
+instead of indexing again. When tests shared the one <code>state.db</code>, engines left open by one test,
 copies taken while it was open and CLI runs writing it all met in the same
 file, and CI failed with <code>disk I/O error</code> in whichever test pytest-randomly
 ran next.</p>

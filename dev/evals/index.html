@@ -6919,8 +6919,7 @@ and on <a href="cases/#the-routing-suite">the routing suite</a>, after indexing 
 as the <code>eval-reports</code> artifact whether the gate passed or not. On the routing
 suite, a case that loses its routing top-1 or a shortlisted datasource is a
 flip, and mode retrieval allows none. A changed suite or schema starts a new
-series, so the gate exits 2 until the baselines are recorded again. The <code>integration</code> job also runs <code>tests/e2e/test_evals_plans.py</code>, where
-every case must pass for every role.</p>
+series, so the gate exits 2 until the baselines are recorded again.</p>
 <h3 id="re-recording-cis-baselines">Re-recording CI's baselines</h3>
 <p>CI's plans and retrieval baselines are recorded <strong>on CI's own runner</strong>
 (<code>ubuntu-latest</code>, Python 3.12), never on a laptop: retrieval recall passes a

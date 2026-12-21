@@ -6891,12 +6891,9 @@ window functions, so a few plans express the answer differently from <code>sql</
   (<code>chinook_011</code> and <code>chinook_034</code>).</li>
 </ul>
 <p>The suite file's header lists these.</p>
-<p>Mode plans runs on every PR as <code>packages/nl2sql/tests/e2e/test_evals_plans.py</code>,
-in the key-free integration job. It builds an engine on the generated demo
-with no API key in the environment, runs <code>engine.evals.run(mode="plans")</code>, and
-requires every case to pass -- allowed, refused and unanswerable, for every
-role -- with none skipped. The same job runs
-<code>nl2sql eval run --mode plans --baseline benchmarks</code>, which gates the run
+<p>Mode plans runs in the key-free eval gate on every PR that changes the engine, SDK, CLI, benchmarks or a <code>pyproject.toml</code>, with no API key in the
+environment: <code>nl2sql eval run --mode plans --baseline benchmarks</code> runs every
+case -- allowed, refused and unanswerable, for every role -- and gates the run
 against the newest mode plans record in <code>benchmarks/</code>
 (<a href="../#in-ci">In CI</a>).</p>
 <p>When a gold plan fails, the fault is in the engine or in the plan. Fix an
@@ -7358,10 +7355,8 @@ planner as <code>BillingCountry</code> or a key without <code>Total</code> or <c
 (<code>chinook_014</code>, "How much did we earn in each year?", gets <code>Invoice</code> with
 <code>BillingCountry</code> only). The two table misses are <code>chinook_009</code> (<code>Customer</code>,
 <code>Invoice</code>) and <code>chinook_034</code> (<code>Artist</code>).</p>
-<p><code>packages/nl2sql/tests/e2e/test_evals_retrieval.py</code> runs mode retrieval on the
-generated demo in the key-free integration job. It checks that the run covers
-every answerable case and reports recall and routing, not what the recall
-is. The same job gates the recall itself:
+<p>The key-free eval gate runs mode retrieval on the generated demo and gates the
+recall:
 <code>nl2sql eval run --mode retrieval --baseline benchmarks</code> fails when more than
 two cases stopped passing (perfect recall, and routing where it applies)
 against the newest mode retrieval record, or the loss is significant.</p>
