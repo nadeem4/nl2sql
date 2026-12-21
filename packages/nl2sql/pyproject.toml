@@ -34,6 +34,8 @@ dependencies = [
     "chromadb>=1.5,<2",
     # shortcut: chromadb installs it for every user; capped below 1.46, whose get_logger no longer takes the positional arguments FastAPI passes; lift when FastAPI calls it by keyword
     "opentelemetry-api<1.46",
+    # shortcut: chromadb installs it for every user; capped below 1.0, which removed the Tokenizer.enable_truncation call chromadb's local embedder makes; lift when chromadb supports tokenizers 1
+    "tokenizers<1",
     "nl2sql-sdk[sqlalchemy]~=0.10.0", # x-release-please-version
     "pydantic>=2.0",
     "sqlglot>=23.0.0",
