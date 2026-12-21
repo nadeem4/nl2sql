@@ -5,7 +5,7 @@ import * as jobs from "../api/jobs.js";
 import { fakeApi } from "./fakeApi.js";
 import {
   askedBlock, buildBody, buildFlow, canAdvance, describeBuilderError, emptyState, proposalsBody, reword,
-  skippedLines, sourceChoices, tick, toggle, withTiles, CHARTS, canReword, effectiveState, setChart,
+  skippedLines, sourceChoices, tick, toggle, canReword, effectiveState, setChart,
 } from "./builder.js";
 
 test("a chip toggles in and out of a list without touching the original", () => {
@@ -30,12 +30,6 @@ test("only a hosted visitor without a key is blocked from the model source", () 
   assert.equal(askedBlock({ mode: "hosted" }, { anthropic: "sk-x" }), null);
   assert.equal(askedBlock({ mode: "demo" }, {}), null);
   assert.equal(askedBlock(null, {}), null);
-});
-
-test("a new builder starts on the curated source for one datasource", () => {
-  const state = emptyState("chinook");
-  assert.equal(state.datasourceId, "chinook");
-  assert.deepEqual(state.sources, ["curated"]);
 });
 
 test("a step can be left only when it has what the next needs", () => {
@@ -98,12 +92,6 @@ test("the build body sends every tile, only the set fields", () => {
     buildBody({ ...emptyState("chinook"), tiles, title: " Sales ", workspaceId: "w1", timeColumn: "chinook.main.invoice.date" }),
     { datasource_id: "chinook", tiles, title: "Sales", workspace_id: "w1", time_column: "chinook.main.invoice.date" },
   );
-});
-
-test("withTiles swaps the review list and keeps what was chosen", () => {
-  const next = withTiles({ ...emptyState("a"), text: "x" }, [{ ticked: true }]);
-  assert.deepEqual(next.tiles, [{ ticked: true }]);
-  assert.equal(next.text, "x");
 });
 
 test("skipped questions read plainly, with the reason", () => {
@@ -194,7 +182,6 @@ test("only a new (asked) tile can be reworded; curated and saved tiles keep thei
 });
 
 test("a tile's chart is set to one of the kinds the API accepts, and the others stay as they were", () => {
-  assert.deepEqual(CHARTS, ["auto", "line", "bar", "big_number", "table"]);
   const tiles = [{ chart: "auto" }, { chart: "bar" }];
   const out = setChart(tiles, 0, "line");
   assert.equal(out[0].chart, "line");

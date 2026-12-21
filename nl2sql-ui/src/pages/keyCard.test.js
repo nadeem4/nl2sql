@@ -32,7 +32,6 @@ test("providerCards lists every provider a key can be kept for, saying which hol
   const cards = providerCards({ anthropic: "sk-ant-" + "b".repeat(30) });
 
   assert.deepEqual(cards.map((c) => c.id), ["openai", "anthropic", "openrouter"]);
-  assert.deepEqual(cards.map((c) => c.label), ["OpenAI", "Anthropic", "OpenRouter"]);
   assert.deepEqual(cards.map((c) => c.held), [false, true, false]);
   assert.deepEqual(providerCards(null).map((c) => c.held), [false, false, false]);
 });

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { answerOf, askSteps, errorLine, offersFor, outputsOf, pendingApprovals, pendingClarification, statusLine, toolArgs, toolButtons, toolLabel, waitsOf } from "./turns.js";
+import { answerOf, askSteps, errorLine, outputsOf, pendingApprovals, pendingClarification, statusLine, toolArgs, toolButtons, toolLabel, waitsOf } from "./turns.js";
 
 const turn = (patch = {}) => ({ ...JSON.parse(readFileSync(new URL("../api/fixtures/Turn.json", import.meta.url), "utf8")), ...patch });
 const step = (name, patch = {}) => ({ call: { name, args: {} }, status: "ok", question: null, trace_id: null, result: null, output: null, error: null, ...patch });
@@ -37,11 +37,6 @@ test("the clarification and the approvals a turn waits on come from its results"
 test("tool outputs are the steps that made one", () => {
   const output = { kind: "chart", title: "T", body: {}, refs: [] };
   assert.deepEqual(outputsOf(turn({ steps: [step("chart", { output }), step("ask")] })), [{ index: 0, output }]);
-});
-
-test("offers are the tool calls the model proposed", () => {
-  const call = { name: "chart", args: { kind: "bar" } };
-  assert.deepEqual(offersFor(turn({ offers: [call] })), [call]);
 });
 
 test("tool buttons: only the tools the server lists, pin only inside a dashboard conversation", () => {

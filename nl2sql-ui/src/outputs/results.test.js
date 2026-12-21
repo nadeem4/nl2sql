@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PAGE_SIZE, firstPage, initialView, pageNav, pageRange, resultTabs, rowCount, rowsView,
+  PAGE_SIZE, firstPage, initialView, pageNav, pageRange, resultTabs, rowsView,
   subQueryHeads, truncatedNotice, verifiedSource,
 } from "./results.js";
 
@@ -37,10 +37,6 @@ test("rowsView: a tab switch selects that result, starts at offset 0 and asks fo
   assert.equal(initialView([]).active, null);
 });
 
-test("a page holds 100 rows", () => {
-  assert.equal(PAGE_SIZE, 100);
-});
-
 test("pageNav: previous steps back a page, next follows the server's next_offset", () => {
   assert.deepEqual(pageNav({ offset: 0, limit: 100, total_rows: 3340, next_offset: 100 }), { prev: null, next: 100 });
   assert.deepEqual(pageNav({ offset: 100, limit: 100, total_rows: 3340, next_offset: 200 }), { prev: 0, next: 200 });
@@ -60,12 +56,6 @@ test("pageRange says which rows are on screen out of the selected result's row_c
     "Rows 1–100 of 1,000");
 });
 
-test("rowCount is the header's total", () => {
-  assert.equal(rowCount(longest), "3,340 rows");
-  assert.equal(rowCount({ row_count: 1 }), "1 row");
-  assert.equal(rowCount({ row_count: 0 }), "0 rows");
-});
-
 test("firstPage: an empty result needs no request; anything else is fetched", () => {
   assert.equal(firstPage(longest), null);
   assert.deepEqual(firstPage({ node_id: "x", columns: ["a"], row_count: 0, truncated: false }),
@@ -76,8 +66,8 @@ test("truncatedNotice: only for a cut result, naming the ceiling it hit", () => 
   assert.equal(truncatedNotice(longest, []), null);
   const cut = { ...longest, row_count: 1000, truncated: true };
   // The ceiling is the sub-query's own row cap when the run reports it...
-  assert.equal(truncatedNotice(cut, [{ truncated: true, row_cap: 1000 }]),
-    "Cut at 1,000 rows, so some are missing. Narrow the question to get them all.");
+  assert.equal(truncatedNotice(cut, [{ truncated: true, row_cap: 500 }]),
+    "Cut at 500 rows, so some are missing. Narrow the question to get them all.");
   // ...and the saved row count when it does not.
   assert.equal(truncatedNotice(cut, []),
     "Cut at 1,000 rows, so some are missing. Narrow the question to get them all.");

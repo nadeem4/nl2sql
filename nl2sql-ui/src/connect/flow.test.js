@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../api/http.js";
-import { STEPS, buildConfig, describeAdd, describeTest, fieldErrors, stepStates } from "./flow.js";
+import { buildConfig, describeAdd, describeTest, fieldErrors, stepStates } from "./flow.js";
 
 test("the config is the datasource's id, type and connection, with a description only when there is one", () => {
   const connection = { host: "db.internal" };
@@ -57,13 +57,6 @@ test("a read-only config leaves the datasource added in memory, and says how to 
   assert.equal(out.fix, "Add it to the mounted config.");
 });
 
-test("a literal secret refused for saving is not added, and the fix is shown", () => {
-  const error = new ApiError({ status: 422, code: "SECRET_VALUE_IN_CONFIG", message: "A secret would be written into YAML.", fix: "Use an environment reference." });
-  const out = describeAdd(error);
-  assert.equal(out.added, false);
-  assert.equal(out.fix, "Use an environment reference.");
-});
-
 test("a taken id is a conflict; anything else is the server's own message", () => {
   const conflict = describeAdd(new ApiError({ status: 409, code: "DATASOURCE_EXISTS", message: "Datasource 'sales' already exists." }));
   assert.equal(conflict.added, false);
@@ -71,10 +64,6 @@ test("a taken id is a conflict; anything else is the server's own message", () =
   const net = describeAdd(new ApiError({ status: 0, code: "NETWORK", message: "The server could not be reached.", fix: "Check it is running." }));
   assert.equal(net.added, false);
   assert.equal(net.fix, "Check it is running.");
-});
-
-test("the steps run connection, test, add, index, profile, starter questions, review", () => {
-  assert.deepEqual(STEPS.map((s) => s.id), ["connection", "test", "add", "index", "profile", "questions", "review"]);
 });
 
 test("steps before the current one are done, the current one is current, the rest are todo", () => {

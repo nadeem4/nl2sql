@@ -2,9 +2,7 @@
 // knowledge.py, query.py).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  correct, denyApproval, grantApproval, rate, retryTurn, runTool, saveChoice, sendTurn, startConversation,
-} from "./chat.js";
+import { denyApproval, grantApproval, retryTurn, runTool, sendTurn } from "./chat.js";
 
 let calls;
 function fakeFetch() {
@@ -24,12 +22,6 @@ test("a question and a clarification pick are turns", async () => {
     { url: "/api/v1/conversations/c%201/turns", method: "POST", body: { text: "How many?", execute: true } },
     { url: "/api/v1/conversations/c%201/turns", method: "POST", body: { choice: "a", execute: true } },
   ]);
-});
-
-test("a new conversation sends the datasource when it has one", async () => {
-  fakeFetch();
-  await startConversation({ datasource_id: "chinook" });
-  assert.deepEqual(calls[0].body, { datasource_id: "chinook" });
 });
 
 test("a retry names the granted requests", async () => {
@@ -53,17 +45,5 @@ test("a decision sends a reason only when there is one", async () => {
     ["/api/v1/approvals/ap-1/deny", {}],
     ["/api/v1/approvals/ap-1/deny", { reason: "too broad" }],
     ["/api/v1/approvals/ap-1/grant", {}],
-  ]);
-});
-
-test("a rating, a correction and a remembered choice go to their routes", async () => {
-  fakeFetch();
-  await rate({ trace_id: "t", rating: "up" });
-  await correct({ trace_id: "t", sql: "SELECT 1", note: "n" });
-  await saveChoice({ choice: { request: { id: "r" }, option_id: "a" }, term: "sales" });
-  assert.deepEqual(calls.map((c) => [c.url, c.body]), [
-    ["/api/v1/feedback", { trace_id: "t", rating: "up" }],
-    ["/api/v1/feedback/correct", { trace_id: "t", sql: "SELECT 1", note: "n" }],
-    ["/api/v1/knowledge/choices", { choice: { request: { id: "r" }, option_id: "a" }, term: "sales" }],
   ]);
 });

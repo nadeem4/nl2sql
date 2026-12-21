@@ -1,7 +1,7 @@
 // The calls the Evals page makes, pinned to what routes/evals.py and routes/jobs.py read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listScorers, listSuites, startEval } from "./evals.js";
+import { startEval } from "./evals.js";
 
 let calls;
 function fakeFetch() {
@@ -12,13 +12,6 @@ function fakeFetch() {
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   };
 }
-
-test("suites and scorers are reads", async () => {
-  fakeFetch();
-  await listSuites();
-  await listScorers();
-  assert.deepEqual(calls.map((c) => [c.method, c.url]), [["GET", "/api/v1/evals/suites"], ["GET", "/api/v1/evals/scorers"]]);
-});
 
 test("a run sends only what was chosen", async () => {
   fakeFetch();

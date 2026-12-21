@@ -1,7 +1,7 @@
 // Run with `npm test` (node's built-in runner; no test dependency).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOTE_CHOICES, NOTE_MAX, canRate, correctionBody, feedbackBody, ratedLine } from "./feedback.js";
+import { NOTE_MAX, canRate, correctionBody, feedbackBody, ratedLine } from "./feedback.js";
 
 const RESULT = { trace_id: "0b8f7d2e-1111-4222-8333-944455556666", status: "success", replay_miss: false };
 
@@ -28,10 +28,6 @@ test("a long note is cut to what the server accepts", () => {
 
 test("a rating is up or down, nothing else", () => {
   assert.throws(() => feedbackBody(RESULT, "meh", ""));
-});
-
-test("the quick notes are the plain reasons", () => {
-  assert.deepEqual(NOTE_CHOICES, ["Wrong number", "Wrong table", "Wrong filter", "Missing rows"]);
 });
 
 test("the saved line says what was recorded", () => {

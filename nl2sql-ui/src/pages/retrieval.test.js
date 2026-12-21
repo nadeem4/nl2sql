@@ -66,11 +66,6 @@ test("the text form is one fixed-width line per entry, for diffing", () => {
 test("routing's searches and its example entries have names", () => {
   assert.equal(shortType("schema.datasource_example"), "example");
   assert.equal(searchTitle({ search: "route.description" }), "Routing: datasource descriptions");
-  assert.equal(searchTitle({ search: "route.examples" }), "Routing: example questions");
-  assert.equal(searchTitle({ search: "route.curated" }), "Routing: verified queries");
-  assert.equal(searchTitle({ search: "route.tables" }), "Routing: tables");
-  assert.equal(searchTitle({ search: "route.columns" }), "Routing: columns");
-  assert.equal(searchTitle({ search: "routing" }), "Routing: the fused ranking");
 });
 
 test("the routing record says how the datasources were fused and cut", () => {

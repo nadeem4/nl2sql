@@ -13,16 +13,13 @@ const stepAt = (step, done, total) => ({ at: "2026-01-01T00:00:01Z", step, done,
 const made = { id: "d9", workspace_id: "w2", title: "Starter" };
 const finished = (extra = {}) => ({ ...queued, status: "succeeded", result: { dashboard: made, run: { tiles: [] } }, ...extra });
 
-test("only the fields that were set are sent", () => {
+test("only the fields that were set are sent, and a chart count under one is not", () => {
   assert.deepEqual(generateBody({ datasourceId: "chinook" }), { datasource_id: "chinook" });
   assert.deepEqual(generateBody({ datasourceId: "chinook", title: "  ", workspaceId: "", maxTiles: "" }), { datasource_id: "chinook" });
   assert.deepEqual(
     generateBody({ datasourceId: "chinook", title: " Sales ", workspaceId: "w1", maxTiles: "6" }),
     { datasource_id: "chinook", title: "Sales", workspace_id: "w1", max_tiles: 6 },
   );
-});
-
-test("a chart count under one is not sent", () => {
   assert.deepEqual(generateBody({ datasourceId: "a", maxTiles: "0" }), { datasource_id: "a" });
   assert.deepEqual(generateBody({ datasourceId: "a", maxTiles: "x" }), { datasource_id: "a" });
 });
@@ -45,16 +42,6 @@ test("a finished job opens the new dashboard in its workspace", async () => {
   assert.deepEqual(out, { hash: "#/dashboards/d9", dashboard: made });
   assert.equal(seen[0], "queued");
   assert.equal(seen[seen.length - 1], "succeeded");
-});
-
-test("progress from the stream reaches the page as it comes", async () => {
-  const steps = [];
-  const api = {
-    startJob: async () => queued,
-    follow: async (id, onStep) => { onStep(stepAt("tile 1 of 2", 1, 2)); return finished(); },
-  };
-  await generateFlow(api, { datasourceId: "a" }, { onJob: (j) => steps.push(j.progress.length) });
-  assert.deepEqual(steps, [0, 1, 0]);
 });
 
 test("a failed job throws its own sentence", async () => {

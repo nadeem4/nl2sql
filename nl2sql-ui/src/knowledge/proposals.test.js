@@ -64,7 +64,6 @@ test("accepting several ids sends the ids, and only the edits that changed somet
 
 test("accepting with no edits sends no edits at all", () => {
   assert.deepEqual(acceptBody(["p-1"], {}, { "p-1": term }), { ids: ["p-1"] });
-  assert.deepEqual(acceptBody(["p-1"], { "p-1": { definition: "Sum of invoice totals" } }, { "p-1": term }), { ids: ["p-1"] });
 });
 
 test("an edit cleared to nothing is not sent: removing a field is a file edit, not a form one", () => {

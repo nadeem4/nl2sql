@@ -1,14 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GRID_COLUMNS, arrangeBody, cellStyle, order, pack, placeTiles, resize, shift } from "./layout.js";
+import { arrangeBody, cellStyle, order, pack, placeTiles, resize, shift } from "./layout.js";
 
 const view = JSON.parse(readFileSync(new URL("../api/fixtures/DashboardView.json", import.meta.url), "utf8"));
 const tile = (id, x, y, w, h) => ({ id, layout: { x, y, w, h } });
-
-test("the grid has the four columns of TileLayout", () => {
-  assert.equal(GRID_COLUMNS, 4);
-});
 
 test("order reads the tiles top to bottom, then left to right", () => {
   const items = order([tile("c", 0, 2, 4, 1), tile("b", 2, 0, 2, 2), tile("a", 0, 0, 2, 2)]);

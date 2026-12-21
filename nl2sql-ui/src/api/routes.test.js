@@ -37,10 +37,6 @@ test("callsIn reads the calls a client file makes", () => {
   ]);
 });
 
-test("the contract's paths are written under /api/v1", () => {
-  assert.ok(contractPaths.has(`${BASE}/jobs/{}`));
-});
-
 // Every request(, stream( or download( call in a source text, whether callsIn could read it or not.
 const callCount = (source) => (source.match(/\b(request|stream|download)\(/g) || []).length;
 

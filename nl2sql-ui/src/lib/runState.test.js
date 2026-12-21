@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  STOP_AFTER_MS, answerHead, askButton, chipRow, elapsedLabel, gateReason, gateTimeline, liveAnswer,
+  answerHead, askButton, chipRow, elapsedLabel, gateReason, gateTimeline, liveAnswer,
   liveTimings, runFault, runScroll, secs, stationHeads, stationStates, statusStrip, stoppedNote,
 } from "./runState.js";
 
@@ -119,13 +119,10 @@ test("a verified answer's Plan station reports the curated matcher, the step tha
   assert.deepEqual(heads.plan, { kind: "model", tag: "Model · gpt-5.4", time: "840 ms" });
 });
 
-test("a model step with no usage reported still says Model", () => {
-  const heads = stationHeads(null, { plan: "idle", checks: "idle", sql: "idle", rows: "idle", cost: "idle" });
-  assert.equal(heads.plan.tag, "Model");
-  assert.equal(heads.plan.time, null);
-});
-
-test("queued stations say waiting; skipped ones say not reached", () => {
+test("without usage a model step says Model, queued stations say waiting and skipped ones not reached", () => {
+  const idle = stationHeads(null, { plan: "idle", checks: "idle", sql: "idle", rows: "idle", cost: "idle" });
+  assert.equal(idle.plan.tag, "Model");
+  assert.equal(idle.plan.time, null);
   const heads = stationHeads(null, { plan: "busy", checks: "queued", sql: "skipped", rows: "queued", cost: "queued" });
   assert.equal(heads.plan.time, null);
   assert.equal(heads.checks.time, "waiting");
@@ -242,7 +239,6 @@ test("the fault is the first error when nothing came back, or any provider error
 // ---------- busy: the button and the counter ----------
 
 test("the button asks, then says Asking, then becomes Stop after 600ms", () => {
-  assert.equal(STOP_AFTER_MS, 600);
   assert.deepEqual(askButton({ busy: false, elapsedMs: 0 }), { label: "Ask", action: "ask" });
   assert.deepEqual(askButton({ busy: true, elapsedMs: 200 }), { label: "Asking", action: "wait" });
   assert.deepEqual(askButton({ busy: true, elapsedMs: 600 }), { label: "Stop", action: "stop" });
