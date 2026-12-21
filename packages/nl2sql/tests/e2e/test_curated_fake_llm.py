@@ -1,8 +1,8 @@
 """Curated answers end to end: worked examples (a) to (d) on Chinook.
 
-Through the real CLI and the fake LLM, against the generated demo project. The
+Through an in-process engine and the fake LLM, against the generated demo project. The
 module indexes one verified query into a private copy of the demo's index and
-state store (``nl2sql index --refresh`` on a config whose ``storage.path``
+state store (``engine.index.refresh`` on a config whose ``storage.path``
 is that copy), so no other test sees it. The model's choice is a ``FakeLLMServer`` rule keyed on
 ``VerifiedQueryChoice``; everything after it is the real engine.
 
@@ -17,7 +17,9 @@ import json
 import pytest
 import yaml
 
-from .conftest import _base_env, private_storage, run_cli
+from nl2sql import NL2SQL
+
+from .conftest import private_storage, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS, RULES_TOP_CUSTOMERS, count_customers_answer
 from .test_trace_fake_llm import _serve
 from nl2sql.testing.fake_llm import Rule
@@ -68,10 +70,7 @@ def _verified_answer(prompt_text: str) -> dict:
             "content": f"Top customers by {meaning}.", "warnings": []}
 
 
-def _env():
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-" + "fake-curated"
-    return env
+KEY = "sk-" + "fake-curated"
 
 
 def _with_storage(path, store):
@@ -88,14 +87,16 @@ def curated(demo_project, tmp_path_factory):
     server = _serve(demo_project, RULES_COUNT_CUSTOMERS, "curated-index.yaml", curated=CURATED)
     server.stop()
     _with_storage(demo_project / "curated-index.yaml", store)
-    r = run_cli(demo_project, _env(), "index", "--refresh", "--datasource", "chinook",
-                config="curated-index.yaml", timeout=600)
-    assert r.returncode == 0, r.stdout + r.stderr
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("OPENAI_API_KEY", KEY)
+        with NL2SQL.from_config(demo_project / "curated-index.yaml") as engine:
+            result = engine.index.refresh(["chinook"])
+    assert result.ok, result.errors
     return {"store": store}
 
 
-def _ask(demo_project, tmp_path, curated, name, rules, question, role="analyst", with_section=True):
-    """One CLI run; returns (the fake server, the trace document, the CLI result)."""
+def _ask(demo_project, tmp_path, curated, monkeypatch, name, rules, question, role="analyst", with_section=True):
+    """One run; returns (the fake server, the trace document, the result)."""
     config = f"curated-{tmp_path.name}-{name}.yaml"
     server = _serve(demo_project, rules, config, mode="always", curated=CURATED if with_section else False)
     _with_storage(demo_project / config, curated["store"])
@@ -103,11 +104,11 @@ def _ask(demo_project, tmp_path, curated, name, rules, question, role="analyst",
     for old in trace_dir.glob("*.json"):
         old.unlink()
     try:
-        r = run_cli(demo_project, _env(), "run", "--role", role, question, config=config)
+        r = run_in_process(monkeypatch, demo_project, question, config=config, role=role, key=KEY)
     finally:
         server.stop()
     paths = list(trace_dir.glob("*.json"))
-    assert len(paths) == 1, r.stdout + r.stderr
+    assert len(paths) == 1, r.errors
     return server, json.loads(paths[0].read_text(encoding="utf-8")), r
 
 
@@ -125,13 +126,13 @@ def _matcher_record(doc):
 
 
 @pytest.mark.e2e
-def test_a_a_match_is_answered_by_the_verified_query(demo_project, tmp_path, curated):
+def test_a_a_match_is_answered_by_the_verified_query(demo_project, tmp_path, curated, monkeypatch):
     rules = [Rule("VerifiedQueryChoice", _choice(n="5", year="2012")),
              Rule("AggregatedResponse", _verified_answer)]
 
-    server, doc, r = _ask(demo_project, tmp_path, curated, "a", rules, MATCH_QUESTION)
+    server, doc, r = _ask(demo_project, tmp_path, curated, monkeypatch, "a", rules, MATCH_QUESTION)
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     # Two model calls: the match and the reply. No resolver, decomposer or planner.
     assert _calls(server) == ["VerifiedQueryChoice", "AggregatedResponse"]
     assert "datasource_resolver" not in _nodes(doc) and "ast_planner" not in _nodes(doc)
@@ -155,12 +156,12 @@ def test_a_a_match_is_answered_by_the_verified_query(demo_project, tmp_path, cur
 
 
 @pytest.mark.e2e
-def test_b_a_near_miss_is_generated(demo_project, tmp_path, curated):
+def test_b_a_near_miss_is_generated(demo_project, tmp_path, curated, monkeypatch):
     rules = [Rule("VerifiedQueryChoice", {"query_id": "none_of_these", "params": [],
                                           "reason": "That query ranks by revenue, not by tracks."}),
              *RULES_TOP_CUSTOMERS]
 
-    server, doc, _r = _ask(demo_project, tmp_path, curated, "b", rules,
+    server, doc, _r = _ask(demo_project, tmp_path, curated, monkeypatch, "b", rules,
                            "Top 5 customers by number of tracks bought in 2012")
 
     assert _calls(server)[:2] == ["VerifiedQueryChoice", "AnswerabilityResponse"]
@@ -175,10 +176,10 @@ def test_b_a_near_miss_is_generated(demo_project, tmp_path, curated):
     ("Who are our top customers by revenue?", {"n": "10"}, "param_missing"),
     ("Top 500 customers in 2012", {"n": "500", "year": "2012"}, "param_invalid"),
 ], ids=["missing-year", "n-above-max"])
-def test_c_a_missing_or_out_of_range_value_is_generated(demo_project, tmp_path, curated, question, params, reason):
+def test_c_a_missing_or_out_of_range_value_is_generated(demo_project, tmp_path, curated, monkeypatch, question, params, reason):
     rules = [Rule("VerifiedQueryChoice", _choice(**params)), *RULES_TOP_CUSTOMERS]
 
-    server, doc, _r = _ask(demo_project, tmp_path, curated, reason, rules, question)
+    server, doc, _r = _ask(demo_project, tmp_path, curated, monkeypatch, reason, rules, question)
 
     assert _matcher_record(doc)["reason"] == reason
     assert doc["result"]["source"]["type"] == "generated"
@@ -186,40 +187,40 @@ def test_c_a_missing_or_out_of_range_value_is_generated(demo_project, tmp_path, 
 
 
 @pytest.mark.e2e
-def test_d_no_access_falls_back_and_the_usual_refusal_follows(demo_project, tmp_path, curated):
+def test_d_no_access_falls_back_and_the_usual_refusal_follows(demo_project, tmp_path, curated, monkeypatch):
     rules = [Rule("VerifiedQueryChoice", _choice(n="5", year="2012")), *RULES_TOP_CUSTOMERS]
 
-    server, doc, r = _ask(demo_project, tmp_path, curated, "d", rules, MATCH_QUESTION, role="viewer")
+    server, doc, r = _ask(demo_project, tmp_path, curated, monkeypatch, "d", rules, MATCH_QUESTION, role="viewer")
 
     record = _matcher_record(doc)
     assert record["reason"] == "policy_denied"
     result = doc["result"]
     assert result["source"]["type"] == "generated"
     codes = [e["error_code"] for e in result["errors"]]
-    assert "SECURITY_VIOLATION" in codes, r.stdout + r.stderr
+    assert "SECURITY_VIOLATION" in codes, r.errors
     # The user is not told a verified query exists that they may not use.
     assert "top_customers_by_revenue" not in json.dumps(result["errors"])
 
 
 @pytest.mark.e2e
-def test_a_replay_with_no_recording_for_the_matcher_falls_back_and_still_answers(demo_project, tmp_path, curated):
+def test_a_replay_with_no_recording_for_the_matcher_falls_back_and_still_answers(demo_project, tmp_path, curated, monkeypatch):
     """The keyless demo replays recordings; until they hold the matcher's call, it misses."""
-    server, doc, r = _ask(demo_project, tmp_path, curated, "replay", RULES_COUNT_CUSTOMERS, MATCH_QUESTION)
+    server, doc, r = _ask(demo_project, tmp_path, curated, monkeypatch, "replay", RULES_COUNT_CUSTOMERS, MATCH_QUESTION)
 
     assert _matcher_record(doc)["reason"] == "model_failed"
     assert doc["result"]["source"]["type"] == "generated"
-    assert doc["result"]["status"] == "success", r.stdout + r.stderr
+    assert doc["result"]["status"] == "success", r.errors
     assert doc["result"]["errors"] == []
 
 
 @pytest.mark.e2e
-def test_without_a_curated_section_the_graph_and_the_answer_are_todays(demo_project, tmp_path, curated):
+def test_without_a_curated_section_the_graph_and_the_answer_are_todays(demo_project, tmp_path, curated, monkeypatch):
     question = "How many customers are there?"
     rules = [Rule("VerifiedQueryChoice", _choice(n="5", year="2012")), *RULES_COUNT_CUSTOMERS]
 
-    server, doc, r = _ask(demo_project, tmp_path, curated, "off", rules, question, with_section=False)
+    server, doc, r = _ask(demo_project, tmp_path, curated, monkeypatch, "off", rules, question, with_section=False)
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     assert "VerifiedQueryChoice" not in _calls(server)
     assert _calls(server) == ["AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer", "AggregatedResponse"]
     assert _nodes(doc)[0] == "datasource_resolver" and "curated_matcher" not in _nodes(doc)

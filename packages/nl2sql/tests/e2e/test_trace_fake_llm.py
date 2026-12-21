@@ -14,7 +14,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
-from .conftest import _base_env, fake_llm_section, private_storage, project_config, run_cli
+from .conftest import _base_env, fake_llm_section, private_storage, project_config, run_cli, run_in_process
 from .recordings_chinook import (
     ANSWERABLE,
     COUNT_CUSTOMERS_DECOMPOSER,
@@ -150,8 +150,9 @@ def failing_run(demo_project, tmp_path_factory):
     store = tmp_path_factory.mktemp("store")
     server = _serve(demo_project, _retry_rules(), "trace-retry.yaml", store=store)
     env = _env()
-    run = run_cli(demo_project, env, "run", QUESTION, config="trace-retry.yaml")
     try:
+        with pytest.MonkeyPatch.context() as patch:
+            run = run_in_process(patch, demo_project, QUESTION, config="trace-retry.yaml", key=FAKE_KEY)
         yield SimpleNamespace(root=demo_project, server=server, env=env, run=run, traces=store / "traces")
     finally:
         server.stop()
@@ -159,7 +160,7 @@ def failing_run(demo_project, tmp_path_factory):
 
 @pytest.mark.e2e
 def test_a_run_that_retries_is_traced_on_failure_with_both_planner_attempts(failing_run):
-    assert failing_run.run.returncode == 0, failing_run.run.stdout + failing_run.run.stderr
+    assert failing_run.run.status != "error", failing_run.run.errors
     [path] = list(failing_run.traces.glob("*.json"))
     doc = json.loads(path.read_text(encoding="utf-8"))
     assert doc["failed"] is True

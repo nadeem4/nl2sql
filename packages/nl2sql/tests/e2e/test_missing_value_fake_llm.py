@@ -15,7 +15,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .recordings_chinook import ANSWERABLE
 from .test_trace_fake_llm import _serve
 
@@ -59,15 +59,13 @@ def _answer(prompt_text: str) -> dict:
     return {"summary": text, "format_type": "text", "content": text, "warnings": []}
 
 
-def _run(demo_project, tmp_path, rules, name, question):
+def _run(demo_project, tmp_path, monkeypatch, rules, name, question):
     server = _serve(demo_project, rules, name, store=tmp_path, mode="always")
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-" + "fake-missing-value"
     try:
-        r = run_cli(demo_project, env, "run", question, config=name)
+        r = run_in_process(monkeypatch, demo_project, question, config=name, key="sk-" + "fake-missing-value")
     finally:
         server.stop()
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     [path] = list((tmp_path / "traces").glob("*.json"))
     return server, json.loads(path.read_text(encoding="utf-8"))["result"]
 
@@ -77,7 +75,7 @@ def _prompt(call) -> str:
 
 
 @pytest.mark.e2e
-def test_a_misspelt_value_is_looked_up_and_the_retry_answers(demo_project, tmp_path):
+def test_a_misspelt_value_is_looked_up_and_the_retry_answers(demo_project, tmp_path, monkeypatch):
     rules = [
         ANSWERABLE,
         Rule("DecomposerResponse", DECOMPOSER),
@@ -86,7 +84,7 @@ def test_a_misspelt_value_is_looked_up_and_the_retry_answers(demo_project, tmp_p
         Rule("AggregatedResponse", _answer),
         Rule("plain", "The genre is stored as 'Jazz'."),
     ]
-    server, result = _run(demo_project, tmp_path, rules, "missing-value.yaml", "How many Jaz tracks are there?")
+    server, result = _run(demo_project, tmp_path, monkeypatch, rules, "missing-value.yaml", "How many Jaz tracks are there?")
 
     [sub] = result["sub_queries"]
     assert result["status"] == "success", result["errors"]
@@ -101,7 +99,7 @@ def test_a_misspelt_value_is_looked_up_and_the_retry_answers(demo_project, tmp_p
 
 
 @pytest.mark.e2e
-def test_a_value_with_nothing_close_is_reported_as_missing(demo_project, tmp_path):
+def test_a_value_with_nothing_close_is_reported_as_missing(demo_project, tmp_path, monkeypatch):
     rules = [
         ANSWERABLE,
         Rule("DecomposerResponse", DECOMPOSER),
@@ -109,7 +107,7 @@ def test_a_value_with_nothing_close_is_reported_as_missing(demo_project, tmp_pat
         Rule("AggregatedResponse", _answer),
         Rule("plain", "Keep the same plan."),
     ]
-    server, result = _run(demo_project, tmp_path, rules, "missing-value-none.yaml",
+    server, result = _run(demo_project, tmp_path, monkeypatch, rules, "missing-value-none.yaml",
                           "How many Polka tracks are there?")
 
     [sub] = result["sub_queries"]

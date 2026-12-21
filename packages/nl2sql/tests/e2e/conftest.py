@@ -153,6 +153,16 @@ def run_cli(root, env, *args, config="fake.yaml", timeout=300):
                           errors="replace", timeout=timeout)
 
 
+def run_in_process(monkeypatch, root, question, *, config="fake.yaml", role="admin", key="sk-fake", **kwargs):
+    """One question through an engine built in this process, as ``nl2sql run`` would ask it."""
+    from nl2sql import NL2SQL, UserContext
+
+    monkeypatch.setenv("OPENAI_API_KEY", key)
+    with NL2SQL.from_config(Path(root) / config) as engine:
+        user = UserContext(roles=[role], tenant_id=engine.config.settings.tenant_id)
+        return engine.run_query(question, user_context=user, **kwargs)
+
+
 @pytest.fixture(scope="module")
 def demo_env() -> SimpleNamespace:
     """A runtime over the packaged demo databases, indexed into a temp folder."""

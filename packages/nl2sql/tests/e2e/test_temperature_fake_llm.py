@@ -1,4 +1,4 @@
-"""Per-node models and optional temperature through a real CLI run.
+"""Per-node models and optional temperature through a real run.
 
 ``FakeLLMServer(reject_temperature=True)`` answers any request carrying a
 temperature with the HTTP 400 gpt-5.5 returned on 2026-09-20, so the error a
@@ -13,7 +13,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import FakeLLMServer
 
-from .conftest import _base_env, private_storage, project_config, run_cli
+from .conftest import _base_env, private_storage, project_config, run_cli, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS
 
 FAKE_KEY = "-".join(["fake", "key", "for", "e2e"])
@@ -57,15 +57,15 @@ def test_a_rejected_temperature_tells_the_user_what_to_set(demo_project, tmp_pat
 
 
 @pytest.mark.e2e
-def test_per_node_models_and_temperatures_reach_the_wire_and_the_trace(demo_project, tmp_path):
+def test_per_node_models_and_temperatures_reach_the_wire_and_the_trace(demo_project, tmp_path, monkeypatch):
     server = FakeLLMServer(RULES_COUNT_CUSTOMERS).start()
     try:
         _write_config(demo_project, "per-node.yaml", server, {"model": "gpt-5.4"},
                       agents={"ast_planner": {"model": "gpt-5.5", "temperature": None}}, store=tmp_path)
-        r = run_cli(demo_project, _env(), "run", QUESTION, config="per-node.yaml")
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="per-node.yaml", key=FAKE_KEY)
     finally:
         server.stop()
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
 
     sent = {c["name"]: c["body"] for c in server.calls}
     assert sent["DecomposerResponse"]["model"] == "gpt-5.4"

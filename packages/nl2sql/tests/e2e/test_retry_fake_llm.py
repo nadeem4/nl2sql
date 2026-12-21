@@ -14,7 +14,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .recordings_chinook import RULES_ALBUMS_PER_ARTIST_RETRY
 from .test_trace_fake_llm import _serve
 
@@ -26,25 +26,22 @@ def _prompt(call) -> str:
     return "\n".join(str(m.get("content") or "") for m in call["body"].get("messages", []))
 
 
-def _env():
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-fake-retry"
-    return env
+KEY = "sk-fake-retry"
 
 
 @pytest.mark.e2e
-def test_an_unjoined_plan_is_retried_and_the_second_plan_answers(demo_project, tmp_path):
+def test_an_unjoined_plan_is_retried_and_the_second_plan_answers(demo_project, tmp_path, monkeypatch):
     # Arrange
     server = _serve(demo_project, RULES_ALBUMS_PER_ARTIST_RETRY, "retry.yaml", store=tmp_path, mode="always")
 
     # Act
     try:
-        r = run_cli(demo_project, _env(), "run", QUESTION, config="retry.yaml")
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="retry.yaml", key=KEY)
     finally:
         server.stop()
 
     # Assert
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     [path] = list((tmp_path / "traces").glob("*.json"))
     doc = json.loads(path.read_text(encoding="utf-8"))
     [sub] = doc["result"]["sub_queries"]
@@ -122,7 +119,7 @@ def test_a_count_of_a_qualified_star_is_refused_and_the_retry_answers(demo_proje
 
 
 @pytest.mark.e2e
-def test_the_refiner_runs_once_between_the_two_planner_calls(demo_project, tmp_path):
+def test_the_refiner_runs_once_between_the_two_planner_calls(demo_project, tmp_path, monkeypatch):
     """What the refiner actually contributes on the loop's first real firing.
 
     It makes one free-text LLM call and appends its answer to ``state.errors``
@@ -135,12 +132,12 @@ def test_the_refiner_runs_once_between_the_two_planner_calls(demo_project, tmp_p
 
     # Act
     try:
-        r = run_cli(demo_project, _env(), "run", QUESTION, config="retry-refiner.yaml")
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="retry-refiner.yaml", key=KEY)
     finally:
         server.stop()
 
     # Assert
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     assert [c["name"] for c in server.calls] == [
         "AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer", "plain", "PlannerAnswer", "AggregatedResponse",
     ]
