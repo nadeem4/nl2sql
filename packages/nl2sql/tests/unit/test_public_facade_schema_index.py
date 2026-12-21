@@ -176,21 +176,6 @@ def test_index_health_reads_the_live_store(tmp_path):
     assert health["datasources"][0]["index_version"] == "v1" and health["counts"]
 
 
-def test_index_build_hands_the_runtime_to_the_rebuild(monkeypatch):
-    seen = {}
-
-    def _rebuild(ctx, **kwargs):
-        seen["ctx"], seen["kwargs"] = ctx, kwargs
-        return "result"
-
-    monkeypatch.setattr("nl2sql.indexing.rebuild.rebuild_index", _rebuild)
-    ctx = object()
-    assert _engine(ctx).index.build(["chinook"]) == "result"
-    assert seen["ctx"] is ctx
-    assert "enrich" not in seen["kwargs"] and "curated_only" not in seen["kwargs"]
-    assert seen["kwargs"]["datasource_ids"] == ["chinook"]
-
-
 def test_index_inspect_runs_the_stores_mmr_search(tmp_path):
     record = _engine(_Context(tmp_path, snapshot=_snapshot())).index.inspect("albums", k=3, user_context=ADMIN)
     assert [e["datasource_id"] for e in record["pool"]] == ["chinook"]

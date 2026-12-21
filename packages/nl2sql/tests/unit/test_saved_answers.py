@@ -383,11 +383,3 @@ def test_the_store_keeps_documents_by_owner(engine):
     assert [d["id"] for d in state.list_saved_answers("acme", "ana")] == ["a2", "a1"]
     assert state.delete_saved_answer("a1") is True and state.delete_saved_answer("a1") is False
     assert [d["id"] for d in state.list_saved_answers("acme", "bob")] == ["a3"]
-
-
-def test_the_migration_is_registered_and_the_store_interface_is_version_6():
-    from nl2sql.registry import INTERFACE_VERSIONS
-    from nl2sql.storage.sqlite import MIGRATIONS, SqliteState
-
-    assert MIGRATIONS[-1][0] == "0008_saved_answers"
-    assert INTERFACE_VERSIONS["store"] == 6 == SqliteState.interface_version

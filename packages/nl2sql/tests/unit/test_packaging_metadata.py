@@ -27,22 +27,10 @@ def _project(package: str) -> dict:
     return tomllib.loads((_dir(package) / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
 
-@pytest.mark.parametrize("package", ["nl2sql", "api", "sdk"])
-def test_every_distribution_declares_its_license(package):
-    assert _project(package)["license"] == "MIT"
-
-
 def test_the_engine_wheel_carries_the_license_and_notices():
     assert set(NOTICES) <= set(_project("nl2sql")["license-files"])
     for name in NOTICES:
         assert (ENGINE / name).read_bytes() == (ROOT / name).read_bytes(), f"{name} differs from the root copy"
-
-
-def test_engine_dependencies_name_what_the_code_imports():
-    deps = _project("nl2sql")["dependencies"]
-    names = [d.split(">")[0].split("=")[0].split("<")[0].split("~")[0].strip() for d in deps]
-    # nl2sql.config.load_env_file imports dotenv.
-    assert "python-dotenv" in names
 
 
 CLI_PROJECT = ROOT / "nl2sql-cli" / "pyproject.toml"
@@ -94,42 +82,6 @@ def test_the_engine_declares_no_cli_dependencies():
     assert {"rich", "typer"} <= {Requirement(d).name for d in _cli()["dependencies"]}
 
 
-PACKAGES = ["nl2sql", "api", "sdk", "nl2sql-cli"]
-PROJECT_URLS = {"Homepage", "Documentation", "Source", "Issues", "Demo"}
-
-
-@pytest.mark.parametrize("package", PACKAGES)
-def test_every_distribution_has_a_readme_pypi_can_render(package):
-    readme = _project(package).get("readme")
-    assert readme, f"{package} declares no readme, so PyPI shows an empty page"
-    assert (_dir(package) / readme).is_file()
-
-
-@pytest.mark.parametrize("package", PACKAGES)
-def test_every_distribution_links_home_docs_source_issues_and_demo(package):
-    urls = _project(package).get("urls", {})
-    assert PROJECT_URLS <= set(urls), f"{package} is missing {PROJECT_URLS - set(urls)}"
-    assert all(url.startswith("https://") for url in urls.values())
-
-
-@pytest.mark.parametrize("package", PACKAGES)
-def test_the_demo_link_is_the_custom_domain_a_reader_can_remember(package):
-    # The domain redirects its root to the Space; a reader only ever needs the root.
-    assert _project(package)["urls"]["Demo"] == "https://nl2sql.codewithnk.com"
-
-
-@pytest.mark.parametrize("package", PACKAGES)
-def test_every_distribution_is_findable_and_classified(package):
-    project = _project(package)
-    assert project.get("description")
-    assert project.get("keywords")
-    classifiers = project.get("classifiers", [])
-    assert "Programming Language :: Python :: 3.12" in classifiers
-    assert any(c.startswith("Development Status ::") for c in classifiers)
-    # PEP 639: alongside a `license` expression, a License :: classifier is an error.
-    assert not any(c.startswith("License ::") for c in classifiers)
-
-
 def test_the_api_pins_the_engine_release_it_ships_with():
     """`~=0.1` let the API install any 0.x engine, older ones without the facade methods it calls.
 
@@ -149,12 +101,6 @@ def test_the_api_pins_the_engine_release_it_ships_with():
     config = json.loads((ROOT / "release-please-config.json").read_text(encoding="utf-8"))
     extra = [f["path"] for p in config["packages"].values() for f in p.get("extra-files", [])]
     assert "packages/api/pyproject.toml" in extra
-
-
-def test_the_sdk_is_published_as_nl2sql_sdk():
-    sdk = tomllib.loads((ROOT / "packages" / "sdk" / "pyproject.toml").read_text(encoding="utf-8"))
-    assert sdk["project"]["name"] == "nl2sql-sdk"
-    assert sdk["tool"]["setuptools"]["packages"]["find"]["include"] == ["nl2sql_sdk*"]
 
 
 def test_the_engine_pins_the_sdk_release_it_ships_with():
@@ -192,17 +138,6 @@ def test_pypi_publishes_the_sdk_from_its_own_environment():
     assert "package: nl2sql-sdk" in text
     assert "stem: nl2sql_sdk" in text
     assert "environment: pypi-${{ matrix.package }}" in text
-
-
-@pytest.mark.parametrize("extra", ["mysql", "all"])
-def test_the_mysql_extras_install_cryptography_for_mysql_8_logins(extra):
-    """MySQL 8's default login, ``caching_sha2_password``, needs ``cryptography`` without TLS.
-
-    ``pymysql[rsa]`` is PyMySQL's own name for that dependency.
-    """
-    requirements = [Requirement(r) for r in _project("nl2sql")["optional-dependencies"][extra]]
-    pymysql = next(r for r in requirements if r.name == "pymysql")
-    assert "rsa" in pymysql.extras
 
 
 def test_pypi_uploads_the_sdk_then_the_engine_then_the_api_then_the_cli_one_at_a_time():

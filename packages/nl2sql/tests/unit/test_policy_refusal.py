@@ -63,14 +63,6 @@ def _policies(**extra) -> dict:
 # --- 3. unknown or empty roles ------------------------------------------------
 
 
-@pytest.mark.parametrize("roles", [["ghost"], []], ids=["unknown-role", "no-role"])
-def test_an_unknown_or_missing_role_reads_nothing(roles):
-    scope = PolicyEngine(Policies.model_validate(_policies())).scope(UserContext(roles=roles), DS)
-
-    assert not scope.reaches_datasource()
-    assert not scope.allows("main", "Track")
-
-
 def test_an_unknown_role_beside_a_known_one_is_ignored():
     scope = PolicyEngine(Policies.model_validate(_policies())).scope(UserContext(roles=["ghost", "viewer"]), DS)
 

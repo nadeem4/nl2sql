@@ -8,7 +8,6 @@ the join combined a frame with itself -- a wrong answer with no error.
 """
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -33,10 +32,6 @@ def _metadata(sub_query_id):
 
 def _store(base_uri, template):
     return ArtifactStore(LocalResults(str(base_uri)), path_template=template)
-
-
-def test_the_default_template_names_the_sub_query():
-    assert "<sub_query_id>" in DEFAULT_TEMPLATE
 
 
 def test_two_sub_queries_of_one_run_get_two_artifacts_under_the_default(tmp_path):

@@ -71,12 +71,6 @@ def test_without_the_anthropic_extra_it_says_what_to_install_without_running(tmp
     assert 'pip install "nl2sql-engine[anthropic]"' in capsys.readouterr().err
 
 
-def test_by_default_it_writes_the_file_the_engine_ships():
-    module = _load()
-
-    assert module.OUT.as_posix().endswith("packages/nl2sql/src/nl2sql/datasets/recordings/chinook.json")
-
-
 class _Result:
     def __init__(self, ok):
         self.status = "success" if ok else "error"

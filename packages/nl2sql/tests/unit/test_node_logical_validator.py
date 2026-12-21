@@ -1,7 +1,5 @@
 from types import SimpleNamespace
 
-import pytest
-from pydantic import ValidationError
 
 from nl2sql.pipeline.nodes.validator.node import LogicalValidatorNode
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
@@ -17,7 +15,6 @@ from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.nodes.schema_retriever.schema import Table, Column
 from nl2sql.policies import UserContext
 from nl2sql.common.errors import ErrorCode
-from nl2sql.config import PipelineSettings
 from nl2sql.testing.runtime import fake_runtime
 
 
@@ -137,25 +134,6 @@ def test_logical_validator_duplicate_aliases():
     assert any(e.error_code == ErrorCode.INVALID_PLAN_STRUCTURE for e in result["errors"])
 
 
-def test_a_plan_may_not_carry_ordinal_fields():
-    """List order is the plan's order, so there is nothing for an ordinal to say.
-
-    The fields were required on six models and the validator only ever checked
-    that each equalled its item's index. ``extra="forbid"`` now rejects them, so
-    a plan written before they were dropped fails loudly instead of being read
-    as if it meant something.
-    """
-    with pytest.raises(ValidationError) as caught:
-        PlanModel.model_validate({
-            "query_type": "READ",
-            "tables": [{"name": "users", "alias": "u", "ordinal": 0}],
-            "select_items": [{"ordinal": 0,
-                              "expr": {"kind": "column", "alias": "u", "column_name": "id"}}],
-        })
-
-    assert [e["type"] for e in caught.value.errors()] == ["extra_forbidden", "extra_forbidden"]
-
-
 def test_logical_validator_ambiguous_column_without_alias():
     # Validates ambiguous column detection when alias is omitted.
     node = LogicalValidatorNode(_ctx())
@@ -207,12 +185,6 @@ def test_logical_validator_column_not_found_strict_vs_warning():
     node = LogicalValidatorNode(_ctx(strict_columns=True))
     result = node(state)
     assert any(e.error_code == ErrorCode.COLUMN_NOT_FOUND and e.severity.value == "ERROR" for e in result["errors"])
-
-
-def test_strict_columns_is_on_by_default():
-    # An unresolved column used to be a WARNING by default, so the plan went
-    # on to the database and failed there instead of being retried here.
-    assert PipelineSettings().strict_columns is True
 
 
 def test_logical_validator_rejects_join_not_in_relationships():

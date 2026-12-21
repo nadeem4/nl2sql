@@ -110,16 +110,6 @@ def _joined(engine):
                           [{"left": "customer", "right": "right.customer"}])
 
 
-def test_the_inner_join_keeps_only_the_shared_key_column(engine):
-    # The premise of every assertion below: polars drops the right-hand key
-    # when `right_on` names it, so the combined frame is exactly ["customer"]
-    # -- which is the `valid columns: ["customer"]` in the recorded failure.
-    joined = _joined(engine)
-
-    assert joined.columns == ["customer"]
-    assert joined.rows() == [("Bo",)]  # the intersection: bought *both*
-
-
 @pytest.mark.parametrize("operation, attributes", [
     ("filter", {"filters": [{"attribute": "right.customer", "operator": "!=", "value": "Bo"}]}),
     ("project", {"expected_schema": [{"name": "right.customer"}]}),

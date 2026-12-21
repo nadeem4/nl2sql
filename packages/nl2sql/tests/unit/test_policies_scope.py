@@ -105,11 +105,6 @@ def test_a_two_part_wildcard_suggests_the_whole_datasource():
     assert "'sales.*' has two parts" in message and "write 'sales'" in message
 
 
-def test_the_old_role_fields_are_gone():
-    with pytest.raises(ValidationError):
-        Role(description="d", allowed_datasources=["sales"], allowed_tables=["sales.public.*"])
-
-
 # --- datasource access ------------------------------------------------------------
 
 

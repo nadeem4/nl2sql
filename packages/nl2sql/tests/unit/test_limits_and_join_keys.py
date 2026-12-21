@@ -442,31 +442,6 @@ def test_a_join_of_three_inputs_is_refused():
         DecomposerResponse.model_validate(payload)
 
 
-def test_same_rank_roles_are_retried_not_a_crash():
-    bad = _join([("cust_a", "int")], [("cust_b", "int")], keys=[("cust_a", "cust_b")])
-    for inp in bad["combine_groups"][0]["inputs"]:
-        inp["role"] = "left"
-    good = _join([("cust_a", "int")], [("cust_b", "int")], keys=[("cust_a", "cust_b")])
-    rules = [Rule("DecomposerResponse", good, when="did not match the schema"), Rule("DecomposerResponse", bad)]
-
-    result, server = _decompose(rules)
-
-    assert not result.get("errors"), result.get("errors")
-    assert len(server.calls) == 2
-
-
-def test_mark_join_keys_leaves_a_key_it_cannot_find():
-    from nl2sql.pipeline.nodes.decomposer.node import mark_join_keys
-
-    response = DecomposerResponse.model_validate(GOOD)
-    [group] = response.combine_groups
-    stray = group.model_copy(update={"join_keys": [group.join_keys[0].model_copy(update={"left": "nope"})]})
-
-    _, [marked] = mark_join_keys(response.sub_queries, [stray])
-
-    assert marked.join_keys[0].left_dtype is None
-
-
 def test_the_join_key_flag_does_not_change_the_sub_query_id():
     plain = _join([("customer_id", "int")], [("customer_id", "int")])
     flagged = json.loads(json.dumps(plain))

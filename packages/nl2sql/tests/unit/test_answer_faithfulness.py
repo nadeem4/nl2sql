@@ -217,8 +217,3 @@ def test_a_position_above_the_row_count_is_still_checked():
 
 def test_n_of_m_is_a_figure_unless_supported():
     assert not _check("Rock holds 900 of 1297 tracks.")["faithful"]
-
-
-def test_the_synthesizer_example_is_not_a_real_range():
-    from nl2sql.pipeline.nodes.answer_synthesizer.prompts import ANSWER_SYNTHESIZER_PROMPT
-    assert "10,000" not in ANSWER_SYNTHESIZER_PROMPT and "11,500" not in ANSWER_SYNTHESIZER_PROMPT

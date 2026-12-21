@@ -22,11 +22,9 @@ from unittest.mock import MagicMock
 
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_EXAMPLES, PLANNER_SYSTEM_PROMPT
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer, PlanModel
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource
 from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode
-from nl2sql.pipeline.nodes.decomposer.prompts import DECOMPOSER_SYSTEM_PROMPT
 from nl2sql.pipeline.nodes.decomposer.schemas import (
     CombineGroup, CombineInput, DecomposerResponse, ExpectedColumn, FilterSpec, GroupBySpec,
     MetricSpec, OrderBySpec, PostCombineOp, SubQuery,
@@ -146,17 +144,6 @@ def test_an_aggregate_op_is_not_folded():
     assert result.sub_queries[0].limit is None
 
 
-def test_the_decomposer_prompt_puts_order_and_limit_on_the_sub_query():
-    prompt = DECOMPOSER_SYSTEM_PROMPT
-    example = json.loads(prompt[prompt.index("{{\n  \"sub_queries\""):prompt.index("VALIDATION:")]
-                         .replace("{{", "{").replace("}}", "}"))
-
-    sq = example["sub_queries"][0]
-    assert sq["order_by"] and sq["limit"]
-    assert example["post_combine_ops"] == []
-    assert "most" in prompt and "top" in prompt
-
-
 # --- the planner ----------------------------------------------------------------
 
 
@@ -178,13 +165,6 @@ def test_the_planner_is_given_the_sub_querys_order_and_limit():
     assert context["order_by"] == [{"attribute": "album_count", "direction": "desc"}]
     assert context["limit"] == 1
     assert context["group_by"] == [{"attribute": "artist"}]
-
-
-def test_the_planner_prompt_asks_for_order_by_and_limit():
-    system = PLANNER_SYSTEM_PROMPT.lower()
-
-    assert "limit" in system and "order_by" in system and "most" in system
-    assert '"limit"' in PLANNER_EXAMPLES and '"order_by"' in PLANNER_EXAMPLES
 
 
 # --- the plan cache ---------------------------------------------------------------

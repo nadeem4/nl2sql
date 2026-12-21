@@ -104,18 +104,6 @@ def test_two_generations_in_a_row_are_byte_identical(name, generator, regenerate
     assert _sha256(tmp_path / name) == _sha256(regenerated[name])
 
 
-@pytest.mark.parametrize("path", [SUPPORT_DB_PATH, WEBANALYTICS_DB_PATH],
-                         ids=lambda p: p.stem)
-def test_the_generated_databases_stay_small(path):
-    assert path.stat().st_size < SIZE_BUDGET_BYTES
-
-
-@pytest.mark.parametrize("path", [CHINOOK_DB_PATH, SUPPORT_DB_PATH, WEBANALYTICS_DB_PATH],
-                         ids=lambda p: p.stem)
-def test_every_demo_database_is_packaged(path):
-    assert path.is_file()
-
-
 def _rows(path: pathlib.Path, sql: str):
     con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:

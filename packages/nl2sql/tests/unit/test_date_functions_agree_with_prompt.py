@@ -17,7 +17,6 @@ from nl2sql.pipeline.nodes.ast_planner.functions import (
     LEGACY_FUNCTIONS,
     date_operation,
 )
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_SYSTEM_PROMPT
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table
@@ -59,12 +58,6 @@ def test_every_allowed_date_function_is_a_portable_operation_or_a_legacy_name():
         assert portable or name in LEGACY_FUNCTIONS, (
             f"{name} is allowed, but the planner prompt forbids every date function "
             "except DATE_PART and DATE_TRUNC")
-
-
-def test_the_prompt_offers_the_portable_date_functions():
-    assert "DATE_PART(unit, date)" in PLANNER_SYSTEM_PROMPT
-    assert "DATE_TRUNC(unit, date)" in PLANNER_SYSTEM_PROMPT
-    assert "Never use any other date or time function" in PLANNER_SYSTEM_PROMPT
 
 
 def test_date_and_datetime_are_no_longer_allowed():

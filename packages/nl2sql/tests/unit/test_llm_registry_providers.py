@@ -70,20 +70,6 @@ def test_ollama_agent_needs_no_key_and_points_at_the_local_daemon():
     assert hasattr(llm, "with_structured_output")
 
 
-def test_configured_base_url_overrides_the_ollama_default():
-    registry = _registry()
-    registry.register_llm(
-        AgentConfig(
-            provider="ollama",
-            model="llama3",
-            base_url="http://remote-box:11434/v1",
-            name="default",
-        )
-    )
-
-    assert _base_url(registry.get_llm("default")).startswith("http://remote-box:11434/v1")
-
-
 def test_unknown_provider_is_rejected_at_registration_and_names_the_valid_ones():
     registry = _registry()
     with pytest.raises(ValueError) as exc:

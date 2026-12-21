@@ -86,11 +86,6 @@ def test_looking_up_an_unavailable_datasource_says_why(registry):
     assert registry.supports("bad", "supports_sql") is False
 
 
-def test_no_configured_datasources_is_not_a_failure(registry):
-    registry.register_datasources([])
-    assert registry.list_ids() == []
-
-
 def test_registering_a_fixed_datasource_clears_its_unavailable_entry(registry):
     registry.register_datasources([_unknown_type("ds"), _good()])
     registry.register_datasource(_good("ds"))

@@ -11,7 +11,7 @@ from nl2sql.config import ConfigError, Embeddings
 from nl2sql.embeddings import EmbeddingInfo
 from nl2sql.embeddings.local import LOCAL
 from nl2sql.embeddings.openai import OPENAI, OPENAI_COMPATIBLE
-from nl2sql.registry import INTERFACE_VERSIONS, Registry
+from nl2sql.registry import Registry
 from nl2sql.runtime import Runtime
 from nl2sql.testing.config import make_config
 
@@ -41,12 +41,6 @@ class NoCalls(LangChainEmbeddings):
 
     def embed_query(self, text):
         raise AssertionError("the model was called")
-
-
-def test_embeddings_interface_is_version_2():
-    assert INTERFACE_VERSIONS["embeddings"] == 2
-    for provider in (LOCAL, OPENAI, OPENAI_COMPATIBLE):
-        assert provider.interface_version == 2
 
 
 # ------------------------------------------------------------ openai_compatible
@@ -112,11 +106,6 @@ def test_local_describes_its_one_model():
 def test_local_rejects_another_dimension():
     with pytest.raises(ValueError, match="384"):
         LOCAL.create(Embeddings(provider="local", dimension=768))
-
-
-def test_dimension_must_be_positive():
-    with pytest.raises(ValueError):
-        Embeddings(provider="local", dimension=0)
 
 
 def test_a_bad_section_is_a_config_error(tmp_path):

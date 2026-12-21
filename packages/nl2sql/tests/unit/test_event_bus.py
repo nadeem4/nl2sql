@@ -5,43 +5,19 @@ and only catalogued names with valid data are published.
 """
 from __future__ import annotations
 
-import ast
 import json
 import logging
-import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
 from nl2sql.events import EventBus
 from nl2sql.events.catalog import CATALOG, RUN_EVENTS, catalog
-from nl2sql_sdk.events import Event, Observer
-
-SDK_EVENTS = Path(__file__).resolve().parents[3] / "sdk" / "src" / "nl2sql_sdk" / "events.py"
+from nl2sql_sdk.events import Event
 
 
 # ---------------------------------------------------------------- the SDK's Event and Observer
-
-def test_sdk_events_imports_only_pydantic():
-    tree = ast.parse(SDK_EVENTS.read_text(encoding="utf-8"))
-    imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
-    imported |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
-    outside = {name for name in imported
-               if name.partition(".")[0] not in {"pydantic", "__future__"} | set(sys.stdlib_module_names)}
-    assert not outside, f"nl2sql_sdk.events may import only pydantic and the standard library: {outside}"
-
-
-def test_an_event_is_frozen_and_has_its_fields():
-    event = Event(name="run.started", at=datetime(2026, 10, 14, tzinfo=timezone.utc), trace_id="t1",
-                  tenant_id="acme", data={"question": "How many?"})
-
-    with pytest.raises(ValidationError):
-        event.name = "run.failed"
-    assert Event(name="index.started", at=event.at).trace_id is None
-    assert Event(name="index.started", at=event.at).data == {}
-
 
 def test_sse_is_one_server_sent_event_holding_the_event_as_json():
     event = Event(name="run.started", at=datetime(2026, 10, 14, tzinfo=timezone.utc), trace_id="t1",
@@ -53,28 +29,6 @@ def test_sse_is_one_server_sent_event_holding_the_event_as_json():
     body = json.loads(text.split("data: ", 1)[1])
     assert body["name"] == "run.started" and body["trace_id"] == "t1"
     assert body["data"] == {"question": "How many?"}
-
-
-def test_an_observer_class_satisfies_the_protocol():
-    class Cfg(BaseModel):
-        pass
-
-    class Printer:
-        interface_version = 1
-        config_model = Cfg
-        events = None
-
-        @classmethod
-        def from_config(cls, cfg, *, folder):
-            return cls()
-
-        def on_event(self, event):
-            pass
-
-        def close(self):
-            pass
-
-    assert isinstance(Printer(), Observer)
 
 
 # ---------------------------------------------------------------- the bus

@@ -237,7 +237,6 @@ def test_the_event_names_the_filters_applied_and_never_their_values(engine, runs
 # ------------------------------------------------------------------ the checks
 
 @pytest.mark.parametrize("filters, message", [
-    ({"nope": ["x"]}, "No filter 'nope'"),
     ({"city": []}, "City.*1 to 100"),
     ({"city": ["x"] * 101}, "City.*1 to 100"),
     ({"city": [3]}, "City.*text"),

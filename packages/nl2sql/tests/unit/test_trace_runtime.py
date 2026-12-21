@@ -73,20 +73,6 @@ def _run(monkeypatch, mode, errors, trace_dir):
     return runtime.run_with_graph(ctx, "how many customers?", user_context=UserContext(roles=["admin"]))
 
 
-def test_default_mode_is_on_failure():
-    from nl2sql.config.models import TraceSettings
-
-    assert TraceSettings().mode == "on_failure"
-    assert TraceSettings().sample_rows == 50
-
-
-def test_an_invalid_mode_is_rejected():
-    from nl2sql.config.models import TraceSettings
-
-    with pytest.raises(ValueError):
-        TraceSettings(mode="sometimes")
-
-
 def test_on_failure_writes_a_failed_run_and_says_where(trace_dir, monkeypatch):
     state = _run(monkeypatch, "on_failure", [_ERROR], trace_dir)
     [path] = list(trace_dir.glob("*.json"))

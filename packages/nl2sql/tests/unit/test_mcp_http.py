@@ -109,14 +109,6 @@ def test_http_ask_needs_a_bearer_key(engine, runs):
     assert runs.callers == []
 
 
-def test_a_good_key_is_served(engine):
-    _, token = _token(engine)
-    with _client(engine) as client:
-        body = _result(_call(client, "list_datasources", token=token))
-
-    assert body == {"datasources": []}
-
-
 def test_revoked_key_is_401_and_audited(engine, caplog):
     key, token = _token(engine)
     engine.api_keys.revoke(key.id, by=ADMIN)

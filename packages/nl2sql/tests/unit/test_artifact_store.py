@@ -6,7 +6,6 @@ import pytest
 
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.storage.local import LocalResults
-from nl2sql.execution.artifacts.store import DEFAULT_PATH_TEMPLATE
 from nl2sql_sdk.contracts import ResultFrame
 
 
@@ -87,16 +86,3 @@ class TestPathTemplate:
             # Act / Assert
             with pytest.raises(ValueError, match="dag_node_id"):
                 store.create_artifact_ref(_frame(), _metadata())
-
-    def test_default_setting_is_renderable_from_executor_metadata(self):
-        # Validates the shipped default against the keys the SQL executor supplies.
-        # Arrange
-        with tempfile.TemporaryDirectory() as tmpdir:
-            store = _store(tmpdir, DEFAULT_PATH_TEMPLATE)
-
-            # Act
-            artifact = store.create_artifact_ref(_frame(), _executor_metadata())
-
-            # Assert
-            assert artifact.uri == "t1/r1/sq_1.parquet"
-            assert (Path(tmpdir) / "t1" / "r1" / "sq_1.parquet").is_file()

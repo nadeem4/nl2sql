@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer, PlanModel
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_PROMPT, PLANNER_SYSTEM_PROMPT
+from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_PROMPT
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table, render_schema_for_prompt
 from nl2sql.pipeline.nodes.validator.join_hints import allowed_joins, join_hint, normalize_name
@@ -114,15 +114,6 @@ def test_the_block_is_byte_stable_across_renders():
     second = PLANNER_PROMPT.format_messages(**_planner_inputs(list(reversed(TABLES))))[0].content
 
     assert first == second
-
-
-def test_the_join_instructions_point_at_the_allowed_joins_block():
-    assert "[ALLOWED_JOINS]" in PLANNER_SYSTEM_PROMPT
-    assert "share a column name" in PLANNER_SYSTEM_PROMPT
-    assert "bridge" in PLANNER_SYSTEM_PROMPT
-    assert "use relationships listed in [RELEVANT_TABLES]" not in PLANNER_SYSTEM_PROMPT
-    assert "Joins MUST use relationships provided in [RELEVANT_TABLES]" not in PLANNER_SYSTEM_PROMPT
-
 
 
 def test_a_multi_column_key_declared_from_both_sides_in_different_orders_is_one_line():

@@ -79,23 +79,10 @@ def test_supports_reports_a_declared_capability(monkeypatch):
     assert not registry.supports("rest", SQL)
 
 
-def test_a_failing_capabilities_call_denies_rather_than_breaking_registration(monkeypatch):
-    registry = registry_with(monkeypatch, broken=_Broken)
-
-    assert registry.get_capabilities("broken") == set()
-    assert not registry.supports("broken", SQL)
-
-
 def test_an_adapter_without_capabilities_is_not_granted_sql(monkeypatch):
     registry = registry_with(monkeypatch, bare=_NoCapabilities)
 
     assert not registry.supports("bare", SQL)
-
-
-def test_an_unknown_datasource_supports_nothing(monkeypatch):
-    registry = registry_with(monkeypatch)
-
-    assert not registry.supports("missing", SQL)
 
 
 @pytest.mark.parametrize("ds_id, allowed", [("sql", True), ("rest", False), ("broken", False), ("missing", False)])

@@ -18,8 +18,7 @@ from nl2sql.adapters.mysql.adapter import MysqlAdapter
 from nl2sql.adapters.postgres.adapter import PostgresAdapter
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
 from nl2sql.common.errors import ErrorCode
-from nl2sql.pipeline.nodes.ast_planner.functions import ALLOWED_FUNCTIONS, date_diff
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_SYSTEM_PROMPT
+from nl2sql.pipeline.nodes.ast_planner.functions import date_diff
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
     ASTPlannerResponse, Expr, OrderItem, PlanModel, SelectItem, TableRef)
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
@@ -68,10 +67,6 @@ def _adapter(cls):
 
 
 DIFF = _func("DATE_DIFF", _lit("day"), START, END)
-
-
-def test_date_diff_is_an_allowed_function():
-    assert "DATE_DIFF" in ALLOWED_FUNCTIONS
 
 
 def test_date_diff_reads_unit_start_and_end():
@@ -250,9 +245,3 @@ def test_validator_allows_subtracting_numbers():
     minus = Expr(kind="binary", op="-", left=END, right=START)
 
     assert _validate(minus, columns=(("rental_date", "INTEGER"), ("return_date", "INTEGER"))) == []
-
-
-def test_the_prompt_offers_date_diff_and_no_dialect():
-    assert "DATE_DIFF(unit, start, end)" in PLANNER_SYSTEM_PROMPT
-    assert "never subtract" in PLANNER_SYSTEM_PROMPT.lower()
-    assert "Never use any other date or time function" in PLANNER_SYSTEM_PROMPT

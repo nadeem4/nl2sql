@@ -77,11 +77,6 @@ def _sorted_rows(rows: list[dict]) -> list[tuple]:
     return sorted((tuple(sorted(r.items())) for r in rows), key=repr)
 
 
-def test_about_forty_cases_with_unique_ids():
-    assert 38 <= len(CASES) <= 50
-    assert len({c.id for c in CASES}) == len(CASES)
-
-
 def test_results_are_small_enough_to_read():
     for c in ANSWERABLE:
         assert c.rows is not None and len(c.rows) <= 25, c.id

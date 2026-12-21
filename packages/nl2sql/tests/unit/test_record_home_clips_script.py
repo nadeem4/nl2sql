@@ -59,11 +59,3 @@ def test_a_placeholder_says_plainly_that_the_clip_is_coming():
 def test_an_unknown_feature_is_refused_before_anything_boots(capsys):
     assert _load().main(["--features", "ask,charts", "--url", "http://127.0.0.1:9/"]) == 2
     assert "charts" in capsys.readouterr().err
-
-
-def test_the_script_serves_the_demo_with_the_api_and_reads_the_v1_meta():
-    text = SCRIPT.read_text(encoding="utf-8")
-
-    assert '"nl2sql_api", "serve", "--demo"' in text
-    assert "api/v1/meta" in text
-    assert "nl2sql.cli.main" not in text

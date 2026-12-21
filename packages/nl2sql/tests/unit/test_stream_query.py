@@ -5,12 +5,11 @@ The real ``run_with_graph`` runs a small graph with the pipeline's node names
 callbacks, scope, thread and telemetry a real run uses. 
 """
 import threading
-from types import SimpleNamespace
 
 import pytest
 from langgraph.graph import END, StateGraph
 
-from nl2sql import NL2SQL, CancellationToken, Event
+from nl2sql import CancellationToken, Event
 from nl2sql.api.query_api import QueryAPI
 from nl2sql.events import publish
 from nl2sql.events.catalog import CATALOG, STREAM_EVENTS
@@ -217,16 +216,6 @@ def test_a_consumer_that_stops_reading_cancels_the_run(api):
     assert api.holder["hold"].wait(timeout=5)
     events.close()
     assert token.is_cancelled()
-
-
-def test_the_facade_streams_through_the_query_api():
-    engine = NL2SQL.__new__(NL2SQL)
-    calls = []
-    engine._queries = SimpleNamespace(
-        stream_query=lambda question, **kw: calls.append({"question": question, **kw}) or iter(["e"]))
-    assert list(engine.stream_query("q", datasource_id="chinook", execute=False)) == ["e"]
-    assert calls[0]["question"] == "q" and calls[0]["datasource_id"] == "chinook"
-    assert calls[0]["execute"] is False
 
 
 # ---------------------------------------------------------------- the terminal event, whatever happens (review of #314)

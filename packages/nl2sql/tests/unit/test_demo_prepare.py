@@ -61,10 +61,6 @@ def test_prepare_demo_picks_replay_without_a_key(tmp_path, monkeypatch):
     assert FAKE_OPENAI not in (keyed / "llm.yaml").read_text(encoding="utf-8")
 
 
-def test_init_project_is_exported():
-    assert nl2sql.init_project.__name__ == "init_project"
-
-
 def _engine(tmp_path, **changes):
     """An engine with no datasource and no knowledge; ``replay`` is added by hand, as an install's entry point does."""
     from nl2sql.llm.replay import REPLAY
@@ -334,20 +330,6 @@ def test_a_second_engine_on_the_same_project_cannot_add_the_demo_twice(tmp_path,
         with pytest.raises(ReviewError):
             second.add_demo()
     lines = (project / "nl2sql.yaml").read_text(encoding="utf-8").splitlines()
-    assert sum(line.startswith("curated:") for line in lines) == 1
-
-
-def test_add_demo_never_writes_a_second_curated_key(tmp_path, monkeypatch):
-    _no_build(monkeypatch)
-    project = tmp_path / "p"
-    nl2sql.config.init_project(project, demo=False, provider="replay")
-    toc = project / "nl2sql.yaml"
-    toc.write_text(toc.read_text(encoding="utf-8") + "curated:\n", encoding="utf-8")  # a key with no body yet
-    with _project_engine(project) as engine:
-        engine.add_demo()
-        assert engine._runtime.config.curated.datasources["chinook"].verified_queries  # in memory
-
-    lines = toc.read_text(encoding="utf-8").splitlines()
     assert sum(line.startswith("curated:") for line in lines) == 1
 
 

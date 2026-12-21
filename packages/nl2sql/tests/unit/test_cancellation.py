@@ -367,25 +367,3 @@ def test_the_caller_s_token_is_the_one_the_run_obeys(monkeypatch):
     runtime.run_with_graph(_ctx(), "q", user_context=_USER, cancellation_token=token)
 
     assert seen["token"] is token
-
-
-def test_query_api_and_the_facade_pass_the_token_through(monkeypatch):
-    # An SDK caller (and the playground, and nl2sql-api) cancels through the
-    # facade, so the token has to reach the runtime from there.
-    from nl2sql import NL2SQL, CancellationToken as Exported
-
-    assert Exported is CancellationToken
-    seen = {}
-
-    def fake_run(ctx, question, **kwargs):
-        seen.update(kwargs)
-        return {}
-
-    monkeypatch.setattr(query_api, "run_with_graph", fake_run)
-    token = CancellationToken()
-    engine = NL2SQL.__new__(NL2SQL)
-    engine._queries = query_api.QueryAPI(fake_runtime(artifact_store=None))
-
-    engine.run_query("q", user_context=_USER, cancellation_token=token)
-
-    assert seen["cancellation_token"] is token

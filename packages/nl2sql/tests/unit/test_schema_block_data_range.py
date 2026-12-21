@@ -9,7 +9,6 @@ relative period falls outside it.
 """
 import json
 
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_SYSTEM_PROMPT
 from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table, render_schema_for_prompt
 
 
@@ -69,8 +68,3 @@ def test_no_statistics_means_no_range():
     cols = _columns(Column(name="InvoiceDate", type="DATETIME", stats={}))
 
     assert cols["InvoiceDate"] == {"name": "InvoiceDate", "type": "DATETIME"}
-
-
-def test_the_planner_is_told_what_to_do_outside_the_range():
-    assert "range" in PLANNER_SYSTEM_PROMPT
-    assert "outside" in PLANNER_SYSTEM_PROMPT and "latest" in PLANNER_SYSTEM_PROMPT

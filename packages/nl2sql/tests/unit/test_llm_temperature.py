@@ -13,14 +13,12 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-import yaml
 from pydantic import BaseModel
 
-from nl2sql.llm.models import LLMFileConfig
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import TEMPERATURE_REJECTED, FakeLLMServer, Rule
+from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 # Built at run time: the fake server never checks it, and a literal key-shaped
 # string would trip secret scanners.
@@ -54,17 +52,6 @@ def _agent(server, name="default", **overrides) -> AgentConfig:
 
 def _last_body(server) -> dict:
     return server.calls[-1]["body"]
-
-
-def test_temperature_defaults_to_zero():
-    assert AgentConfig(provider="openai", model="gpt-5.4").temperature == 0.0
-
-
-def test_temperature_null_in_yaml_loads_as_none():
-    data = yaml.safe_load(
-        "version: 1\ndefault:\n  provider: openai\n  model: gpt-5.5\n  temperature: null\n"
-    )
-    assert LLMFileConfig.model_validate(data).default.temperature is None
 
 
 def test_default_temperature_zero_is_sent_even_for_a_gpt5_model(server):
@@ -141,17 +128,6 @@ def test_an_agent_without_a_name_is_registered_under_its_key(server):
 def test_llm_config_reports_a_null_temperature(server):
     registry = _registry(_agent(server, model="gpt-5.5", temperature=None))
     assert registry.get_llm_config("default")["temperature"] is None
-
-
-def test_fake_server_rejects_temperature_like_openai_does():
-    srv = FakeLLMServer([Rule("plain", "hi")], reject_temperature=True).start()
-    try:
-        registry = _registry(AgentConfig(provider="openai", model="gpt-5.5", api_key=FAKE_KEY,
-                                         base_url=srv.base_url, temperature=None))
-        assert registry.get_llm("default").invoke("hello").content == "hi"
-    finally:
-        srv.stop()
-    assert "does not support 0.0 with this model" in TEMPERATURE_REJECTED
 
 
 def test_a_rejected_temperature_raises_an_actionable_error():

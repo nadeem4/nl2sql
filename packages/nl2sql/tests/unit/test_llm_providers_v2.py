@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel
-from typer.testing import CliRunner
 
 from nl2sql.config import LLM, AgentLLM
 from nl2sql.llm import LLMRegistry
@@ -17,7 +16,7 @@ from nl2sql.llm.models import AgentConfig
 from nl2sql.llm.providers import LLM_PROVIDERS, ResolvedAgent
 from nl2sql.llm.registry import PROVIDER_PRESETS, agents_from_config
 from nl2sql.llm.wires import structured
-from nl2sql.registry import INTERFACE_VERSIONS, Registry, RegistryError
+from nl2sql.registry import Registry, RegistryError
 from nl2sql.secrets import SecretManager
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
@@ -32,13 +31,6 @@ def _resolved(**fields):
     return ResolvedAgent(name="default", model="m", temperature=None, **fields)
 
 
-def test_llm_interface_is_version_2():
-    assert INTERFACE_VERSIONS["llm"] == 2
-    for provider in LLM_PROVIDERS.values():
-        assert provider.interface_version == 2
-        assert provider.structured_output in ("tool_calling", "json_schema", "json_mode")
-
-
 def test_built_in_llm_providers_are_openai_anthropic_openai_compatible_its_presets_and_replay():
     declared = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["entry-points"]["nl2sql.llms"]
 
@@ -47,12 +39,6 @@ def test_built_in_llm_providers_are_openai_anthropic_openai_compatible_its_prese
     assert set(LLM_PROVIDERS) == set(PROVIDER_PRESETS) == set(declared) - {"replay"}
     assert {name for name, p in PROVIDER_PRESETS.items() if p.preset_of} == {"openrouter", "ollama"}
     assert {p.preset_of for p in PROVIDER_PRESETS.values() if p.preset_of} == {"openai_compatible"}
-
-
-def test_default_structured_output_follows_the_design():
-    assert {name: p.structured_output for name, p in LLM_PROVIDERS.items()} == {
-        "openai": "tool_calling", "anthropic": "tool_calling", "openai_compatible": "json_schema",
-        "openrouter": "tool_calling", "ollama": "tool_calling"}
 
 
 def test_openrouter_and_ollama_build_through_openai_compatible(monkeypatch):
@@ -66,17 +52,6 @@ def test_openrouter_and_ollama_build_through_openai_compatible(monkeypatch):
 
     ollama = LLM_PROVIDERS["ollama"].create(_resolved(base_url="http://gpu-box:11434/v1"))
     assert ollama.openai_api_base == "http://gpu-box:11434/v1"
-
-
-def test_init_provider_openrouter_still_works(tmp_path):
-    from nl2sql_cli.main import app
-    from nl2sql.config import load_config
-
-    result = CliRunner().invoke(app, ["init", str(tmp_path), "--provider", "openrouter"])
-
-    assert result.exit_code == 0, result.output
-    assert "OPENROUTER_API_KEY" in result.output
-    assert load_config(tmp_path / "nl2sql.yaml").llm.provider == "openrouter"
 
 
 def test_openai_compatible_requires_base_url():

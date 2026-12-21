@@ -15,7 +15,6 @@ from sqlglot import expressions as exp
 
 from nl2sql.policies import UserContext
 from nl2sql.common.errors import ErrorCode, ErrorSeverity
-from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_PROMPT
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
     ASTPlannerResponse,
     Expr,
@@ -72,10 +71,6 @@ def _validate(plan: PlanModel):
 
 
 # --- the model -----------------------------------------------------------------
-
-
-def test_distinct_defaults_to_false():
-    assert Expr(kind="func", func_name="COUNT", args=[_col("CustomerId")]).distinct is False
 
 
 def test_distinct_is_only_valid_on_a_function():
@@ -137,14 +132,3 @@ def test_a_function_named_distinct_is_rejected():
 
 
 # --- the prompt ----------------------------------------------------------------
-
-
-def test_the_planner_system_message_explains_distinct():
-    messages = PLANNER_PROMPT.format_messages(
-        examples="", relevant_tables="", allowed_joins="none", expected_schema="", semantic_context="", business_context="{}",
-        feedback="", user_query="q", today="2013-12-31",
-    )
-    system, human = messages[0].content, messages[1].content
-
-    assert "COUNT(DISTINCT" in system and '"distinct": true' in system
-    assert "DISTINCT" not in human

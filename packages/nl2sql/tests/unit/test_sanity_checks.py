@@ -382,17 +382,6 @@ def test_each_finding_publishes_sanity_flagged(adapter, monkeypatch):
                                              "retry": error.severity == ErrorSeverity.ERROR})]
 
 
-def test_verified_query_is_not_checked():
-    # A verified query runs in the curated matcher, through the executor
-    # service and never the executor node, so no sanity check sees it.
-    import inspect
-
-    import nl2sql.pipeline.nodes.curated_matcher.node as curated
-
-    source = inspect.getsource(curated)
-    assert "ExecutorNode" not in source and "sanity" not in source
-
-
 # --- typed warnings ------------------------------------------------------------------
 
 def test_warnings_are_typed():

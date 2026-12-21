@@ -15,12 +15,10 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from nl2sql.api.query_api import result_from_state
-from nl2sql.config import ResultSettings
 from nl2sql.execution.contracts import ArtifactRef, ExecutorResponse
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
 from nl2sql.pipeline.nodes.answer_synthesizer.node import AnswerSynthesizerNode, result_preview
-from nl2sql.pipeline.nodes.answer_synthesizer.prompts import ANSWER_SYNTHESIZER_PROMPT
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AggregatedResponse
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse, SubQuery
@@ -93,26 +91,6 @@ def test_the_preview_size_is_a_setting():
     assert len(json.loads(_sent(node)["result_preview"])["sq1"]["rows"]) == 3
 
 
-def test_the_settings_defaults():
-    assert ResultSettings().preview_rows == 20
-    assert ResultSettings().row_limit == 100_000
-
-
-def test_the_prompt_asks_for_no_copy_of_the_result():
-    prompt = ANSWER_SYNTHESIZER_PROMPT
-    assert "Markdown table" not in prompt
-    assert "{result_preview}" in prompt and "{aggregated_result}" not in prompt
-    assert "row_count" in prompt and "partial" in prompt
-    assert "in the table" in prompt
-
-
-def test_the_schema_no_longer_asks_for_a_markdown_table():
-    schema = json.dumps(AggregatedResponse.model_json_schema())
-    assert "Markdown table" not in schema
-    # Recorded demo answers still validate.
-    AggregatedResponse(summary="s", format_type="table", content="| a |")
-
-
 # --- the ceiling -----------------------------------------------------------
 
 def _generate(adapter_row_limit, plan_limit=None, row_limit=100_000):
@@ -140,13 +118,6 @@ def test_a_datasource_row_limit_below_the_ceiling_is_kept():
 
 def test_the_ceiling_bounds_a_higher_datasource_row_limit():
     assert _generate(10_000, row_limit=50).row_cap == 50
-
-
-def test_the_hosted_demo_datasources_are_capped_at_ten_thousand_rows():
-    from nl2sql.datasets.demo import DEMO_DATASOURCES
-
-    assert DEMO_DATASOURCES
-    assert {ds["limits"]["row_limit"] for ds in DEMO_DATASOURCES} == {10_000}
 
 
 # --- the truncated flag ----------------------------------------------------

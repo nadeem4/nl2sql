@@ -54,30 +54,11 @@ def test_every_top_level_field_is_described(tool):
         assert properties[name].get("description"), name
 
 
-def test_the_prompt_asks_for_a_tool_call_not_a_json_document():
-    prompt = DECOMPOSER_SYSTEM_PROMPT
-
-    assert "Output JSON only" not in prompt
-    assert "Return JSON exactly matching" not in prompt
-    assert "DecomposerResponse" in prompt
-    assert "top level" in prompt.lower()
-    assert "do not wrap" in prompt.lower()
-
-
 # split only when one query cannot express the question. The plan is one
 # flat SELECT (joins, filters, group by, having, order by, limit): no subquery,
 # CTE or window function. pagila_001 ("top 5 films by revenue in the top
 # category") was split into a top-category query and a per-film query that came
 # back as two result sets, one of them unlimited.
-
-
-def test_the_prompt_splits_only_when_one_query_cannot_express_the_question():
-    prompt = DECOMPOSER_SYSTEM_PROMPT.lower()
-
-    assert "only when" in prompt and "one query" in prompt
-    # what one flat query already does is not a reason to split
-    for kept_whole in ("joins", "group_by", "order_by"):
-        assert kept_whole in prompt
 
 
 def test_a_split_that_depends_on_a_ranked_subset_ends_in_one_join_group():

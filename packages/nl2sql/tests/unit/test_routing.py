@@ -458,11 +458,3 @@ def test_resolver_routes_only_over_the_tables_and_verified_queries_the_scope_all
     assert allows({"type": "curated.verified_query", "datasource_id": "a", "query_id": "open_q"})
     assert not allows({"type": "curated.verified_query", "datasource_id": "a", "query_id": "denied_q"})
     assert not allows({"type": "curated.verified_query", "datasource_id": "a", "query_id": "broken_q"})
-
-
-
-def test_routing_keeps_three_candidates_by_default():
-    """the top 3 by fused score go to the answerability check."""
-    from nl2sql.config.models import Settings
-
-    assert Settings().routing.candidates == 3

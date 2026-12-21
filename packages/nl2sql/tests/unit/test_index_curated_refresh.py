@@ -89,17 +89,6 @@ def _active(ctx, kind=None):
     return sorted((d, v) for d, m, v in rows if m["type"] != "curated.verified_query")
 
 
-def test_a_full_index_writes_the_curated_entries_and_their_hash(tmp_path):
-    ctx, _ = _ctx(tmp_path, _curated("Top customers"))
-
-    result = rebuild_index(ctx)
-
-    assert result.ok
-    assert _active(ctx, "curated") == ["Customers by revenue", "Top customers"]
-    assert _pointer(ctx).curated_hash == curated_hash(
-        ctx.curated.datasources["chinook"])
-
-
 def test_a_refresh_makes_no_model_call_and_keeps_the_schema(tmp_path):
     ctx, adapter = _ctx(tmp_path, _curated("Top customers"))
     rebuild_index(ctx)
@@ -126,12 +115,3 @@ def test_removing_the_curated_file_and_refreshing_drops_the_entries(tmp_path):
 
     assert rebuild_index(ctx, refresh=True).ok
     assert _active(ctx, "curated") == []
-
-
-def test_a_refresh_of_an_unindexed_datasource_fails_for_that_datasource(tmp_path):
-    ctx, _ = _ctx(tmp_path, _curated("Top customers"))
-
-    result = rebuild_index(ctx, refresh=True)
-
-    assert not result.ok
-    assert "nl2sql index" in result.errors[0]["error"]

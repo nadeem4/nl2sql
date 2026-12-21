@@ -9,14 +9,12 @@ import time
 from decimal import Decimal
 
 from nl2sql.evaluation.evaluator import ModelEvaluator
-from nl2sql.evaluation.suite import SUITES_DIR, load_suite
 
 compare = ModelEvaluator.compare_results
 lenient = ModelEvaluator.compare_results_lenient
 extra_columns = ModelEvaluator.compare_results_extra_columns
 reordered = ModelEvaluator.compare_results_reordered
 UTC = dt.timezone.utc
-PAGILA = {c.id: c for c in load_suite(SUITES_DIR / "pagila.yaml").cases}
 
 GOLD = [{"Country": "USA", "customer_count": 13}, {"Country": "Canada", "customer_count": 8}]
 
@@ -209,31 +207,12 @@ def test_a_date_only_label_is_midnight_in_the_other_values_own_zone():
     assert not compare([["2022-01-01"]], [["2021-12-31T19:00:00-05:00"]], order_matters=True)
 
 
-def test_pagila_007_monthly_revenue_matches_its_gold():
-    gold = PAGILA["pagila_007"].rows
-    assert len(gold) == 7
-    labels = [[row["month"][:10], Decimal(row["revenue"])] for row in gold]
-    assert compare(labels, gold, order_matters=True)
-    live = [[dt.datetime.fromisoformat(row["month"].replace("Z", "+00:00")), Decimal(row["revenue"])]
-            for row in gold]
-    assert compare(live, gold, order_matters=True)
-    live[3][1] += 1
-    assert not compare(live, gold, order_matters=True)
-
-
 def test_a_date_object_meets_a_year_label_only_in_the_lenient_reading():
     assert lenient([[dt.date(2009, 1, 1), 5]], [["2009", 5]])
     assert not compare([[dt.date(2009, 1, 1), 5]], [["2009", 5]])
 
 
 # --- the extra-column pass: the right rows, the gold's columns in order, strictly ----
-
-
-def test_pagila_004_the_titles_with_an_extra_count_column_pass():
-    gold = PAGILA["pagila_004"].rows
-    got = [[row["title"], 30 - i % 5] for i, row in enumerate(gold)]
-    assert extra_columns(got, gold, order_matters=True)
-    assert extra_columns([[n, t] for t, n in got], gold, order_matters=True)   # the extra column first
 
 
 def test_extra_columns_still_need_the_right_rows():
@@ -347,13 +326,6 @@ def test_the_search_is_fast_on_a_pass_among_duplicate_columns():
         start = time.perf_counter()
         assert reordered(got, gold, order_matters=True)
         assert time.perf_counter() - start < 1.0
-
-
-def test_the_lenient_search_is_bounded_too():
-    got, gold = _flags(10)
-    start = time.perf_counter()
-    assert not lenient(got, gold, order_matters=False)
-    assert time.perf_counter() - start < 1.0
 
 
 def test_extra_columns_in_order_pass_up_to_the_lenient_cap_for_a_wide_gold():

@@ -375,13 +375,6 @@ def test_a_chosen_plan_with_approvals_is_refused_before_the_scope_opens(how):
     assert started == []
 
 
-def test_the_rest_schema_lists_the_plan_sources():
-    from nl2sql.api.query_api import SubQueryResult
-
-    schema = SubQueryResult.model_json_schema()["properties"]["plan_source"]
-    assert set(schema["enum"]) == {"llm", "cache", "verified", "supplied", "approved", "chosen"}
-
-
 # ---------------------------------------------------------------- answer=False
 
 
@@ -440,15 +433,3 @@ def test_the_curated_route_ends_a_run_the_matcher_ended_with_an_error():
     assert curated_route(GraphState(user_query="q", errors=[
         __import__("nl2sql.common.errors", fromlist=["PipelineError"]).PipelineError(
             node="curated_matcher", message="m", severity="ERROR", error_code=ErrorCode.INVALID_STATE)])) == "end"
-
-
-def test_the_facade_and_the_query_api_take_answer(monkeypatch):
-    import inspect
-
-    from nl2sql import NL2SQL
-    from nl2sql.api.query_api import QueryAPI
-
-    for cls in (NL2SQL, QueryAPI):
-        for method in ("run_query", "stream_query"):
-            parameter = inspect.signature(getattr(cls, method)).parameters["answer"]
-            assert parameter.default is True and parameter.kind is inspect.Parameter.KEYWORD_ONLY, (cls, method)

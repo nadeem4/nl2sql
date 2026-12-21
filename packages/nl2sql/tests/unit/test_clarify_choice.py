@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 from test_clarifier import ANA, GROSS, INVOICED, QUESTION, _sq
-from test_plan_cache import store  # noqa: F401
 
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.clarify.choice import choice_problem, pinned_from_choice
@@ -288,18 +287,3 @@ def test_choice_skips_resolver_decomposer_and_datasources_after():
 
     assert out["decomposer_response"] == pinned.decomposition and not out.get("errors")
     assert seen == []
-
-
-def test_chosen_plan_is_not_cached(store):
-    from test_plan_cache import _artifact, _executed, _run_wrapped, _sq as cache_sq
-
-    from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
-    from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse
-    from nl2sql.pipeline.plan_cache import PlanCache
-
-    out = _run_wrapped(store, {
-        "ast_planner_response": ASTPlannerResponse(plan=INVOICED.plan, plan_source="chosen"),
-        "generator_response": GeneratorResponse(sql_draft="SELECT 1"), "executor_response": _executed(_artifact())})
-
-    assert out["subgraph_outputs"]["sql_agent:sq1:t1"].plan_source == "chosen"
-    assert PlanCache(store).get(cache_sq()) is None

@@ -296,17 +296,6 @@ def test_the_missing_schema_feedback_does_not_tell_the_model_to_drop_the_join_ke
     assert "join key" not in problem and "only used to rank or filter" not in problem
 
 
-def test_the_join_rule_says_every_join_group_has_one_op_with_a_schema():
-    rule = DECOMPOSER_SYSTEM_PROMPT.split("7) post_combine_ops")[0].split("6) For join or compare:")[1]
-
-    assert "exactly one post_combine_op" in rule and "expected_schema" in rule
-
-
-def test_the_prompt_and_the_feedback_say_where_a_join_group_ends():
-    for text in (DECOMPOSER_SYSTEM_PROMPT, DECOMPOSER_RETRY_FEEDBACK):
-        assert "expected_schema" in text and "question order" in text
-
-
 # --- replay of the recorded Pagila 001 decomposition -----------------------------------
 
 

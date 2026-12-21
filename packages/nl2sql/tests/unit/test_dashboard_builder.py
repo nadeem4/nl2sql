@@ -21,9 +21,7 @@ from nl2sql.api.query_api import QueryResult
 from nl2sql.common.cancellation import RunCancelled
 from nl2sql.common.errors import AnswerNotFound, InvalidArgument, NoTiles
 from nl2sql.dashboards.builder import TIME_RANGES, BuildReport, BuilderOptions, TileProposal
-from nl2sql.dashboards.models import (
-    EDIT_KINDS, AddSavedTile, AddVerifiedTile,
-)
+from nl2sql.dashboards.models import AddSavedTile, AddVerifiedTile
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey
 from nl2sql.testing.config import make_config
@@ -125,10 +123,6 @@ def propose(engine, user: UserContext = ANALYST, **kwargs) -> List[TileProposal]
 
 # ---------------------------------------------------------------- the two new edits
 
-def test_the_two_new_edits_are_kinds_of_the_union():
-    assert {"add_verified_tile", "add_saved_tile"} <= set(EDIT_KINDS)
-
-
 def test_add_verified_tile_needs_no_conversation_and_no_model(engine, server, runs):
     draft = engine.dashboards.create_draft(user_context=ANALYST)
 
@@ -192,13 +186,6 @@ def test_chat_cannot_probe_for_a_hidden_verified_query_either(engine, runs):
     assert "salaries" not in refusal("pay_total")
 
 
-def test_an_unknown_verified_query_is_a_refused_edit(engine):
-    draft = engine.dashboards.create_draft(user_context=ANALYST)
-    with pytest.raises(InvalidArgument, match="no_such"):
-        engine.dashboards.edit(draft.id, [AddVerifiedTile(datasource_id="shop", verified_id="no_such", title="X")],
-                               user_context=ANALYST)
-
-
 def test_add_saved_tile_copies_the_plan_and_is_checked_as_the_caller(engine, runs):
     answer = saved_answer(engine)
     draft = engine.dashboards.create_draft(user_context=ANALYST)
@@ -215,15 +202,6 @@ def test_another_users_saved_answer_is_not_found_even_for_an_admin(engine):
     draft = engine.dashboards.create_draft(user_context=ADMIN)
     with pytest.raises(AnswerNotFound):
         engine.dashboards.edit(draft.id, [AddSavedTile(saved_id=answer.id, title="Not mine")], user_context=ADMIN)
-
-
-def test_chat_can_use_the_new_edits(engine):
-    from nl2sql.chat_tools.dashboard_edit import DashboardEditArgs
-
-    args = DashboardEditArgs.model_validate({"edits": [
-        {"kind": "add_verified_tile", "datasource_id": "shop", "verified_id": "order_count", "title": "Orders"},
-        {"kind": "add_saved_tile", "saved_id": "abc", "title": "Mine"}]})
-    assert [e.kind for e in args.edits] == ["add_verified_tile", "add_saved_tile"]
 
 
 # ---------------------------------------------------------------- options

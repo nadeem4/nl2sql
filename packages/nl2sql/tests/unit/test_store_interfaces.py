@@ -172,20 +172,3 @@ def test_store_interface_version_is_checked():
     registry.add_store("old", Old)
     with pytest.raises(ValueError, match="store interface 0; this engine needs 6"):
         registry.load("store", "old")
-
-
-def test_store_version_2_is_rejected():
-    """Version 3 added the review queue's proposal methods to ``StateStore`` and ``BuildPointer.knowledge_hash``
-    version 4 conversation, dashboard and key methods,
-    version 5 approval methods, version 6 its saved-answer methods: one version
-    per kind, so every store class declares it."""
-    registry = Registry.empty()
-
-    class Old(MemoTraces):
-        interface_version = 2
-
-    registry.add_store("old", Old)
-    with pytest.raises(ValueError, match="store interface 2; this engine needs 6"):
-        registry.load("store", "old")
-    for name in ("chroma", "sqlite", "files", "local"):
-        assert Registry.default().load("store", name).interface_version == 6

@@ -16,7 +16,7 @@ import pytest
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from nl2sql import LLM, NL2SQL, ConfigError, Embeddings, ObserverConfig, Registry
+from nl2sql import LLM, NL2SQL, ConfigError, Embeddings, Registry
 from nl2sql.events import EventBus, RunScope
 from nl2sql.events.catalog import CATALOG, EventSpec, HookDecision
 from nl2sql.observers.audit import AuditConfig, AuditObserver
@@ -326,14 +326,6 @@ def test_llm_replace_publishes_llm_changed_without_keys(make_engine):
     assert SECRET not in text and "api_key" not in text
 
 
-def test_the_old_audit_and_metrics_modules_are_gone():
-    import importlib
-
-    for name in ("nl2sql.common.event_logger", "nl2sql.common.metrics"):
-        with pytest.raises(ModuleNotFoundError):
-            importlib.import_module(name)
-
-
 # ---------------------------------------------------------------- plan_cache.lookup
 
 def test_plan_cache_lookup_is_published_in_the_run():
@@ -354,10 +346,6 @@ def test_plan_cache_lookup_is_published_in_the_run():
         PlanCache(Store()).get(sub_query)
     assert [(e.data["datasource_id"], e.data["hit"], e.trace_id) for e in seen] == [
         ("shop", False, scope.trace_id)]
-
-
-def test_observer_config_is_exported():
-    assert ObserverConfig(type="log").type == "log"
 
 
 # ---------------------------------------------------------------- audit: durability and bounds

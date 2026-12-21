@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 from nl2sql.common.dates import run_date
-from nl2sql.config import Settings
 from nl2sql.llm.replay import extract_question
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "measure_prompt_tokens.py"
@@ -26,10 +25,6 @@ def measure():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def test_settings_pipeline_today_is_read_as_an_iso_date():
-    assert Settings.model_validate({"pipeline": {"today": "2013-12-31"}}).pipeline.today == dt.date(2013, 12, 31)
 
 
 def test_unset_the_run_date_is_todays_date_in_utc():

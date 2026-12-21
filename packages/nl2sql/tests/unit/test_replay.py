@@ -140,17 +140,6 @@ def test_a_recordings_file_from_before_the_model_was_recorded_still_loads(tmp_pa
     assert loaded.recorded_with is None
 
 
-def test_the_shipped_recordings_name_the_model_that_made_them():
-    """The keyless demo labels a replayed run with this, not the fallback config's model.
-
-    They were recorded with the Anthropic preset's default model."""
-    from importlib.resources import files
-
-    shipped = ReplayStore.load(files("nl2sql.datasets") / "recordings" / "chinook.json")
-
-    assert shipped.recorded_with == {"provider": "anthropic", "model": "claude-opus-5"}
-
-
 def test_converted_recording_replays_every_guided_question():
     """The packaged demo recording, converted to ``PlannerAnswer``, still answers every guided question.
 

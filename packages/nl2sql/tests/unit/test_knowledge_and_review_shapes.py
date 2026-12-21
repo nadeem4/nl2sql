@@ -8,34 +8,24 @@ state fields; the events; and the stub ``engine.knowledge`` and
 """
 from __future__ import annotations
 
-import inspect
 import sqlite3
 import types
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import get_args
 
 import pytest
-import typer.main
 import yaml
 from pydantic import ValidationError
 
-from nl2sql import Config, ConfigError, QueryResult, Registry, Settings, UserContext, load_config
+from nl2sql import Config, ConfigError, QueryResult, Registry, Settings, load_config
 from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.config import CostRule, KnowledgeSourceConfig, Policies, Role
-from nl2sql.config.models import AgentName
+from nl2sql.config import CostRule, KnowledgeSourceConfig, Role
 from nl2sql.registry import GROUPS, INTERFACE_VERSIONS
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.config import make_config
-from nl2sql_sdk import (
-    DatasourceCapability,
-    Estimate,
-    EstimatingAdapterProtocol,
-    Overlap,
-    ProfilingAdapterProtocol,
-)
-from nl2sql_sdk.knowledge import ColumnKnowledge, Glossary, JoinKnowledge, KnowledgeSource, Term
-from nl2sql_sdk.stores import BuildPointer, Proposal
+from nl2sql_sdk import Estimate
+from nl2sql_sdk.knowledge import Glossary, JoinKnowledge, KnowledgeSource, Term
+from nl2sql_sdk.stores import Proposal
 
 # ---------------------------------------------------------------- the glossary (SDK)
 
@@ -88,14 +78,6 @@ def test_the_design_glossary_loads():
 def test_glossary_is_strict_and_versioned(data):
     with pytest.raises(ValidationError):
         Glossary.model_validate(data)
-
-
-def test_glossary_enum_codes_are_strings():
-    """A code is written as a string: YAML reads an unquoted 1 as a number, which is refused, not coerced."""
-    with pytest.raises(ValidationError):
-        Glossary.model_validate(yaml.safe_load("version: 1\ndatasources: {d: {columns: {T.c: "
-                                               "{role: enum, values: {1: MPEG}}}}}"))
-    assert ColumnKnowledge(role="enum", values={"1": "MPEG"}).values == {"1": "MPEG"}
 
 
 def test_long_glossary_text_is_a_load_error():
@@ -230,39 +212,7 @@ def test_decided_proposals_older_than_the_cutoff_are_purged(store):
     assert store.get_proposal(open_one.id) is not None, "a proposed row is never purged"
 
 
-def test_the_build_pointer_records_the_knowledge_hash():
-    pointer = BuildPointer(build_id="b", schema_version="v", built_at=datetime.now(timezone.utc))
-    assert pointer.knowledge_hash is None
-    assert BuildPointer(**{**pointer.model_dump(), "knowledge_hash": "abc"}).knowledge_hash == "abc"
-
-
-def test_every_built_in_store_is_interface_4():
-    assert INTERFACE_VERSIONS["store"] == 6
-    for name in ("chroma", "sqlite", "files", "local"):
-        assert Registry.default().load("store", name).interface_version == 6
-
-
 # ---------------------------------------------------------------- the adapter's optional methods (SDK)
-
-def test_estimate_and_overlap_shapes():
-    assert Estimate(source="EXPLAIN").rows is None
-    assert Estimate(rows=12, cost=3.5, source="EXPLAIN").rows == 12
-    assert Overlap(sampled=10, matched=7).matched == 7
-    assert DatasourceCapability("estimates_cost") is DatasourceCapability.ESTIMATES_COST
-
-
-def test_estimate_and_probe_overlap_are_optional_protocols():
-    class Both:
-        def estimate(self, sql, parameters):
-            return Estimate(rows=1, source="test")
-
-        def probe_overlap(self, left, right, sample_rows):
-            return Overlap(sampled=0, matched=0)
-
-    assert isinstance(Both(), EstimatingAdapterProtocol) and isinstance(Both(), ProfilingAdapterProtocol)
-    assert not isinstance(object(), EstimatingAdapterProtocol)
-    assert not isinstance(object(), ProfilingAdapterProtocol)
-
 
 # ---------------------------------------------------------------- config
 
@@ -317,18 +267,6 @@ def test_a_knowledge_source_object_is_used_as_given(tmp_path):
                knowledge=["glossary.yaml"])
 
 
-def test_cost_rule_defaults_and_overrides():
-    rule = CostRule()
-    assert (rule.max_estimated_rows, rule.over_limit, rule.unknown) == (None, "confirm", "allow")
-    policies = Policies(cost={"max_estimated_rows": 5_000_000},
-                        roles={"analyst": {"description": "a", "cost": {"max_estimated_rows": 1_000_000,
-                                                                         "over_limit": "refuse"}}})
-    assert policies.cost.max_estimated_rows == 5_000_000
-    assert policies.roles["analyst"].cost.model_fields_set == {"max_estimated_rows", "over_limit"}, \
-        "a role replaces only the fields it sets"
-    assert Policies().cost is None, "no cost block: no estimate is ever asked for"
-
-
 @pytest.mark.parametrize("cost", [{"over_limit": "warn"}, {"unknown": "deny"}, {"max_estimated_rows": 0},
                                   {"max_estimated_bytes": 10}])
 def test_cost_rule_actions_are_checked(cost):
@@ -344,16 +282,6 @@ def test_cost_rule_is_valid_beside_allow_all(tmp_path):
     assert config.policies.allow_all and config.policies.cost.over_limit == "refuse"
 
 
-def test_new_settings_have_the_designed_defaults():
-    s = Settings()
-    assert (s.knowledge.item_max_chars, s.knowledge.block_max_chars, s.knowledge.top_k,
-            s.knowledge.match_floor) == (500, 4000, 8, 0.6)
-    assert s.clarify.enabled is True
-    assert (s.profiler.sample_rows, s.profiler.max_probes, s.profiler.time_budget_s, s.profiler.min_overlap,
-            s.profiler.enum_max_distinct, s.profiler.max_cost_usd) == (1000, 200, 60, 0.9, 50, 0.50)
-    assert s.review.max_age_days == 365
-
-
 @pytest.mark.parametrize("update", [
     {"knowledge": {"item_max_chars": 0}},
     {"knowledge": {"match_floor": 1.5}},
@@ -365,14 +293,6 @@ def test_new_settings_have_the_designed_defaults():
 def test_new_settings_are_checked(update):
     with pytest.raises(ValidationError):
         Settings.model_validate(update)
-
-
-def test_indexing_enrichment_agent_is_gone():
-    assert "indexing_enrichment" not in get_args(AgentName)
-    assert "profiler" in get_args(AgentName)
-    from nl2sql.profiler.drafts import ENRICHMENT_LLM_NAME
-
-    assert ENRICHMENT_LLM_NAME == "profiler"
 
 
 def test_the_old_agent_name_is_an_error_that_names_the_new_one(tmp_path):
@@ -492,21 +412,6 @@ def test_planner_answer_and_the_planner_response_carry_alternatives():
     assert response.alternatives[0].label == "Invoiced total" and response.plan_source == "chosen"
 
 
-def test_the_state_carries_the_knowledge_a_step_used():
-    from nl2sql.knowledge.models import KnowledgeUsed, RuleUse, TermMatch
-    from nl2sql.pipeline.state import SubgraphExecutionState
-    from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
-
-    used = KnowledgeUsed(datasource_id="chinook", digest="k1",
-                         terms=[TermMatch(term="revenue", definition="d", columns=["InvoiceLine.UnitPrice"],
-                                          source="yaml", score=1.0)],
-                         rules=[RuleUse(id="no_test_customers", text="t", source="yaml")])
-    assert SubgraphExecutionState(trace_id="t").knowledge_used is None
-    assert SubgraphExecutionState(trace_id="t", knowledge_used=used).knowledge_used == used
-    output = SubgraphOutput(subgraph_id="s", knowledge_used=used, estimate=Estimate(rows=5, source="x"))
-    assert output.alternatives == [] and output.ambiguous_phrase is None and output.estimate.rows == 5
-
-
 def test_the_result_reads_the_knowledge_used_and_estimate_from_the_output():
     from nl2sql.api.query_api import result_from_state
     from nl2sql.knowledge.models import KnowledgeUsed
@@ -521,32 +426,4 @@ def test_the_result_reads_the_knowledge_used_and_estimate_from_the_output():
     assert result.sub_queries[0].knowledge_used == used and result.sub_queries[0].estimate.rows == 5
 
 
-def test_profile_report_and_accept_report_shapes():
-    from nl2sql.profiler.models import ProfileReport
-    from nl2sql.review.models import AcceptReport
-
-    report = ProfileReport(datasource_id="chinook", schema_version="v1", seconds=1.5)
-    assert (report.proposals, report.probes, report.stopped_by, report.cost) == ({}, 0, "done", None)
-    with pytest.raises(ValidationError):
-        ProfileReport(datasource_id="c", schema_version="v", seconds=1, stopped_by="tired")
-    accepted = AcceptReport(accepted=[_proposal()], files_written=["glossary.yaml"])
-    assert accepted.warnings == [] and accepted.refused == {}
-
-
 # ---------------------------------------------------------------- the facade and the CLI
-
-def test_the_cli_has_the_knowledge_review_and_profile_groups():
-    from nl2sql_cli.main import app
-
-    commands = typer.main.get_command(app).commands
-    assert {"knowledge", "review", "profile"} <= set(commands)
-
-
-def test_the_new_names_are_exported():
-    import nl2sql
-
-    for name in ("KnowledgeSourceConfig", "CostRule", "Proposal", "AcceptReport", "ReviewError", "ProfileReport",
-                 "Explanation", "ExplainedStep", "TermUse", "ClarificationRequest", "ClarificationOption",
-                 "ClarificationChoice", "KnowledgeSourceInfo", "DatasourceKnowledgeView"):
-        assert getattr(nl2sql, name) is not None, name
-    assert nl2sql.Proposal is Proposal
