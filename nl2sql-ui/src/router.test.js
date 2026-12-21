@@ -141,14 +141,6 @@ test("the nav indicator sits under the current tab: moved and scaled, never resi
   assert.equal(indicatorTransform(null, nav), null);
 });
 
-// Pages that start as stubs until they are built.
-const STUB_PAGES = ["chat", "dashboards", "approvals", "evals", "trace"];
-// Pages filled: real routes in the nav.
-const FILLED = ["connect", "knowledge"];
-
-// The pages that have shipped (chat, approvals, dashboards, evals); the rest stay stubs the nav does not list.
-const SHIPPED = ["chat", "dashboards", "approvals", "evals"];
-
 test("a badge shows beside a page only when its count is above zero", () => {
   const items = navItems("home", {}, { approvals: 3, chat: 0 });
   assert.equal(items.find((i) => i.id === "approvals").badge, 3);

@@ -4,8 +4,7 @@ import { readFileSync } from "node:fs";
 import { STEPS, facts, sampleQuestion } from "./home.js";
 
 test("the plan is the model's; the checks and the SQL are code", () => {
-  // The plan is the model's; the checks and the SQL are code. That is the
-  // claim the whole page rests on, and it is what the Pipeline page says too.
+  // The claim the whole page rests on, and what the Pipeline page says too.
   assert.equal(STEPS.find((s) => s.name === "Plan").kind, "model");
   assert.equal(STEPS.find((s) => s.name === "Check").kind, "code");
   assert.equal(STEPS.find((s) => s.name === "SQL").kind, "code");
