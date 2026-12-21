@@ -111,18 +111,10 @@ Three more jobs test the package rather than the source tree:
   as `--url` (see
   [Releasing](releasing.md)).
 
-Nothing selects `llm`. Those tests are run by hand with a key:
-
-```bash
-OPENAI_API_KEY=sk-... pytest -m integration
-```
-
-Collection is not enough to keep these honest. Every test in the directory
+Collection is not enough to keep these tests honest. Every test in the directory
 imports cleanly even when it calls a method that no longer exists, so rot shows
-up only at call time - which is the point of running the key-free subset in CI
-rather than gating on `--collect-only`. The subset is worth keeping wide: every
-test that can run without a key should, because the ones that cannot are never
-run by CI at all.
+up only at call time - which is the point of running them in CI rather than
+gating on `--collect-only`.
 
 `demo_project` (in `tests/conftest.py`, so `tests/integration` and `tests/e2e`
 both get it) builds one demo project per session, indexes it,

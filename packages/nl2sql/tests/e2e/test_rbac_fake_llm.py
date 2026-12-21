@@ -137,7 +137,7 @@ def test_an_unknown_role_is_refused_cleanly(demo_project, tmp_path, monkeypatch)
     RBAC grants such a caller no datasource, so the resolver refuses before a
     plan exists; the validator-level refusal for the same callers is pinned in
     ``tests/unit/test_policy_refusal.py``. (The CLI cannot pass an empty
-    role list; through the REST API no role is a 401, covered in ``packages/api/tests/test_identity.py``.)
+    role list; through the REST API a request with no user header is a 401, covered in ``packages/api/tests/test_identity.py``.)
     """
     server, r = _ask(demo_project, tmp_path, monkeypatch, _top_customers_rules(), "ghost", "rbac-ghost.yaml")
     _text, doc = _only_trace(tmp_path)
