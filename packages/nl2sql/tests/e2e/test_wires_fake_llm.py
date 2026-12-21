@@ -1,4 +1,4 @@
-"""Whole questions through ``nl2sql run`` on each wire type, against the fake endpoints.
+"""Whole questions through an in-process engine on each wire type, against the fake endpoints.
 
 ``FakeLLMServer`` answers ``/v1/chat/completions`` the way OpenAI does and
 ``/v1/messages`` the way Anthropic does (a ``tool_use`` block per
@@ -14,7 +14,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
-from .conftest import _base_env, private_storage, project_config, run_cli
+from .conftest import private_storage, project_config, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS
 
 pytest.importorskip("langchain_anthropic")
@@ -30,7 +30,7 @@ CACHED_USAGE = {"input_tokens": 60, "cache_read_input_tokens": 3500, "cache_crea
 
 
 @pytest.mark.e2e
-def test_a_question_runs_end_to_end_on_claude(demo_project, tmp_path):
+def test_a_question_runs_end_to_end_on_claude(demo_project, tmp_path, monkeypatch):
     rules = [Rule(r.name, r.payload, r.when, CACHED_USAGE) for r in RULES_COUNT_CUSTOMERS]
     server = FakeLLMServer(rules).start()
     try:
@@ -38,13 +38,12 @@ def test_a_question_runs_end_to_end_on_claude(demo_project, tmp_path):
                "base_url": server.anthropic_base_url, "api_key": "${env:ANTHROPIC_API_KEY}"}
         project_config(demo_project, "claude.yaml", llm=llm, settings={"traces": {"mode": "always"}},
                        storage=private_storage(demo_project, tmp_path))
-        env = _base_env()
-        env["ANTHROPIC_API_KEY"] = FAKE_KEY
-        r = run_cli(demo_project, env, "run", QUESTION, config="claude.yaml")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="claude.yaml")
     finally:
         server.stop()
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     assert [c["name"] for c in server.calls] == [
         "AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer", "AggregatedResponse"]
     assert all(c["mode"] == "anthropic" and c["api_key"] == FAKE_KEY for c in server.calls)
@@ -76,7 +75,7 @@ OPENAI_CACHED_USAGE = {"prompt_tokens": 3560, "completion_tokens": 200, "total_t
 
 
 @pytest.mark.e2e
-def test_a_mixed_config_sends_each_node_to_its_own_wire(demo_project, tmp_path):
+def test_a_mixed_config_sends_each_node_to_its_own_wire(demo_project, tmp_path, monkeypatch):
     """The planner on Claude, every other node on OpenAI, in one question."""
     rules = [Rule(r.name, r.payload, r.when, CACHED_USAGE if r.name == "PlannerAnswer" else OPENAI_CACHED_USAGE)
              for r in RULES_COUNT_CUSTOMERS]
@@ -89,13 +88,12 @@ def test_a_mixed_config_sends_each_node_to_its_own_wire(demo_project, tmp_path):
                                           "api_key": "${env:ANTHROPIC_API_KEY}"}}}
         project_config(demo_project, "mixed.yaml", llm=llm, settings={"traces": {"mode": "always"}},
                        storage=private_storage(demo_project, tmp_path))
-        env = _base_env()
-        env.update({"OPENAI_API_KEY": OPENAI_FAKE_KEY, "ANTHROPIC_API_KEY": FAKE_KEY})
-        r = run_cli(demo_project, env, "run", QUESTION, config="mixed.yaml")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="mixed.yaml", key=OPENAI_FAKE_KEY)
     finally:
         server.stop()
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     # Which endpoint each node hit: /v1/messages is "anthropic", /v1/chat/completions "tools".
     assert [(c["name"], c["mode"]) for c in server.calls] == [
         ("AnswerabilityResponse", "tools"), ("DecomposerResponse", "tools"),

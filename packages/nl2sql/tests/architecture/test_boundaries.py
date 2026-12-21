@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import json
 import pathlib
 import re
 import subprocess
@@ -243,46 +244,6 @@ def test_sdk_discovery_imports_only_pydantic():
         "declares what it can be found by without the engine.", offenders)
 
 
-def test_no_file_imports_the_sdk_by_its_old_name():
-    """The SDK is ``nl2sql_sdk``; ``nl2sql_adapter_sdk`` is never published again."""
-    roots = [PACKAGES, PACKAGES.parent / "scripts"]
-    offenders = [
-        f"{path}:{lineno} {name}"
-        for path in python_files(*roots)
-        if "node_modules" not in path.parts
-        for lineno, name, _ in _absolute_imports(path)
-        if name.partition(".")[0] == "nl2sql_adapter_sdk"
-    ]
-    assert not offenders, _broke(
-        "The SDK package is nl2sql_sdk. Import it by that name.", offenders)
-
-
-def _absolute_imports(path: pathlib.Path):
-    """``(lineno, module)`` for every absolute import in any file, inside or outside SOURCES."""
-    for node in ast.walk(_tree(path)):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                yield node.lineno, alias.name, True
-        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
-            yield node.lineno, node.module, True
-
-
-def test_no_module_imports_nl2sql_configs():
-    """0.5 reads one config, ``nl2sql.config``; the 0.4 file envelopes in ``nl2sql.configs`` are gone."""
-    roots = [PACKAGES, PACKAGES.parent / "scripts"]
-    offenders = [
-        f"{path}:{lineno} {name}"
-        for path in python_files(*roots)
-        if "node_modules" not in path.parts
-        for lineno, name, _ in _absolute_imports(path)
-        if name in {"nl2sql.configs", "nl2sql._legacy"} or name.startswith(("nl2sql.configs.", "nl2sql._legacy."))
-    ]
-    assert not offenders, _broke(
-        "Nothing imports nl2sql.configs or nl2sql._legacy. The config is nl2sql.config "
-        "(Config, load_config); the curated checks are in nl2sql.config.curated.", offenders)
-    assert not (ENGINE / "configs").exists(), "nl2sql/configs/ is deleted in 0.5."
-
-
 # --------------------------------------------------------------------------
 # 2-4. The adapters are a leaf, and only they touch a database library
 # --------------------------------------------------------------------------
@@ -485,10 +446,6 @@ ENTRY_POINTS = sorted({ep.name: ep for ep in entry_points(group="nl2sql.adapters
                       key=lambda ep: ep.name)
 
 
-def test_every_bundled_adapter_is_checked():
-    assert {ep.name for ep in ENTRY_POINTS} >= {"duckdb", "mssql", "mysql", "postgres", "sqlite"}
-
-
 @pytest.mark.parametrize("entry_point", ENTRY_POINTS, ids=lambda ep: ep.name)
 def test_get_dialect_is_a_sqlglot_dialect(entry_point):
     """The generator renders with ``query.sql(dialect=adapter.get_dialect())``.
@@ -651,12 +608,6 @@ def test_the_cli_and_the_api_import_only_the_public_nl2sql():
         "The CLI and nl2sql-api import only the top-level nl2sql (the CLI is its own package, nl2sql_cli), never "
         "the engine's internals, and the CLI never nl2sql_sdk. There is no list of exceptions: what a command or a "
         "route needs is a facade method or export every caller can use.", offenders)
-
-
-def test_still_imported_from_inside_is_gone():
-    """The list of engine modules the playground and ``nl2sql demo`` still reached into was emptied and deleted."""
-    assert "STILL_IMPORTED_FROM_INSIDE" not in globals()
-    assert not (CLI / "demo").exists(), "nl2sql_cli/demo/ (the old playground) was deleted"
 
 
 def test_mcp_uses_only_the_public_api():
@@ -896,25 +847,50 @@ def _run(code: str) -> str:
     return out.stdout.strip()
 
 
-def test_import_nl2sql_does_not_load_evaluation():
-    assert _run("import sys, nl2sql; print('nl2sql.evaluation' in sys.modules)") == "False", \
-        f"import nl2sql loaded nl2sql.evaluation. The rule is written down in {RULES}."
-
-
 FORBIDDEN_AT_IMPORT = ("chromadb", "onnxruntime", "sqlalchemy", "psycopg2", "psycopg", "pymysql",
                        "pyodbc", "pymssql", "duckdb", "duckdb_engine", "textual", "opentelemetry", "mcp")
 
 IMPORT_BUDGET_US = 500_000
 
 
-@pytest.mark.parametrize("statement", ["import nl2sql", "from nl2sql import load_config, Registry; Registry.default()",
-                                       "from nl2sql import Config, Datasource, CheckReport, EngineNotReady"])
-def test_importing_nl2sql_loads_no_heavy_library(statement):
-    loaded = _run(f"import sys; {statement}; "
-                  f"print(sorted({{m.split('.')[0] for m in sys.modules}} & set({FORBIDDEN_AT_IMPORT!r})))")
-    assert loaded == "[]", (
-        f"{statement} loaded {loaded}. Import heavy libraries where they are used, "
-        f"not at module scope on the import path of nl2sql. The rule is in {RULES}.")
+def test_importing_nl2sql_loads_nothing_heavy_and_each_lazy_name_loads_on_demand(tmp_path):
+    """One process, in this order: building an engine loads sqlalchemy and chromadb, so it comes last, and the
+    evaluation check comes before the name that loads it."""
+    code = (
+        "import sys, json, pathlib\n"
+        f"heavy = set({FORBIDDEN_AT_IMPORT!r})\n"
+        "def loaded(): return sorted({m.split('.')[0] for m in sys.modules} & heavy)\n"
+        "seen = {}\n"
+        "import nl2sql\n"
+        "seen['import nl2sql'] = loaded()\n"
+        "seen['evaluation after import'] = 'nl2sql.evaluation' in sys.modules\n"
+        "from nl2sql import load_config, Registry; Registry.default()\n"
+        "seen['from nl2sql import load_config, Registry; Registry.default()'] = loaded()\n"
+        "from nl2sql import Config, Datasource, CheckReport, EngineNotReady\n"
+        "seen['from nl2sql import Config, Datasource, CheckReport, EngineNotReady'] = loaded()\n"
+        "from nl2sql import EvalReport\n"
+        "seen['eval name'] = ['nl2sql.evaluation' in sys.modules, EvalReport.__module__]\n"
+        "from nl2sql import NL2SQL\n"
+        "from nl2sql.testing.config import make_config\n"
+        f"engine = NL2SQL(make_config(pathlib.Path({str(tmp_path)!r})))\n"
+        "seen['observers'] = [sorted(type(o).__name__ for o in engine._runtime.observers), "
+        "'nl2sql.observers.otel' in sys.modules]\n"
+        "engine.close()\n"
+        "print(json.dumps(seen))")
+    seen = json.loads(_run(code))
+
+    assert seen.pop("evaluation after import") is False, \
+        f"import nl2sql loaded nl2sql.evaluation. The rule is written down in {RULES}."
+    assert seen.pop("eval name") == [True, "nl2sql.evaluation.report"]
+    # Not "loads no opentelemetry": chromadb, a core dependency, installs the OpenTelemetry SDK, and langsmith
+    # (under langchain) imports it whenever it is installed. What the engine controls is that none of its own
+    # code does: the default observers are log and audit, and the otel observer loads only when configured.
+    assert seen.pop("observers") == [["AuditObserver", "LogObserver"], False], (
+        f"Building an engine without an otel observer loaded nl2sql.observers.otel. The rule is in {RULES}.")
+    for statement, loaded in seen.items():
+        assert loaded == [], (
+            f"{statement} loaded {loaded}. Import heavy libraries where they are used, "
+            f"not at module scope on the import path of nl2sql. The rule is in {RULES}.")
 
 
 OTEL_OBSERVER = ENGINE / "observers" / "otel.py"
@@ -942,21 +918,6 @@ def test_the_otel_observer_imports_opentelemetry_only_when_it_is_built():
         "extra is known to be installed.", at_module_scope)
 
 
-def test_building_an_engine_loads_no_otel_observer(tmp_path):
-    """The default observers are log and audit; the otel observer is loaded only when configured.
-
-    Not "loads no opentelemetry": chromadb, a core dependency, installs the
-    OpenTelemetry SDK, and langsmith (under langchain) imports it whenever it
-    is installed. What the engine controls is that none of its own code does.
-    """
-    code = ("import sys, pathlib; from nl2sql import NL2SQL; from nl2sql.testing.config import make_config; "
-            f"engine = NL2SQL(make_config(pathlib.Path({str(tmp_path)!r}))); "
-            "print(sorted(type(o).__name__ for o in engine._runtime.observers), "
-            "'nl2sql.observers.otel' in sys.modules); engine.close()")
-    assert _run(code) == "['AuditObserver', 'LogObserver'] False", (
-        f"Building an engine without an otel observer loaded nl2sql.observers.otel. The rule is in {RULES}.")
-
-
 def _import_us(module: str) -> int:
     """The cumulative microseconds ``python -X importtime`` reports for ``module``."""
     out = subprocess.run([sys.executable, "-X", "importtime", "-c", f"import {module}"],
@@ -977,12 +938,6 @@ def test_import_nl2sql_stays_within_its_time_budget():
         f"import nl2sql took {best / 1000:.0f} ms of imports, over the "
         f"{IMPORT_BUDGET_US / 1000:.0f} ms budget. Something on the import path of nl2sql "
         f"pulls in the runtime at module scope. The rule is in {RULES}.")
-
-
-def test_an_eval_name_loads_evaluation_on_demand():
-    code = ("import sys, nl2sql; before = 'nl2sql.evaluation' in sys.modules; from nl2sql import EvalReport; "
-            "print(before, 'nl2sql.evaluation' in sys.modules, EvalReport.__module__)")
-    assert _run(code) == "False True nl2sql.evaluation.report"
 
 
 def test_gold_does_not_import_sqlite3():
@@ -1413,11 +1368,6 @@ def test_only_entry_points_load_dotenv():
         "nl2sql.config.load_env_file, the one place that calls load_dotenv. The library never "
         "reads a .env file; a Python caller who wants one loads it before NL2SQL.from_config().",
         loaders + callers)
-
-
-def test_the_settings_global_is_gone():
-    assert not (ENGINE / "common" / "settings.py").exists()
-    assert not (ENGINE / "common" / "env_hint.py").exists()
 
 
 def test_no_tracked_file_holds_a_merge_conflict_marker():

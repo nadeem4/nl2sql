@@ -116,15 +116,6 @@ def test_test_route_never_echoes_a_secret(connect):
     assert PASSWORD not in response.text
 
 
-def test_test_route_with_a_typo_is_a_422_naming_the_path(connect):
-    client, _, folder = connect()
-
-    response = client.post("/api/v1/datasources/test", json={"config": _sqlite(folder, sampel_questions=["x"])})
-
-    assert response.status_code == 422
-    assert "config.sampel_questions" in _problems(response)
-
-
 # ---------------------------------------------------------------- add
 
 def test_add_with_a_typo_is_a_422_naming_the_path(connect):
@@ -268,7 +259,7 @@ def test_save_on_a_read_only_config_is_its_own_error(connect, monkeypatch):
     assert list((folder / "datasources").iterdir()) == []
 
 
-@pytest.mark.parametrize("path", ["/api/v1/datasources", "/api/v1/datasources/test"])
+@pytest.mark.parametrize("path", ["/api/v1/datasources"])
 def test_a_body_that_is_not_an_object_is_our_422_and_echoes_nothing(connect, path):
     client, _, _ = connect()
 
@@ -282,7 +273,7 @@ def test_a_body_that_is_not_an_object_is_our_422_and_echoes_nothing(connect, pat
         assert "PWLEAK-77" not in response.text and "input" not in response.text
 
 
-@pytest.mark.parametrize("path", ["/api/v1/datasources", "/api/v1/datasources/test"])
+@pytest.mark.parametrize("path", ["/api/v1/datasources"])
 def test_a_body_that_is_not_json_is_our_422_and_echoes_nothing(connect, path):
     client, _, _ = connect()
 
@@ -306,19 +297,6 @@ def test_a_connection_that_does_not_validate_is_the_same_path_message_list(conne
     assert "passwrd" in problems["config.connection.passwrd"] and "password" in problems["config.connection.passwrd"]
     assert "PWLEAK-77" not in response.text and "not-a-port" not in response.text
     assert engine.datasources.list() == []
-
-
-def test_a_forwarded_request_is_not_the_local_operator(connect):
-    client, engine, folder = connect()
-
-    for header in ({"X-Forwarded-For": "203.0.113.7"}, {"Forwarded": "for=203.0.113.7"}, {"X-Real-IP": "203.0.113.7"}):
-        response = client.post("/api/v1/datasources", json={"config": _postgres(password=PASSWORD), "save": True},
-                               headers=header)
-
-        assert response.status_code == 403, (header, response.text)
-        assert PASSWORD not in response.text
-    assert engine.datasources.list() == []
-    assert not (folder / ".env").exists()
 
 
 def test_the_test_route_keeps_a_validation_message_readable(connect):

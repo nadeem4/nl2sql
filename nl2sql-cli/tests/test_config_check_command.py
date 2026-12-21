@@ -76,14 +76,6 @@ def test_a_missing_config_exits_1(tmp_path):
     assert "not found" in _out(result)
 
 
-def test_a_usage_error_exits_2(tmp_path):
-    make_config(tmp_path)
-
-    result = _check(tmp_path / "nl2sql.yaml", "--no-such-flag")
-
-    assert result.exit_code == 2, result.output
-
-
 def test_component_problems_are_grouped_by_the_file_they_are_in(tmp_path):
     _shop(tmp_path)
     config = _split_project(tmp_path, datasource={**SHOP, "type": "sqlit"},

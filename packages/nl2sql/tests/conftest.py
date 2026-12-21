@@ -1,4 +1,5 @@
 import pytest
+from demo_support import build_demo_project
 
 _INTEGRATION_DIRS = (
     "packages/nl2sql/tests/integration/",
@@ -32,3 +33,9 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.integration)
         if _REALDB_DIR in path:
             item.add_marker(pytest.mark.realdb)
+
+
+@pytest.fixture(scope="session")
+def demo_project(tmp_path_factory):
+    """A demo project written by ``nl2sql init --demo`` and indexed once; see ``build_demo_project``."""
+    return build_demo_project(tmp_path_factory.mktemp("demo"))

@@ -334,8 +334,7 @@ Each run is gated against the newest record of its mode and database in
 as the `eval-reports` artifact whether the gate passed or not. On the routing
 suite, a case that loses its routing top-1 or a shortlisted datasource is a
 flip, and mode retrieval allows none. A changed suite or schema starts a new
-series, so the gate exits 2 until the baselines are recorded again. The `integration` job also runs `tests/e2e/test_evals_plans.py`, where
-every case must pass for every role.
+series, so the gate exits 2 until the baselines are recorded again.
 
 ### Re-recording CI's baselines
 

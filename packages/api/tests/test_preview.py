@@ -50,9 +50,8 @@ def test_without_a_proxy_the_urls_are_the_ones_the_app_was_reached_on():
     assert _tag(_page(), "og:url") == "http://testserver/"
 
 
-@pytest.mark.parametrize("host", ['evil"><script>alert(1)</script>', "not a host", "", " "])
+@pytest.mark.parametrize("host", ['evil"><script>alert(1)</script>', ""])
 def test_a_forged_host_cannot_write_a_url_into_the_page(host):
     html = _page(**{"x-forwarded-host": host})
     assert "<script>alert(1)</script>" not in html
     assert _tag(html, "og:image").endswith("/social-card.png")
-

@@ -11,31 +11,14 @@ rule"), so a local run on another platform can differ on a near tie.
 """
 from __future__ import annotations
 
-import pathlib
 import shutil
 
-import pytest
-
-from nl2sql import NL2SQL, load_config
-from nl2sql.config import init_project
+from nl2sql import NL2SQL
 from nl2sql.datasets.demo import DEMO_DATASOURCES
 from nl2sql.evaluation.suite import CHINOOK_SUITE_PATH, ROUTING_SUITE_PATH, load_suite
 from nl2sql.testing.config import make_demo_config
 
-REPO = pathlib.Path(__file__).resolve().parents[4]
 DEMO_IDS = {source["id"] for source in DEMO_DATASOURCES}
-
-
-@pytest.fixture(scope="module")
-def demo(tmp_path_factory):
-    """``nl2sql init --demo``, indexed locally: no key, no model."""
-    root = tmp_path_factory.mktemp("routing_demo")
-    init_project(root, demo=True)
-    engine = NL2SQL(load_config(root / "nl2sql.yaml"))
-    result = engine.index.build()
-    assert result.ok, result.errors
-    yield engine
-    engine.close()
 
 
 def test_routing_suite_cases_are_approved_and_regenerated(tmp_path):
@@ -68,14 +51,3 @@ def test_routing_suite_cases_are_approved_and_regenerated(tmp_path):
         report = engine.evals.regenerate(copy)
     assert report.failed == [] and report.written == len(answered)
     assert copy.read_bytes() == ROUTING_SUITE_PATH.read_bytes().replace(b"\r\n", b"\n")
-
-
-def test_routing_recall_does_not_regress(demo):
-    report = demo.evals.run(suites=[ROUTING_SUITE_PATH], mode="retrieval")
-
-    board = report.configs["retrieval"]
-    assert board["routing"]["cases"] == len(load_suite(ROUTING_SUITE_PATH).cases)
-    assert report.database["datasource_id"] == "chinook+support+webanalytics"
-    result = demo.evals.gate(report, REPO / "benchmarks")
-    assert result.ok, (f"{result.regressions or result.series_break}. A routing change that moves this on "
-                       "purpose re-records the baseline from CI: benchmarks/README.md")

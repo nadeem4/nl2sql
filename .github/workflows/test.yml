@@ -57,6 +57,7 @@ jobs:
               - 'packages/sdk/src/**'
               - 'nl2sql-cli/src/**'
               - 'benchmarks/**'
+              - '**/pyproject.toml'
               - '.github/workflows/test.yml'
             packaging:
               - '**/pyproject.toml'
@@ -99,10 +100,8 @@ jobs:
           pip install -e packages/sdk -e "packages/nl2sql[postgres,duckdb,anthropic,otel,mcp]" -e packages/api -e nl2sql-cli pytest pytest-randomly pytest-xdist
 
       # Anything needing generated demo data or a downloaded model is marked
-      # `integration` and runs in the job below. Only the four modules whose
-      # node under test calls a chat model are marked `llm`; those run nowhere
-      # in CI. Tests marked `realdb` need the test bed's real servers and run
-      # in realdb.yml.
+      # `integration` and runs in the job below. Tests marked `realdb` need
+      # the test bed's real servers and run in realdb.yml.
       - name: Run tests
         run: pytest -n auto --durations=25 -m "not integration and not realdb"
 
@@ -139,28 +138,24 @@ jobs:
           key: chroma-onnx-all-MiniLM-L6-v2
 
       # Writes the demo project (nl2sql.yaml, its section files and the three
-      # sample databases) and indexes it, as a user's first two commands do.
-      # No key is needed: the demo embeds locally and the LLM enrichment pass
-      # is opt-in. A datasource that genuinely fails to index exits non-zero
-      # and fails this step, which is the intent. The tests below build their
-      # own projects and indexes.
+      # sample databases) and checks it connects, as a user's first commands
+      # do. No key is needed. The tests below build their own projects and
+      # indexes.
       # `config check --connect` exits 1 on any problem in the written config,
-      # before the index exists, so it also proves the check writes nothing.
+      # before any index exists, so it also proves the check writes nothing.
       - name: Generate demo data
         run: |
           nl2sql init --demo demo-ci
           nl2sql --config demo-ci/nl2sql.yaml config check --connect
           test ! -e demo-ci/.nl2sql
-          nl2sql --config demo-ci/nl2sql.yaml index
 
-      # Indexing, datasource resolution, schema retrieval, aggregation,
-      # physical validation and the local embedder -- plus tests/e2e, which
+      # Indexing, datasource resolution, physical validation and the local
+      # embedder -- plus tests/e2e, which
       # generates its own Chinook demo in a temp directory and drives the whole
       # graph through `nl2sql.testing.fake_llm`, an OpenAI-compatible fake, so
-      # a full question-to-answer run is covered here with no API key. That
-      # includes engine.evals.run(mode="plans") on the Chinook suite: every
-      # hand-written gold plan through the validator, generator and executor,
-      # once per demo role.
+      # a full question-to-answer run is covered here with no API key. The
+      # gold plans through the validator, generator and executor run in the
+      # eval-gates job.
       - name: Run key-free integration tests
         run: pytest --durations=25 -m "integration and not llm"
 

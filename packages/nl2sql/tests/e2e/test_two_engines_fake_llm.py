@@ -16,6 +16,7 @@ from nl2sql import LLM, NL2SQL, UserContext
 from nl2sql.config import demo_config
 from nl2sql.testing.fake_llm import FakeLLMServer
 
+from .conftest import private_storage
 from .recordings_chinook import RULES_ALBUMS_PER_ARTIST
 
 QUESTION = "How many albums does each artist have?"
@@ -33,16 +34,14 @@ def _engine(folder, server, *, row_limit: int, plan_cache: bool) -> NL2SQL:
 
 
 @pytest.mark.e2e
-def test_two_engines_in_one_process_keep_their_own_config(tmp_path):
+def test_two_engines_in_one_process_keep_their_own_config(demo_project, tmp_path):
     env_before = dict(os.environ)
     server_a = FakeLLMServer(RULES_ALBUMS_PER_ARTIST).start()
     server_b = FakeLLMServer(RULES_ALBUMS_PER_ARTIST).start()
     try:
-        a = _engine(tmp_path / "a", server_a, row_limit=5, plan_cache=False)
-        b = _engine(tmp_path / "b", server_b, row_limit=50, plan_cache=True)
+        a = _engine(private_storage(demo_project, tmp_path / "a"), server_a, row_limit=5, plan_cache=False)
+        b = _engine(private_storage(demo_project, tmp_path / "b"), server_b, row_limit=50, plan_cache=True)
         with a, b:
-            a.index.build(["chinook"])
-            b.index.build(["chinook"])
             ra = a.run_query(QUESTION, user_context=ADMIN)
             rb = b.run_query(QUESTION, user_context=ADMIN)
     finally:

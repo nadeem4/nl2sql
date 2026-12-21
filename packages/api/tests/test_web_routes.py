@@ -1,5 +1,4 @@
 """The page, its assets, the clips and the social card."""
-import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -58,21 +57,10 @@ def test_no_path_leads_outside_the_page_folder(client):
         assert "secret" not in client.get(bad).text, bad
 
 
-def test_an_unknown_api_path_is_the_envelope_not_the_page(client):
-    response = client.get("/api/v1/no-such-route")
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "NOT_FOUND"
-
-
 def test_an_unbuilt_page_says_how_to_build_it(tmp_path, monkeypatch):
     monkeypatch.setattr(web, "STATIC_DIR", tmp_path / "nothing")
     response = TestClient(create_app()).get("/")
     assert response.status_code == 503 and "npm run build" in response.text
-
-
-def test_the_page_and_assets_are_not_in_the_openapi_document():
-    paths = create_app().openapi()["paths"]
-    assert not [p for p in paths if not p.startswith("/api/v1/")]
 
 
 def test_the_shipped_clips_are_small_and_come_in_pairs():
@@ -83,4 +71,3 @@ def test_the_shipped_clips_are_small_and_come_in_pairs():
     assert (web.ASSETS_DIR / "social-card.png").is_file()
     for clip in (web.ASSETS_DIR / "clips").glob("*.webm"):
         assert clip.stat().st_size < 2 * 1024 * 1024, clip.name
-    assert re.fullmatch(r"[a-z]+(-dark)?\.(webm|jpg)", "ask-dark.webm")

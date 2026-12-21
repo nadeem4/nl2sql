@@ -3,7 +3,7 @@
 Key-free. The pipeline run is replaced by canned results (``run._ask``), so
 these test what the runner decides: which cases run, on which derived
 runtime, how they are scored and reported. The real pipeline is
-``tests/e2e/test_evals_plans.py`` (mode plans) and
+the CI step "Eval gate (plans)" (mode plans) and
 ``tests/e2e/test_evals_full_fake_llm.py`` (mode full on a fake LLM).
 """
 from __future__ import annotations
@@ -165,6 +165,17 @@ def test_modes_plans_and_retrieval_run_with_curated_off(monkeypatch, mode):
     assert report.curated is False
     assert ctx.curated is not None
     assert list(report.configs) == [mode]
+
+
+def test_mode_retrieval_forces_the_table_search_on_every_schema(monkeypatch):
+    seen = []
+    monkeypatch.setattr(run_module, "_measure_retrieval",
+                        lambda run, case, role: (seen.append(run.settings.retrieval.full_snapshot_max_tables), ({}, []))[1])
+    plan = {"tables": [{"name": "T", "alias": "t1"}],
+            "select_items": [{"alias": "n", "expr": {"kind": "column", "alias": "t1", "column_name": "n"}}]}
+    monkeypatch.setattr(run_module, "GoldPlanLLM", _FakeGold)
+    _run(monkeypatch, [_suite(_case("a", plan=plan))], mode="retrieval", scorers=("retrieval_recall",))
+    assert seen == [0]
 
 
 class _FakeGold:

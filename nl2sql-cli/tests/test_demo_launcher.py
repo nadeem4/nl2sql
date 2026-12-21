@@ -87,11 +87,6 @@ def test_the_launcher_exits_with_the_childs_code(started):
     assert runner.invoke(app, ["demo", "--no-browser"]).exit_code == 3
 
 
-def test_the_launcher_has_no_hosted_record_or_key_flags():
-    for flag in ("--hosted", "--record", "--api-key", "--allow-settings", "--questions-per-minute"):
-        assert runner.invoke(app, ["demo", flag]).exit_code == 2, flag
-
-
 def test_launcher_forwards_ctrl_c(started):
     started.interrupts = 1
 

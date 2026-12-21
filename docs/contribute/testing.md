@@ -29,18 +29,15 @@ are three markers. A test may carry more than one.
 
 | Marker | Means | Provided by |
 | --- | --- | --- |
-| `integration` | Needs external resources: the demo's SQLite databases - vendored Chinook and the generated `support` and `webanalytics`, read from the installed package (`nl2sql.testing.config.make_demo_config`) - or the downloaded ONNX embedding model. | The package; `tests/e2e` writes its own project with `nl2sql init --demo` |
+| `integration` | Needs external resources: the demo's SQLite databases - vendored Chinook and the generated `support` and `webanalytics`, read from the installed package (read from the demo project `nl2sql init --demo` writes) - or the downloaded ONNX embedding model. | The package; `tests/e2e` writes its own project with `nl2sql init --demo` |
 | `llm` | Needs a real `OPENAI_API_KEY`. Costs money per run. | Nothing in CI - never selected. |
 | `realdb` | Needs a real PostgreSQL, MySQL or SQL Server: the [test bed](test-bed.md). | `testbed/docker-compose.yml`, in the `realdb` workflow |
 
 Everything under `packages/nl2sql/tests/integration/` is marked `integration`
 automatically by `packages/nl2sql/tests/conftest.py`, and everything under
 `packages/nl2sql/tests/realdb/` is marked `realdb` the same way. The `llm` marker is
-declared per module, next to a comment saying which call needs the key. Only
-four modules carry it - `test_ast_planner_real_data.py`,
-`test_decomposer_real_data.py`, `test_logical_validator_real_data.py` and
-`test_answer_synthesizer_real_data.py` - all of them nodes that call a chat
-model directly. Nothing else in the directory needs a key: indexing calls
+declared per module, next to a comment saying which call needs the key. No module
+carries it today. Nothing in the directory needs a key: indexing calls
 no model, so tests that index real data run key-free.
 
 `.github/workflows/test.yml` has three test jobs over the source tree:
@@ -49,11 +46,11 @@ no model, so tests that index real data run key-free.
   across the runner's cores (`pytest-xdist`), on Python 3.12 for a pull request and
   on 3.12 and 3.13 for a push to `main`. This is the fast job and must stay fast.
 - **`integration`** runs `pytest -m "integration and not llm"` on one Python
-  version, serially (the embedder already uses every core), after writing and indexing a demo project (`nl2sql init --demo
-  demo-ci` and `nl2sql --config demo-ci/nl2sql.yaml index`), key-free with the
+  version, serially (the embedder already uses every core), after writing a demo project and checking its connections (`nl2sql init --demo
+  demo-ci` and `nl2sql --config demo-ci/nl2sql.yaml config check --connect`), key-free with the
   local embedder. The ONNX model is cached across runs. That
-  subset covers schema indexing, datasource resolution, schema retrieval,
-  aggregation and the local embedder against the real Chinook database; run
+  subset covers schema indexing, datasource resolution and the local
+  embedder against the real Chinook database; run
   it with `--collect-only -q` for the current list.
 - **`eval-gates`** runs in parallel with `integration`: the same demo project and model cache, then the three key-free eval gates (plans, retrieval, routing; see [Evals](../evals/index.md#in-ci)) and the upload of their reports.
 
@@ -64,7 +61,7 @@ The `code-changes` job decides which jobs a pull request runs, from the files it
 | only documentation (`docs/**` or Markdown files) | `docs` |
 | only the web app (`nl2sql-ui/**`) | `web`, `build`, `api-image`, `fresh-install`, `docs` |
 | anything else | `test`, `integration`, `docs`, plus the rows below |
-| engine, SDK or CLI source, or `benchmarks/**` | `eval-gates` |
+| engine, SDK or CLI source, `benchmarks/**` or a `pyproject.toml` | `eval-gates` |
 | a `pyproject.toml`, the `Dockerfile`, `deploy/**`, the web app, the API's source or `scripts/fresh_install_check.py` | `build`, `api-image`, `fresh-install` |
 | `nl2sql-ui/**` | `web` |
 
@@ -114,25 +111,19 @@ Three more jobs test the package rather than the source tree:
   as `--url` (see
   [Releasing](releasing.md)).
 
-Nothing selects `llm`. Those tests are run by hand with a key:
-
-```bash
-OPENAI_API_KEY=sk-... pytest -m integration
-```
-
-Collection is not enough to keep these honest. Every test in the directory
+Collection is not enough to keep these tests honest. Every test in the directory
 imports cleanly even when it calls a method that no longer exists, so rot shows
-up only at call time - which is the point of running the key-free subset in CI
-rather than gating on `--collect-only`. The subset is worth keeping wide: every
-test that can run without a key should, because the ones that cannot are never
-run by CI at all.
+up only at call time - which is the point of running them in CI rather than
+gating on `--collect-only`.
 
-`tests/e2e` builds one demo project per session (`demo_project`), indexes it,
+`demo_project` (in `tests/conftest.py`, so `tests/integration` and `tests/e2e`
+both get it) builds one demo project per session, indexes it,
 then moves its `.nl2sql` aside and leaves a file of that name, so no test can
 open the shared index or state store. Each test runs on its own copy:
 `private_storage(demo_project, tmp_path / "store")` as `project_config`'s
 `storage`, or `copy_demo(demo_project, tmp_path / "demo")` for a whole
-project. When tests shared the one `state.db`, engines left open by one test,
+project; `tests/integration` modules that need an index copy it the same way
+instead of indexing again. When tests shared the one `state.db`, engines left open by one test,
 copies taken while it was open and CLI runs writing it all met in the same
 file, and CI failed with `disk I/O error` in whichever test pytest-randomly
 ran next.

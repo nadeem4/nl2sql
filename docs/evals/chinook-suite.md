@@ -297,12 +297,9 @@ window functions, so a few plans express the answer differently from `sql`:
 
 The suite file's header lists these.
 
-Mode plans runs on every PR as `packages/nl2sql/tests/e2e/test_evals_plans.py`,
-in the key-free integration job. It builds an engine on the generated demo
-with no API key in the environment, runs `engine.evals.run(mode="plans")`, and
-requires every case to pass -- allowed, refused and unanswerable, for every
-role -- with none skipped. The same job runs
-`nl2sql eval run --mode plans --baseline benchmarks`, which gates the run
+Mode plans runs in the key-free eval gate on every PR that changes the engine, SDK, CLI, benchmarks or a `pyproject.toml`, with no API key in the
+environment: `nl2sql eval run --mode plans --baseline benchmarks` runs every
+case -- allowed, refused and unanswerable, for every role -- and gates the run
 against the newest mode plans record in `benchmarks/`
 ([In CI](index.md#in-ci)).
 
@@ -620,10 +617,8 @@ planner as `BillingCountry` or a key without `Total` or `InvoiceDate`
 `BillingCountry` only). The two table misses are `chinook_009` (`Customer`,
 `Invoice`) and `chinook_034` (`Artist`).
 
-`packages/nl2sql/tests/e2e/test_evals_retrieval.py` runs mode retrieval on the
-generated demo in the key-free integration job. It checks that the run covers
-every answerable case and reports recall and routing, not what the recall
-is. The same job gates the recall itself:
+The key-free eval gate runs mode retrieval on the generated demo and gates the
+recall:
 `nl2sql eval run --mode retrieval --baseline benchmarks` fails when more than
 two cases stopped passing (perfect recall, and routing where it applies)
 against the newest mode retrieval record, or the loss is significant.

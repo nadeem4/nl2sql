@@ -12,11 +12,10 @@ import re
 import sqlite3
 from pathlib import Path
 
-import pytest
 import yaml
 from typer.testing import CliRunner
 
-from nl2sql import NL2SQL, ConfigError, load_config
+from nl2sql import NL2SQL, load_config
 from nl2sql_cli.main import app
 from nl2sql.testing.config import make_config
 
@@ -65,7 +64,8 @@ def _test(project: Path):
 
 
 def test_every_query_runs_with_its_defaults_and_examples(tmp_path):
-    report = _test(_project(tmp_path))
+    project = _project(tmp_path)
+    report = _test(project)
 
     assert report.ok, report
     by_id = {e.query_id: e for e in report.entries}
@@ -75,6 +75,12 @@ def test_every_query_runs_with_its_defaults_and_examples(tmp_path):
     assert by_id["titles_by_year"].row_count == 2
     assert by_id["book_count"].status == "PASS"
     assert by_id["book_count"].row_count == 1
+
+    result, out = _invoke(project)
+
+    assert result.exit_code == 0, out
+    assert "titles_by_year" in out
+    assert "year=2001" in out
 
 
 def test_a_renamed_column_fails_and_exits_one(tmp_path):
@@ -89,14 +95,6 @@ def test_a_renamed_column_fails_and_exits_one(tmp_path):
     # The other query still ran and passed.
     assert "book_count" in out
     assert "PASS" in out
-
-
-def test_a_passing_file_exits_zero(tmp_path):
-    result, out = _invoke(_project(tmp_path))
-
-    assert result.exit_code == 0, out
-    assert "titles_by_year" in out
-    assert "year=2001" in out
 
 
 def test_a_param_with_neither_default_nor_example_fails_without_running(tmp_path):
@@ -115,8 +113,6 @@ def test_a_write_is_refused_by_the_startup_checks_and_never_runs(tmp_path):
     wipe = {"id": "wipe", "description": "No", "questions": ["Wipe"], "sql": "DELETE FROM Book"}
     project = _project(tmp_path, queries=[wipe])
 
-    with pytest.raises(ConfigError, match="wipe"):
-        _test(project)
     result, out = _invoke(project)
 
     assert result.exit_code == 1, out

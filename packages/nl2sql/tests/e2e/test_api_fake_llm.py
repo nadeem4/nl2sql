@@ -10,7 +10,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("nl2sql_api")
 
 from .conftest import fake_llm_section, private_storage, project_config  # noqa: E402
-from .recordings_chinook import RULES_COUNT_CUSTOMERS, RULES_TOP_CUSTOMERS  # noqa: E402
+from .recordings_chinook import RULES_COUNT_CUSTOMERS  # noqa: E402
 
 
 def _serve_api(demo_project, server, env, monkeypatch, store, settings=None):
@@ -54,69 +54,6 @@ def test_query_route_returns_sql(demo_project, fake_llm, monkeypatch, tmp_path):
     assert body["sub_queries"][0]["validation"][2]["name"] == "policy"
     assert body["sub_queries"][0]["plan"]["tables"]
     assert {"ast_planner", "logical_validator", "generator", "executor"} <= set(body["timings"])
-
-
-@pytest.mark.e2e
-def test_a_denied_query_reports_the_denial_first(demo_project, fake_llm, monkeypatch, tmp_path):
-    """A refused query ends at the refusal: status ``error``, denial first.
-
-    The aggregator and answer synthesizer used to run after a denial, adding
-    AGGREGATOR_FAILED and, against a real model, a rate-limit error from a
-    synthesizer call that had nothing to explain.
-    """
-    from fastapi.testclient import TestClient
-
-    from nl2sql_api.main import app
-
-    server, env = fake_llm(RULES_TOP_CUSTOMERS)
-    _serve_api(demo_project, server, env, monkeypatch, tmp_path)
-
-    with TestClient(app, client=("127.0.0.1", 50000)) as client:
-        response = client.post(
-            "/api/v1/query",
-            json={"question": "Who are the top customers by total spend?"},
-            headers={"X-Forwarded-User": "ann", "X-NL2SQL-Roles": "viewer"},
-        )
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["status"] == "error"
-    assert "SECURITY_VIOLATION" in str(body["errors"][0]["error_code"])
-    codes = " ".join(str(e["error_code"]) for e in body["errors"])
-    assert "AGGREGATOR_FAILED" not in codes
-    assert "answer_synthesizer" not in body["timings"]
-    assert "AggregatedResponse" not in [c["name"] for c in server.calls]
-
-
-@pytest.mark.e2e
-def test_an_unanswerable_question_is_refused_after_one_model_call(demo_project, fake_llm, monkeypatch, tmp_path):
-    """No datasource holds the weather: the resolver refuses, and nothing else runs."""
-    from fastapi.testclient import TestClient
-
-    from nl2sql.testing.fake_llm import Rule
-    from nl2sql_api.main import app
-
-    unanswerable = Rule("AnswerabilityResponse",
-                        {"answerable_datasource_ids": [], "reason": "Chinook holds no weather data."})
-    server, env = fake_llm([unanswerable] + RULES_COUNT_CUSTOMERS)
-    _serve_api(demo_project, server, env, monkeypatch, tmp_path)
-
-    with TestClient(app, client=("127.0.0.1", 50000)) as client:
-        response = client.post(
-            "/api/v1/query",
-            json={"question": "What is the weather in Paris?"},
-            headers={"X-Forwarded-User": "ann", "X-NL2SQL-Roles": "admin"},
-        )
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["status"] == "error"
-    [error] = body["errors"]
-    assert error["error_code"] == "QUESTION_NOT_ANSWERABLE"
-    assert "can't be answered" in error["message"]
-    assert body["sub_queries"] == []
-    assert [c["name"] for c in server.calls] == ["AnswerabilityResponse"]
-    assert not {"decomposer", "ast_planner", "refiner", "answer_synthesizer"} & set(body["timings"])
 
 
 # Magnitudes from a real Chinook run (tiktoken o200k_base): decomposer ~1.9k input

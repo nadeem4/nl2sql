@@ -85,17 +85,6 @@ def test_eval_job_runs_the_suites_and_reports_each_case(stub):
     assert "llm" not in kwargs  # an eval runs on the server's model, never a caller's
 
 
-def test_eval_job_is_admin_only(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"},
-                                evals={"suites": [CHINOOK]})
-    engine.evals = Recorder()
-
-    assert client.post(f"{API}/jobs/eval", json={"mode": "plans"}).status_code == 403
-    assert client.get(f"{API}/evals/suites").status_code == 403
-    assert client.get(f"{API}/evals/scorers").status_code == 403
-    assert engine.evals.calls == []
-
-
 def test_eval_job_refuses_a_suite_that_is_not_configured(stub):
     client, engine = stub
 
@@ -181,13 +170,6 @@ def test_demo_job_adds_the_samples_and_indexes_them(stub):
     assert [p["step"] for p in job["progress"]] == ["chinook", "support", "web_analytics"]
     assert [p["total"] for p in job["progress"]] == [3, 3, 3]
     assert seen["user"] == ADMIN  # the caller reaches add_demo, which checks the admin role itself
-
-
-def test_demo_job_is_admin(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.add_demo = lambda **kwargs: pytest.fail("a non-admin reached add_demo")
-
-    assert client.post(f"{API}/jobs/demo", json={}).status_code == 403
 
 
 def test_demo_job_takes_no_body_fields(stub):

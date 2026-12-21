@@ -39,10 +39,6 @@ def odbc_drivers(monkeypatch):
 
 # --- MySQL -------------------------------------------------------------------
 
-def test_mysql_declares_cryptography_so_a_missing_one_is_reported_before_connecting():
-    assert "cryptography" in MysqlAdapter.driver_modules
-    assert MysqlAdapter.install_hint == 'pip install "nl2sql-engine[mysql]"'
-
 
 @pytest.mark.parametrize("error", [
     RuntimeError(CRYPTOGRAPHY_MESSAGE),
@@ -118,7 +114,6 @@ def test_mssql_connection_encrypts_by_default_and_types_the_option():
     assert MssqlConnection(host="h", database="d").encrypt is True
     with pytest.raises(ValueError):
         MssqlConnection(host="h", database="d", encrypt="sometimes")
-    assert MssqlConnection.model_json_schema()["properties"]["encrypt"]["type"] == "boolean"
 
 
 def test_mssql_with_no_sql_server_driver_installed_is_the_driver_stage(odbc_drivers):

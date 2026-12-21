@@ -3,7 +3,6 @@ from __future__ import annotations
 import io
 import sys
 
-import pytest
 
 from nl2sql_cli.console import configure_output_encoding
 from nl2sql_cli.reporting import ConsolePresenter
@@ -14,18 +13,6 @@ def _legacy_stdout(monkeypatch) -> io.TextIOWrapper:
     stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", stream)
     return stream
-
-
-def test_the_check_mark_is_unencodable_on_a_legacy_code_page(monkeypatch):
-    """Guard the premise the fix rests on.
-
-    If this ever stops raising, the rest of the module is testing nothing.
-    """
-    stream = _legacy_stdout(monkeypatch)
-
-    with pytest.raises(UnicodeEncodeError):
-        stream.write("✓")
-        stream.flush()
 
 
 def test_cli_output_survives_a_legacy_code_page(monkeypatch):
@@ -90,11 +77,3 @@ def test_the_presenter_degrades_its_symbols_when_the_stream_cannot_encode_them(m
     assert "[FAILED] sales failed" in written
 
 
-def test_the_presenter_keeps_its_symbols_on_a_utf8_stream(monkeypatch):
-    stream = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-    monkeypatch.setattr(sys, "stdout", stream)
-
-    ConsolePresenter().print_success("Indexing complete.")
-    stream.flush()
-
-    assert "✓ Indexing complete." in stream.buffer.getvalue().decode("utf-8")

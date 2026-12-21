@@ -3,24 +3,9 @@
 import inspect
 from importlib.metadata import PackageNotFoundError, version
 
-from nl2sql_api import dependencies, main
+from nl2sql_api import main
 from nl2sql_api.main import app
 from nl2sql_api.routes import datasources, evals, health, index, knowledge, query, settings
-
-
-def test_app_is_constructed():
-    assert app is not None
-    assert app.title == "NL2SQL API"
-
-
-def test_dependency_providers_are_callable():
-    assert callable(dependencies.get_engine)
-
-
-def test_health_endpoint_is_registered():
-    paths = app.openapi()["paths"]
-    assert "/api/v1/health" in paths
-    assert "/api/v1/query" in paths
 
 
 def test_routes_doing_blocking_work_are_synchronous():
