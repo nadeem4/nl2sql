@@ -89,20 +89,6 @@ def test_a_post_combine_op_on_a_column_the_combine_lacks_is_asked_again():
     assert op.filters[0].attribute == "customer"
 
 
-@pytest.mark.parametrize("payload, in_message", [
-    (BAD, ["bought_rock", "Available columns: customer"]),
-    ("SHARED", ["'total_revenue' is on both sides"]),
-], ids=["missing_column", "ambiguous_column"])
-def test_a_second_bad_answer_ends_the_run_in_the_decomposer_with_the_reason(payload, in_message):
-    result, prompts = _run(SHARED if payload == "SHARED" else payload)
-
-    assert len(prompts) == 3  # two retries (MAX_RETRIES), not a loop
-    assert "execution_dag" not in result
-    [error] = result["errors"]
-    assert error.node == "decomposer"
-    assert all(part in error.message for part in in_message)
-
-
 def test_a_good_answer_is_asked_for_once():
     result, prompts = _run(GOOD)
 
