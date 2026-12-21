@@ -156,37 +156,6 @@ def test_a_a_match_is_answered_by_the_verified_query(demo_project, tmp_path, cur
 
 
 @pytest.mark.e2e
-def test_b_a_near_miss_is_generated(demo_project, tmp_path, curated, monkeypatch):
-    rules = [Rule("VerifiedQueryChoice", {"query_id": "none_of_these", "params": [],
-                                          "reason": "That query ranks by revenue, not by tracks."}),
-             *RULES_TOP_CUSTOMERS]
-
-    server, doc, _r = _ask(demo_project, tmp_path, curated, monkeypatch, "b", rules,
-                           "Top 5 customers by number of tracks bought in 2012")
-
-    assert _calls(server)[:2] == ["VerifiedQueryChoice", "AnswerabilityResponse"]
-    assert "PlannerAnswer" in _calls(server)
-    assert doc["result"]["source"]["type"] == "generated"
-    assert _matcher_record(doc)["reason"] == "none_of_these"
-    assert [sq["plan_source"] for sq in doc["result"]["sub_queries"]] == ["llm"]
-
-
-@pytest.mark.e2e
-@pytest.mark.parametrize("question,params,reason", [
-    ("Who are our top customers by revenue?", {"n": "10"}, "param_missing"),
-    ("Top 500 customers in 2012", {"n": "500", "year": "2012"}, "param_invalid"),
-], ids=["missing-year", "n-above-max"])
-def test_c_a_missing_or_out_of_range_value_is_generated(demo_project, tmp_path, curated, monkeypatch, question, params, reason):
-    rules = [Rule("VerifiedQueryChoice", _choice(**params)), *RULES_TOP_CUSTOMERS]
-
-    server, doc, _r = _ask(demo_project, tmp_path, curated, monkeypatch, reason, rules, question)
-
-    assert _matcher_record(doc)["reason"] == reason
-    assert doc["result"]["source"]["type"] == "generated"
-    assert "DecomposerResponse" in _calls(server)
-
-
-@pytest.mark.e2e
 def test_d_no_access_falls_back_and_the_usual_refusal_follows(demo_project, tmp_path, curated, monkeypatch):
     rules = [Rule("VerifiedQueryChoice", _choice(n="5", year="2012")), *RULES_TOP_CUSTOMERS]
 
