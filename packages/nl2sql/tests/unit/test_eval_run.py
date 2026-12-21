@@ -3,7 +3,7 @@
 Key-free. The pipeline run is replaced by canned results (``run._ask``), so
 these test what the runner decides: which cases run, on which derived
 runtime, how they are scored and reported. The real pipeline is
-``tests/e2e/test_evals_plans.py`` (mode plans) and
+the CI step "Eval gate (plans)" (mode plans) and
 ``tests/e2e/test_evals_full_fake_llm.py`` (mode full on a fake LLM).
 """
 from __future__ import annotations
