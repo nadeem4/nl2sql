@@ -61,4 +61,6 @@ def test_an_optional_datasource_that_fails_leaves_the_cli_running_degraded(tmp_p
 
     assert result.exit_code == 0, result.output
     assert len(called) == 1
+    engine = called[0][1] if args[0] == "run" else called[0][0]
+    assert engine.config.folder == tmp_path.absolute()
     assert "lost: failed at database" in result.output.replace("\n", " ")

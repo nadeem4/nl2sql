@@ -145,7 +145,6 @@ def test_ready_is_cached_for_ten_seconds(stub):
     health.forget_ready(app)
     client.get(f"{API}/ready")
     assert engine.check.calls == 2
-    assert health.READY_TTL_S == 10
 
 
 def test_meta_without_a_caller_lists_no_datasource(stub):

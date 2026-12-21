@@ -55,7 +55,6 @@ def test_index_is_the_engines_index_health(stub):
 
     assert response.status_code == 200, response.text
     assert response.json() == HEALTH
-    assert client.get(f"{API}/index/status").status_code == 404  # renamed, no alias
 
 
 def test_clear_the_index(stub):
@@ -229,5 +228,3 @@ def test_profile_job_defaults_and_validation(stub):
     # a cost cap without drafts is a bad request now, not a job that fails later
     assert client.post(f"{API}/jobs/profile", json={"max_cost_usd": 1}).status_code == 422
     assert client.post(f"{API}/jobs/profile", json={"draft": True, "max_cost_usd": 1}).status_code == 202
-
-

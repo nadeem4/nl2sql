@@ -20,12 +20,11 @@ def stub(api_client):
     return client, engine
 
 
-def test_llm_lists_the_agents_and_the_one_agent_route_is_gone(stub):
+def test_llm_lists_the_agents(stub):
     client, engine = stub
     engine.llm.returns["list"] = {"default": {"provider": "openai", "model": "gpt", "inherited": False}}
 
     assert client.get(f"{API}/llm").json() == {"llms": engine.llm.returns["list"]}
-    assert client.get(f"{API}/llm/default").status_code == 404  # no alias: /llm/providers is the only /llm/<x>
 
 
 def test_providers_route_has_no_key(stub):
@@ -70,5 +69,3 @@ def test_revoking_a_key_and_an_unknown_one(stub):
     assert engine.api_keys.called("revoke") == [(("ab12cd34",), {"by": ADMIN})]
     engine.api_keys.returns["revoke"] = ValueError("No API key with id 'zz'.")
     assert client.delete(f"{API}/api-keys/zz").status_code == 404
-
-

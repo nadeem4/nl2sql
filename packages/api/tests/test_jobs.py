@@ -59,13 +59,6 @@ def test_jobs_run_one_at_a_time_in_order(jobs):
     assert order == ["ann", "bob", "root"]
 
 
-def test_serve_has_no_workers_option():
-    from nl2sql_api import serve
-
-    with pytest.raises(SystemExit):
-        serve.main(["serve", "--workers", "2"])
-
-
 def _frames(text):
     return [(block.split("\n")[0].removeprefix("event: "), json.loads(block.split("\n")[1].removeprefix("data: ")))
             for block in text.split("\n\n") if block.startswith("event: ")]
@@ -177,8 +170,6 @@ def test_a_failed_job_carries_an_error_and_no_exception_text(jobs):
     error = jobs.get(job.id, ANN).error
     assert error.code == "INTERNAL" and "hunter2" not in error.message
 
-
-def test_a_failed_job_never_carries_a_server_error_message(jobs):
     def run(ctx):
         raise NL2SQLError("could not connect to postgresql://admin:hunter2@db/sales")
 
@@ -306,5 +297,3 @@ def test_an_admin_sees_another_users_job_without_its_result(api_client):
                 if name == "job.finished"]
     assert finished[0]["result"]["ok"] is True
     assert client.delete(url, headers=admin).json()["result"] is None
-
-

@@ -118,13 +118,33 @@ def test_launch_finds_the_file_and_writes_a_project(folder, index, llm_server):
     assert index.calls == [["shop"]]
     assert 'nl2sql --config' in _out(result)
 
-
-def test_launch_prints_the_serve_command(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
     assert f"nl2sql-api serve --config {(folder / 'nl2sql.yaml').as_posix()}" in _out(result).replace(chr(10), "")
     assert "demo --dir" not in _out(result)
+
+    env = (folder / ".env").read_text(encoding="utf-8")
+    assert f"NL2SQL_LLM_API_KEY={KEY}" in env
+    assert KEY not in _yaml_text(folder) and "${env:NL2SQL_LLM_API_KEY}" in _yaml_text(folder)
+    assert KEY not in result.output
+    assert ".env" in (folder / ".gitignore").read_text(encoding="utf-8")
+    assert index.key == KEY  # load_env_file ran, and the engine was rebuilt, before the index
+
+    with _engine(folder) as engine:
+        examples = engine.proposals.list(user_context=ADMIN, kind="example")
+        proposals = engine.proposals.list(user_context=ADMIN, status=None)
+    assert examples and all(p.origin == "template" and p.status == "proposed" for p in examples)
+    for proposal in examples:
+        assert proposal.target in _out(result)
+    assert "sample_questions" not in _yaml_text(folder)
+    assert yaml.safe_load((folder / "glossary.yaml").read_text(encoding="utf-8")).get("datasources", {}).get(
+        "shop", {}).get("examples", []) == []
+
+    review = yaml.safe_load((folder / "review.yaml").read_text(encoding="utf-8"))
+    assert {item["id"] for item in review["proposals"]} == {p.id for p in proposals}
+    assert proposals and all(p.status == "proposed" for p in proposals)
+    assert all(item["decision"] is None for item in review["proposals"])
+
+    assert llm_server.calls == []
+    assert f"nl2sql --config {(folder / 'nl2sql.yaml').as_posix()} review apply" in _out(result)
 
 
 def test_launch_into_an_existing_project_saves_one_datasource(folder, index, llm_server, monkeypatch):
@@ -153,24 +173,6 @@ def test_failed_test_shows_the_stage_and_asks_again(folder, index, llm_server):
     assert [d.id for d in load_config(folder / "nl2sql.yaml").datasources] == ["shop"]
 
 
-def test_key_is_written_to_env_never_yaml(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
-    env = (folder / ".env").read_text(encoding="utf-8")
-    assert f"NL2SQL_LLM_API_KEY={KEY}" in env
-    assert KEY not in _yaml_text(folder) and "${env:NL2SQL_LLM_API_KEY}" in _yaml_text(folder)
-    assert KEY not in result.output
-    assert ".env" in (folder / ".gitignore").read_text(encoding="utf-8")
-
-
-def test_launch_indexes_with_the_secret_it_wrote_to_env(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
-    assert index.key == KEY  # load_env_file ran, and the engine was rebuilt, before the index
-
-
 def test_a_failed_test_never_prints_the_password(folder, index, llm_server, monkeypatch):
     # A driver may echo the password it was given: the status the command prints has it scrubbed.
     candidate = Candidate(type="postgres", title="PostgreSQL", found=Found(kind="url", value="postgresql://u:***@h/x"),
@@ -186,31 +188,6 @@ def test_a_failed_test_never_prints_the_password(folder, index, llm_server, monk
     assert "failed" in _out(result).lower() and "***" in result.output
     assert PASSWORD not in result.output
     assert not (folder / "nl2sql.yaml").exists()
-
-def test_starter_questions_are_example_proposals_not_sample_questions(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
-    with _engine(folder) as engine:
-        examples = engine.proposals.list(user_context=ADMIN, kind="example")
-    assert examples and all(p.origin == "template" and p.status == "proposed" for p in examples)
-    for proposal in examples:
-        assert proposal.target in _out(result)
-    assert "sample_questions" not in _yaml_text(folder)
-    assert yaml.safe_load((folder / "glossary.yaml").read_text(encoding="utf-8")).get("datasources", {}).get(
-        "shop", {}).get("examples", []) == []
-
-
-def test_yes_exports_the_review_file_and_accepts_nothing(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
-    review = yaml.safe_load((folder / "review.yaml").read_text(encoding="utf-8"))
-    with _engine(folder) as engine:
-        proposals = engine.proposals.list(user_context=ADMIN, status=None)
-    assert {item["id"] for item in review["proposals"]} == {p.id for p in proposals}
-    assert proposals and all(p.status == "proposed" for p in proposals)
-    assert all(item["decision"] is None for item in review["proposals"])
 
 
 def test_review_rejects_what_the_person_rejects(folder, index, llm_server):
@@ -229,6 +206,7 @@ def test_review_accepts_a_starter_question_into_the_glossary(folder, index, llm_
     assert result.exit_code == 0, _out(result)
     glossary = yaml.safe_load((folder / "glossary.yaml").read_text(encoding="utf-8"))
     assert glossary["datasources"]["shop"]["examples"]
+    assert f"nl2sql --config {(folder / 'nl2sql.yaml').as_posix()} index --refresh" in _out(result)
 
 def test_missing_driver_prints_the_pip_and_uvx_fixes(folder, index, llm_server, monkeypatch):
     candidate = Candidate(type="postgres", title="PostgreSQL", found=Found(kind="port", value="127.0.0.1:5432"),
@@ -243,13 +221,6 @@ def test_missing_driver_prints_the_pip_and_uvx_fixes(folder, index, llm_server, 
     assert 'pip install "nl2sql-engine[postgres]"' in out
     assert 'uvx --from "nl2sql-engine[postgres]" nl2sql launch' in out
     assert not (folder / "nl2sql.yaml").exists()
-
-
-def test_launch_makes_no_model_call_without_draft(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-
-    assert result.exit_code == 0, _out(result)
-    assert llm_server.calls == []
 
 
 def test_an_unknown_provider_is_refused_before_anything_is_written(folder, index, llm_server):
@@ -311,12 +282,6 @@ def test_another_database_asks_the_fields_with_defaults_and_asks_them_again(fold
     assert seen[1]["port"] == 7777 and seen[1]["password"] == "secret"
 
 
-def test_the_next_step_hints_name_the_config_when_the_folder_is_not_here(folder, index, llm_server):
-    result = _launch(folder, "--yes", input=NEW_PROJECT)
-    config = (folder / "nl2sql.yaml").as_posix()
-
-    assert f"nl2sql --config {config} review apply" in _out(result)
-
 def test_the_apply_hint_names_the_admin_role_when_policies_have_roles(folder, index, llm_server, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     _roles_project(folder)
@@ -324,12 +289,6 @@ def test_the_apply_hint_names_the_admin_role_when_policies_have_roles(folder, in
     result = _launch(folder, "--as", "admin", "--yes", input="1\n\n")
 
     assert "review apply" in _out(result) and "--as admin" in _out(result)
-
-
-def test_the_index_hint_names_the_config_when_the_folder_is_not_here(folder, index, llm_server):
-    result = _launch(folder, input=NEW_PROJECT + "a\n" * 40)
-
-    assert f"nl2sql --config {(folder / 'nl2sql.yaml').as_posix()} index --refresh" in _out(result)
 
 
 def test_a_role_that_is_not_an_admin_is_refused_before_any_question(folder, index, llm_server):

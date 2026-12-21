@@ -1,5 +1,4 @@
 """The page, its assets, the clips and the social card."""
-import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -72,4 +71,3 @@ def test_the_shipped_clips_are_small_and_come_in_pairs():
     assert (web.ASSETS_DIR / "social-card.png").is_file()
     for clip in (web.ASSETS_DIR / "clips").glob("*.webm"):
         assert clip.stat().st_size < 2 * 1024 * 1024, clip.name
-    assert re.fullmatch(r"[a-z]+(-dark)?\.(webm|jpg)", "ask-dark.webm")

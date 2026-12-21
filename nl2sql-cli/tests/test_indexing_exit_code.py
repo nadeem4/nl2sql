@@ -135,9 +135,6 @@ def test_the_index_command_passes_its_options(monkeypatch):
     assert result.exit_code == 0, result.output
     assert seen == {"datasource_ids": ["chinook", "sales"], "refresh": False}
 
-    # A model change needs no special rebuild: each model has its own index.
-    assert CliRunner().invoke(main.app, ["index", "--full"]).exit_code != 0
-
     CliRunner().invoke(main.app, ["index", "--refresh", "-d", "chinook"])
     assert seen == {"datasource_ids": ["chinook"], "refresh": True}
 

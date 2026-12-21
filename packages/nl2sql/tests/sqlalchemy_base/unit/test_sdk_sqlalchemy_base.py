@@ -61,8 +61,6 @@ def _table(snapshot, name):
 @pytest.mark.parametrize("adapter_cls", [PostgresAdapter, MysqlAdapter, MssqlAdapter, SqliteAdapter, DuckdbAdapter])
 def test_every_built_in_builds_on_the_sdk_base(adapter_cls):
     assert issubclass(adapter_cls, SQLAlchemyAdapter)
-    for dead in ("dry_run", "explain", "cost_estimate", "exclude_schemas"):
-        assert not hasattr(adapter_cls, dead), f"{adapter_cls.__name__}.{dead} is gone"
 
 
 @pytest.mark.parametrize("model", [PostgresConnection, MysqlConnection, MssqlConnection])

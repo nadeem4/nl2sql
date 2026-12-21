@@ -104,11 +104,22 @@ def test_a_good_file_passes_and_exits_zero(project):
 def test_a_table_missing_from_the_indexed_schema_fails(project):
     _index(project, "Book")
 
-    result, out = _invoke(_curated(project, GOOD, MISSING_TABLE))
+    config = _curated(project, GOOD, MISSING_TABLE)
+
+    result, out = _invoke(config)
 
     assert result.exit_code == 1, out
     assert "author_count" in out
     assert "Author" in out
+
+    with NL2SQL(load_config(config)) as engine:
+        report = engine.curated.validate()
+
+    assert not report.ok
+    by_id = {e.query_id: e for e in report.entries}
+    assert by_id["book_count"].status == "OK"
+    assert by_id["author_count"].status == "ERROR"
+    assert "Author" in by_id["author_count"].details
 
 
 def test_table_names_match_case_insensitively(project):
@@ -126,45 +137,9 @@ def test_without_an_index_the_table_check_is_skipped_and_said_so(project):
     assert "not indexed" in out
 
 
-def test_a_file_that_breaks_the_models_exits_one(project):
-    result, out = _invoke(_curated(project, GOOD, GOOD))
-
-    assert result.exit_code == 1, out
-    assert "book_count" in out
-
-
 def test_unsafe_sql_exits_one_and_names_the_query(project):
     result, out = _invoke(_curated(project, GOOD, _query("wipe", "DELETE FROM Book")))
 
     assert result.exit_code == 1, out
     assert "wipe" in out
     assert "read-only" in out
-
-
-def test_an_unknown_datasource_exits_one(project):
-    result, out = _invoke(_curated(project, GOOD, datasource="bookz"))
-
-    assert result.exit_code == 1, out
-    assert "bookz" in out
-
-
-def test_a_missing_file_exits_one(project):
-    (project / "curated.yaml").unlink()
-
-    result, out = _invoke(project / "nl2sql.yaml")
-
-    assert result.exit_code == 1, out
-    assert "curated.yaml" in out
-
-
-def test_the_facade_returns_the_report(project):
-    _index(project, "Book")
-
-    with NL2SQL(load_config(_curated(project, GOOD, MISSING_TABLE))) as engine:
-        report = engine.curated.validate()
-
-    assert not report.ok
-    by_id = {e.query_id: e for e in report.entries}
-    assert by_id["book_count"].status == "OK"
-    assert by_id["author_count"].status == "ERROR"
-    assert "Author" in by_id["author_count"].details

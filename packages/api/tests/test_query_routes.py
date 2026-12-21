@@ -53,13 +53,6 @@ def test_execute_query_returns_sql_and_final_answer(api_client):
     assert sub_query["datasource_id"] == "warehouse"
     assert body["reasoning"][0]["node"] == "decomposer"
     assert body["warnings"][0]["node"] == "executor"
-
-
-def test_execute_query_returns_artifact_refs_not_rows(api_client):
-    client, _ = api_client(_query_result())
-
-    body = client.post("/api/v1/query", json={"question": "revenue by region"}).json()
-
     assert "results" not in body
     assert body["artifact_refs"]["sq-1"]["uri"] == "file:///artifacts/sq-1.parquet"
     assert body["artifact_refs"]["sq-1"]["row_count"] == 2
@@ -207,5 +200,3 @@ def test_request_key_never_in_the_log_of_a_failed_stream(api_client, caplog, mon
 
     assert "run.failed" in response.text and KEY not in response.text
     assert "RuntimeError" in caplog.text and KEY not in caplog.text
-
-

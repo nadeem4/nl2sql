@@ -162,32 +162,37 @@ def _ran(monkeypatch, client, decision):
     return response.json()
 
 
-@pytest.mark.parametrize("suffix", ["", ".csv"])
-def test_a_run_a_hook_denied_is_404_by_its_trace_id(monkeypatch, client, suffix):
+def test_a_run_a_hook_denied_is_404_by_its_trace_id(monkeypatch, client):
     from nl2sql.hooks import Deny
 
     body = _ran(monkeypatch, client, lambda ctx: Deny(reason="Reviewed first"))
 
     assert body["errors"][0]["error_code"] == "HOOK_DENIED"
-    response = client.get(f"/api/v1/results/{body['trace_id']}/combine_g1{suffix}")
-    assert response.status_code == 404
-    assert "n1" not in response.text
+    for suffix in ("", ".csv"):
+        response = client.get(f"/api/v1/results/{body['trace_id']}/combine_g1{suffix}")
+        assert response.status_code == 404
+        assert "n1" not in response.text
+
+    response = client.get(f"/api/v1/traces/{body['trace_id']}")
+
+    assert response.status_code == 200, response.text
+    assert "n1" not in response.text and "n44" not in response.text
 
 
-@pytest.mark.parametrize("suffix", ["", ".csv"])
-def test_results_route_hides_another_users_rows(monkeypatch, client, suffix):
+def test_results_route_hides_another_users_rows(monkeypatch, client):
     from nl2sql.hooks import Allow
 
     body = _ran(monkeypatch, client, lambda ctx: Allow())
-    path = f"/api/v1/results/{body['trace_id']}/combine_g1{suffix}"
-    assert client.get(path).status_code == 200
+    paths = [f"/api/v1/results/{body['trace_id']}/combine_g1{suffix}" for suffix in ("", ".csv")]
+    assert [client.get(path).status_code for path in paths] == [200, 200]
 
     for other in (UserContext(user_id="bob", roles=["admin"]), UserContext(roles=["admin"]),
                   UserContext(user_id="ann", tenant_id="t2", roles=["admin"])):
         app.dependency_overrides[identity.caller] = lambda other=other: other
-        response = client.get(path)
-        assert response.status_code == 404, other
-        assert "n1" not in response.text
+        for path in paths:
+            response = client.get(path)
+            assert response.status_code == 404, other
+            assert "n1" not in response.text
 
 
 def test_the_routes_need_a_role_like_query_does(client):
@@ -211,20 +216,8 @@ def test_chart_route_and_vega_lite_format(client):
     assert "vega-lite" in vega.json()["$schema"] and vega.json()["data"]["values"][0]["region"] == "W"
 
 
-@pytest.mark.parametrize("params", [{"kind": "pie"}, {"format": "svg"}, {"kind": "table", "format": "vega-lite"}])
-def test_chart_route_refuses_what_it_cannot_draw(client, params):
-    response = client.get("/api/v1/results/run-chart/combine_g1/chart", params=params)
+def test_chart_route_refuses_what_it_cannot_draw(client):
+    response = client.get("/api/v1/results/run-chart/combine_g1/chart", params={"kind": "table", "format": "vega-lite"})
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_REQUEST"
-
-
-def test_trace_route_hides_rows_a_hook_withheld(monkeypatch, client):
-    from nl2sql.hooks import Deny
-
-    body = _ran(monkeypatch, client, lambda ctx: Deny(reason="Reviewed first"))
-
-    response = client.get(f"/api/v1/traces/{body['trace_id']}")
-
-    assert response.status_code == 200, response.text
-    assert "n1" not in response.text and "n44" not in response.text

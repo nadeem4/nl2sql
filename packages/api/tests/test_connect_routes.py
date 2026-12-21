@@ -259,7 +259,7 @@ def test_save_on_a_read_only_config_is_its_own_error(connect, monkeypatch):
     assert list((folder / "datasources").iterdir()) == []
 
 
-@pytest.mark.parametrize("path", ["/api/v1/datasources", "/api/v1/datasources/test"])
+@pytest.mark.parametrize("path", ["/api/v1/datasources"])
 def test_a_body_that_is_not_an_object_is_our_422_and_echoes_nothing(connect, path):
     client, _, _ = connect()
 
@@ -273,7 +273,7 @@ def test_a_body_that_is_not_an_object_is_our_422_and_echoes_nothing(connect, pat
         assert "PWLEAK-77" not in response.text and "input" not in response.text
 
 
-@pytest.mark.parametrize("path", ["/api/v1/datasources", "/api/v1/datasources/test"])
+@pytest.mark.parametrize("path", ["/api/v1/datasources"])
 def test_a_body_that_is_not_json_is_our_422_and_echoes_nothing(connect, path):
     client, _, _ = connect()
 

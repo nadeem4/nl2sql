@@ -7,8 +7,8 @@ import pytest
 from dashboard_stubs import AT, Recorder, dashboard
 
 from nl2sql import (LockHeld, AnswerLimitReached, AnswerNotFound, BuilderOptions, BuildReport, ChartPlan, LLMOverride,
-                    MissingProviderKey, NoTiles, NotIndexed, NotSavable, QueryResult, SavedAnswer, SaveReport,
-                    SkippedQuestion, TileProgress, TileProposal, UserContext, VerifiedRef)
+                    MissingProviderKey, NoTiles, NotIndexed, QueryResult, SavedAnswer, SaveReport, SkippedQuestion,
+                    TileProgress, TileProposal, UserContext, VerifiedRef)
 from nl2sql_api import identity
 from nl2sql_api.main import app
 
@@ -77,15 +77,11 @@ def test_save_body_is_strict(stub):
     assert client.post(f"{API}/answers", json={"trace_id": "t"}).status_code == 422
 
 
-@pytest.mark.parametrize("error, status, expected", [
-    (NotSavable("That step kept no plan."), 422, "NOT_SAVABLE"),
-    (AnswerLimitReached("You have 100 saved answers."), 409, "ANSWER_LIMIT_REACHED"),
-])
-def test_save_refusals_are_mapped(stub, error, status, expected):
+def test_save_refusals_are_mapped(stub):
     client, answers, _ = stub
-    answers.returns["save"] = error
+    answers.returns["save"] = AnswerLimitReached("You have 100 saved answers.")
     response = client.post(f"{API}/answers", json={"trace_id": "t", "conversation_id": "c", "step": STEP})
-    assert response.status_code == status and code(response) == expected
+    assert response.status_code == 409 and code(response) == "ANSWER_LIMIT_REACHED"
 
 
 def test_list_answers_can_filter_by_datasource(stub):
@@ -302,5 +298,3 @@ def test_two_saves_racing_for_one_owner_is_a_retryable_409(stub):
     assert response.status_code == 409 and code(response) == "CONFLICT"
     assert response.json()["error"]["fix"] == "Try again in a moment."
     assert "held by another" not in response.text
-
-

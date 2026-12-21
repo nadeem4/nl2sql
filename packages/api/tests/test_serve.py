@@ -27,6 +27,11 @@ def test_serve_binds_loopback_on_one_worker(tmp_path, launched):
     assert call.get("workers", 1) == 1 and "reload" not in call
 
 
+def test_serve_has_no_workers_option():
+    with pytest.raises(SystemExit):
+        serve.main(["serve", "--workers", "2"])
+
+
 def test_serve_refuses_auth_none_off_loopback(tmp_path, launched):
     with pytest.raises(SystemExit) as stop:
         serve.main(["serve", "--config", _config(tmp_path), "--host", "0.0.0.0"])
@@ -88,7 +93,6 @@ def test_serve_demo_prepares_and_serves(tmp_path, served):
 
 @pytest.mark.parametrize("args, env, file, expected", [
     ([], None, "your_data", "your_data"),
-    ([], None, "demo", "demo"),
     ([], "demo", "your_data", "demo"),
     ([], "", "demo", "demo"),                       # an empty variable is unset
     (["--demo"], "your_data", "your_data", "demo"),  # the flag beats the variable

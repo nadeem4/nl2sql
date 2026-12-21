@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import json
 import pathlib
 import re
 import subprocess
@@ -846,25 +847,50 @@ def _run(code: str) -> str:
     return out.stdout.strip()
 
 
-def test_import_nl2sql_does_not_load_evaluation():
-    assert _run("import sys, nl2sql; print('nl2sql.evaluation' in sys.modules)") == "False", \
-        f"import nl2sql loaded nl2sql.evaluation. The rule is written down in {RULES}."
-
-
 FORBIDDEN_AT_IMPORT = ("chromadb", "onnxruntime", "sqlalchemy", "psycopg2", "psycopg", "pymysql",
                        "pyodbc", "pymssql", "duckdb", "duckdb_engine", "textual", "opentelemetry", "mcp")
 
 IMPORT_BUDGET_US = 500_000
 
 
-@pytest.mark.parametrize("statement", ["import nl2sql", "from nl2sql import load_config, Registry; Registry.default()",
-                                       "from nl2sql import Config, Datasource, CheckReport, EngineNotReady"])
-def test_importing_nl2sql_loads_no_heavy_library(statement):
-    loaded = _run(f"import sys; {statement}; "
-                  f"print(sorted({{m.split('.')[0] for m in sys.modules}} & set({FORBIDDEN_AT_IMPORT!r})))")
-    assert loaded == "[]", (
-        f"{statement} loaded {loaded}. Import heavy libraries where they are used, "
-        f"not at module scope on the import path of nl2sql. The rule is in {RULES}.")
+def test_importing_nl2sql_loads_nothing_heavy_and_each_lazy_name_loads_on_demand(tmp_path):
+    """One process, in this order: building an engine loads sqlalchemy and chromadb, so it comes last, and the
+    evaluation check comes before the name that loads it."""
+    code = (
+        "import sys, json, pathlib\n"
+        f"heavy = set({FORBIDDEN_AT_IMPORT!r})\n"
+        "def loaded(): return sorted({m.split('.')[0] for m in sys.modules} & heavy)\n"
+        "seen = {}\n"
+        "import nl2sql\n"
+        "seen['import nl2sql'] = loaded()\n"
+        "seen['evaluation after import'] = 'nl2sql.evaluation' in sys.modules\n"
+        "from nl2sql import load_config, Registry; Registry.default()\n"
+        "seen['from nl2sql import load_config, Registry; Registry.default()'] = loaded()\n"
+        "from nl2sql import Config, Datasource, CheckReport, EngineNotReady\n"
+        "seen['from nl2sql import Config, Datasource, CheckReport, EngineNotReady'] = loaded()\n"
+        "from nl2sql import EvalReport\n"
+        "seen['eval name'] = ['nl2sql.evaluation' in sys.modules, EvalReport.__module__]\n"
+        "from nl2sql import NL2SQL\n"
+        "from nl2sql.testing.config import make_config\n"
+        f"engine = NL2SQL(make_config(pathlib.Path({str(tmp_path)!r})))\n"
+        "seen['observers'] = [sorted(type(o).__name__ for o in engine._runtime.observers), "
+        "'nl2sql.observers.otel' in sys.modules]\n"
+        "engine.close()\n"
+        "print(json.dumps(seen))")
+    seen = json.loads(_run(code))
+
+    assert seen.pop("evaluation after import") is False, \
+        f"import nl2sql loaded nl2sql.evaluation. The rule is written down in {RULES}."
+    assert seen.pop("eval name") == [True, "nl2sql.evaluation.report"]
+    # Not "loads no opentelemetry": chromadb, a core dependency, installs the OpenTelemetry SDK, and langsmith
+    # (under langchain) imports it whenever it is installed. What the engine controls is that none of its own
+    # code does: the default observers are log and audit, and the otel observer loads only when configured.
+    assert seen.pop("observers") == [["AuditObserver", "LogObserver"], False], (
+        f"Building an engine without an otel observer loaded nl2sql.observers.otel. The rule is in {RULES}.")
+    for statement, loaded in seen.items():
+        assert loaded == [], (
+            f"{statement} loaded {loaded}. Import heavy libraries where they are used, "
+            f"not at module scope on the import path of nl2sql. The rule is in {RULES}.")
 
 
 OTEL_OBSERVER = ENGINE / "observers" / "otel.py"
@@ -892,21 +918,6 @@ def test_the_otel_observer_imports_opentelemetry_only_when_it_is_built():
         "extra is known to be installed.", at_module_scope)
 
 
-def test_building_an_engine_loads_no_otel_observer(tmp_path):
-    """The default observers are log and audit; the otel observer is loaded only when configured.
-
-    Not "loads no opentelemetry": chromadb, a core dependency, installs the
-    OpenTelemetry SDK, and langsmith (under langchain) imports it whenever it
-    is installed. What the engine controls is that none of its own code does.
-    """
-    code = ("import sys, pathlib; from nl2sql import NL2SQL; from nl2sql.testing.config import make_config; "
-            f"engine = NL2SQL(make_config(pathlib.Path({str(tmp_path)!r}))); "
-            "print(sorted(type(o).__name__ for o in engine._runtime.observers), "
-            "'nl2sql.observers.otel' in sys.modules); engine.close()")
-    assert _run(code) == "['AuditObserver', 'LogObserver'] False", (
-        f"Building an engine without an otel observer loaded nl2sql.observers.otel. The rule is in {RULES}.")
-
-
 def _import_us(module: str) -> int:
     """The cumulative microseconds ``python -X importtime`` reports for ``module``."""
     out = subprocess.run([sys.executable, "-X", "importtime", "-c", f"import {module}"],
@@ -927,12 +938,6 @@ def test_import_nl2sql_stays_within_its_time_budget():
         f"import nl2sql took {best / 1000:.0f} ms of imports, over the "
         f"{IMPORT_BUDGET_US / 1000:.0f} ms budget. Something on the import path of nl2sql "
         f"pulls in the runtime at module scope. The rule is in {RULES}.")
-
-
-def test_an_eval_name_loads_evaluation_on_demand():
-    code = ("import sys, nl2sql; before = 'nl2sql.evaluation' in sys.modules; from nl2sql import EvalReport; "
-            "print(before, 'nl2sql.evaluation' in sys.modules, EvalReport.__module__)")
-    assert _run(code) == "False True nl2sql.evaluation.report"
 
 
 def test_gold_does_not_import_sqlite3():

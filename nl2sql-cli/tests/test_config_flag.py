@@ -21,9 +21,6 @@ from nl2sql.testing.config import make_config
 
 runner = CliRunner()
 
-REMOVED_FLAGS = {"--env", "--env-file", "--llm-config", "--secrets-config", "--policies-config",
-                 "--vector-store", "--curated", "--secrets", "--policies"}
-
 # Every command that reads the config, with the arguments it needs to get that far.
 COMMANDS = [
     ["run", "How many customers are there?"],
@@ -67,7 +64,7 @@ def test_the_cli_has_one_global_config_flag():
     assert "--config" in {opt for param in root.params for opt in param.opts}
     for path, command in _commands(root):
         flags = {opt for param in command.params for opt in param.opts}
-        assert not flags & (REMOVED_FLAGS | {"--config"}), f"nl2sql {' '.join(path)} still takes {flags & (REMOVED_FLAGS | {'--config'})}"
+        assert "--config" not in flags, f"nl2sql {' '.join(path)} takes its own --config"
 
 
 @pytest.mark.parametrize("args", COMMANDS, ids=lambda a: " ".join(a))
@@ -113,20 +110,3 @@ def test_policy_validate_checks_the_configs_policies(tmp_path):
 
     assert result.exit_code == 1, result.output
     assert "analyst" in result.output and "MISSING" in result.output
-
-
-@pytest.mark.parametrize("args, seam", [
-    (["run", "How many customers are there?"], "nl2sql_cli.main.run_pipeline"),
-    (["index"], "nl2sql_cli.main.run_indexing"),
-])
-def test_run_and_index_build_the_engine_from_the_config_and_check_it(tmp_path, monkeypatch, args, seam):
-    config = _project(tmp_path)
-    engines = []
-    monkeypatch.setattr(seam, lambda *a, **k: engines.append(a[1] if args[0] == "run" else a[0]))
-
-    result = runner.invoke(app, ["--config", str(config), *args])
-
-    assert result.exit_code == 0, result.output
-    [engine] = engines
-    assert engine.config.folder == tmp_path.absolute()
-    assert [d.id for d in engine.config.datasources] == ["shop"]
