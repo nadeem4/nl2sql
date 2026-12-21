@@ -170,8 +170,3 @@ def test_none_refuses_a_non_loopback_peer(make_client):
     assert response.status_code == 403
     assert _error(response)["code"] == "FORBIDDEN"
     assert make_client(peer="::1").get("/test/me").status_code == 200
-
-
-# ---------------------------------------------------------------- the old settings are gone
-
-
