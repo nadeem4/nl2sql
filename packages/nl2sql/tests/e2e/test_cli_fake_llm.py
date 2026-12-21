@@ -95,9 +95,8 @@ def test_an_equality_filter_on_an_unsampled_value_validates(demo_project, fake_l
     """
     server, _env = fake_llm(RULES_JAZZ_TRACKS)
     r = run_in_process(monkeypatch, demo_project, "How many jazz tracks are there?")
-    assert r.status != "error", r.errors
     assert r.errors == [], r.errors
-    assert "not found in stats" not in str(r.errors) + str(r.warnings)
+    assert "not found in stats" not in str(r.warnings)
     assert r.sub_queries[0].rows.rows == [[130]]
     assert [c["name"] for c in server.calls] == ["AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer",
                                                   "AggregatedResponse"]

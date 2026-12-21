@@ -29,7 +29,7 @@ are three markers. A test may carry more than one.
 
 | Marker | Means | Provided by |
 | --- | --- | --- |
-| `integration` | Needs external resources: the demo's SQLite databases - vendored Chinook and the generated `support` and `webanalytics`, read from the installed package (`nl2sql.testing.config.make_demo_config`) - or the downloaded ONNX embedding model. | The package; `tests/e2e` writes its own project with `nl2sql init --demo` |
+| `integration` | Needs external resources: the demo's SQLite databases - vendored Chinook and the generated `support` and `webanalytics`, read from the installed package (read from the demo project `nl2sql init --demo` writes) - or the downloaded ONNX embedding model. | The package; `tests/e2e` writes its own project with `nl2sql init --demo` |
 | `llm` | Needs a real `OPENAI_API_KEY`. Costs money per run. | Nothing in CI - never selected. |
 | `realdb` | Needs a real PostgreSQL, MySQL or SQL Server: the [test bed](test-bed.md). | `testbed/docker-compose.yml`, in the `realdb` workflow |
 
@@ -64,7 +64,7 @@ The `code-changes` job decides which jobs a pull request runs, from the files it
 | only documentation (`docs/**` or Markdown files) | `docs` |
 | only the web app (`nl2sql-ui/**`) | `web`, `build`, `api-image`, `fresh-install`, `docs` |
 | anything else | `test`, `integration`, `docs`, plus the rows below |
-| engine, SDK or CLI source, or `benchmarks/**` | `eval-gates` |
+| engine, SDK or CLI source, `benchmarks/**` or a `pyproject.toml` | `eval-gates` |
 | a `pyproject.toml`, the `Dockerfile`, `deploy/**`, the web app, the API's source or `scripts/fresh_install_check.py` | `build`, `api-image`, `fresh-install` |
 | `nl2sql-ui/**` | `web` |
 

@@ -60,21 +60,52 @@ def test_recorded_follow_up_replays_the_models_steps(demo_project, tmp_path):
     assert step.result.status == "success"
 
 
+def _planning_every_time(path):
+    """The project's config with the plan cache off, so a repeated question reaches the planner."""
+    config = load_config(path)
+    pipeline = config.settings.pipeline.model_copy(update={"plan_cache": False})
+    return config.model_copy(update={"settings": config.settings.model_copy(update={"pipeline": pipeline})})
+
+
 @pytest.mark.e2e
-def test_every_recorded_question_replays_and_streams_after_add_demo_and_after_a_restart(tmp_path):
+def test_every_recorded_question_replays_after_add_demo_on_a_code_built_engine(tmp_path):
+    """Try the demo on an empty project: whatever ``llm.recorded`` lists must run, with no REPLAY_MISS."""
+    from nl2sql.config import Embeddings, default_llm, starter_config
+    from nl2sql.datasets.demo import DEMO_QUESTIONS
+    from nl2sql.llm.replay import REPLAY
+
+    registry = Registry.default()
+    registry.add_llm("replay", REPLAY, replace=True)
+    config = starter_config(llm=default_llm("replay"), path=tmp_path / "store").model_copy(
+        update={"knowledge": [], "embeddings": Embeddings(provider="local")})
+    with NL2SQL(config, registry=registry) as engine:
+        engine.add_demo(user_context=ADMIN)
+        listed = engine.llm.recorded(DEMO_QUESTIONS)
+        assert listed
+        failed = {}
+        for question in listed:
+            result = engine.run_query(question, user_context=ADMIN)
+            if result.status != "success":
+                failed[question] = [e.get("error_code") for e in result.errors]
+
+    assert failed == {}
+
+
+@pytest.mark.e2e
+def test_every_recorded_question_replays_and_streams_on_a_project_and_after_a_restart(tmp_path):
     """Try the demo on a project: whatever ``llm.recorded`` lists must run and stream, with no REPLAY_MISS.
 
     The keyless demo answers whole, so no ``answer.delta`` chunks arrive; each stream ends in ``run.finished`` with
     its rows saved. Then a new engine from the same folder: the queries and glossary came back.
     """
-    from nl2sql.config import init_project, load_config
+    from nl2sql.config import init_project
     from nl2sql.datasets.demo import DEMO_QUESTIONS
     from nl2sql.llm.replay import REPLAY
 
     init_project(tmp_path, provider="replay")
     registry = Registry.default()
     registry.add_llm("replay", REPLAY, replace=True)
-    with NL2SQL(load_config(tmp_path / "nl2sql.yaml"), registry=registry) as engine:
+    with NL2SQL(_planning_every_time(tmp_path / "nl2sql.yaml"), registry=registry) as engine:
         engine.add_demo(user_context=ADMIN)
         listed = engine.llm.recorded(DEMO_QUESTIONS)
         assert listed
@@ -95,7 +126,7 @@ def test_every_recorded_question_replays_and_streams_after_add_demo_and_after_a_
     assert stream_failed == {}
     assert no_manifest == []
 
-    with NL2SQL(load_config(tmp_path / "nl2sql.yaml"), registry=registry) as engine:
+    with NL2SQL(_planning_every_time(tmp_path / "nl2sql.yaml"), registry=registry) as engine:
         assert any(str(k.path).endswith("demo-glossary.yaml") for k in engine._runtime.config.knowledge)
         listed = engine.llm.recorded(DEMO_QUESTIONS)
         assert listed

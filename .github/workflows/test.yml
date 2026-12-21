@@ -57,6 +57,7 @@ jobs:
               - 'packages/sdk/src/**'
               - 'nl2sql-cli/src/**'
               - 'benchmarks/**'
+              - '**/pyproject.toml'
               - '.github/workflows/test.yml'
             packaging:
               - '**/pyproject.toml'
@@ -154,10 +155,9 @@ jobs:
       # physical validation and the local embedder -- plus tests/e2e, which
       # generates its own Chinook demo in a temp directory and drives the whole
       # graph through `nl2sql.testing.fake_llm`, an OpenAI-compatible fake, so
-      # a full question-to-answer run is covered here with no API key. That
-      # includes engine.evals.run(mode="plans") on the Chinook suite: every
-      # hand-written gold plan through the validator, generator and executor,
-      # once per demo role.
+      # a full question-to-answer run is covered here with no API key. The
+      # gold plans through the validator, generator and executor run in the
+      # eval-gates job.
       - name: Run key-free integration tests
         run: pytest --durations=25 -m "integration and not llm"
 

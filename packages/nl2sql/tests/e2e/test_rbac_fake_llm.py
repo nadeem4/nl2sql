@@ -85,7 +85,7 @@ def test_denied_table_never_reaches_the_planner_prompt(demo_project, tmp_path, m
     """A viewer asking about customers: the planner never sees Customer or Invoice, and the
     gold-style plan that names them anyway is refused by the validator."""
     server, r = _ask(demo_project, tmp_path, monkeypatch, _top_customers_rules(), "viewer", "rbac-viewer.yaml")
-    assert "SECURITY_VIOLATION" in [e.error_code for e in r.errors], r.errors
+    assert "SECURITY_VIOLATION" in [e["error_code"] for e in r.errors], r.errors
 
     # (a) Hidden, in the prompt the model actually received: no name, no column, no data.
     prompt = _planner_prompts(server)
@@ -120,7 +120,7 @@ def test_denied_table_never_reaches_the_planner_prompt(demo_project, tmp_path, m
 def test_the_demo_setting_names_the_forbidden_table(demo_project, tmp_path, monkeypatch):
     _server, r = _ask(demo_project, tmp_path, monkeypatch, _top_customers_rules(), "viewer", "rbac-named.yaml",
                       names_tables=True)
-    assert "SECURITY_VIOLATION" in [e.error_code for e in r.errors], r.errors
+    assert "SECURITY_VIOLATION" in [e["error_code"] for e in r.errors], r.errors
 
     _text, doc = _only_trace(tmp_path)
     messages = [e["message"] for e in doc["result"]["errors"] if e["error_code"] == "SECURITY_VIOLATION"]

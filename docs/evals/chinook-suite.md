@@ -297,7 +297,7 @@ window functions, so a few plans express the answer differently from `sql`:
 
 The suite file's header lists these.
 
-Mode plans runs on every PR in the key-free eval gate, with no API key in the
+Mode plans runs in the key-free eval gate on every PR that changes the engine, SDK, CLI, benchmarks or a `pyproject.toml`, with no API key in the
 environment: `nl2sql eval run --mode plans --baseline benchmarks` runs every
 case -- allowed, refused and unanswerable, for every role -- and gates the run
 against the newest mode plans record in `benchmarks/`

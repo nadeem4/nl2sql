@@ -167,6 +167,17 @@ def test_modes_plans_and_retrieval_run_with_curated_off(monkeypatch, mode):
     assert list(report.configs) == [mode]
 
 
+def test_mode_retrieval_forces_the_table_search_on_every_schema(monkeypatch):
+    seen = []
+    monkeypatch.setattr(run_module, "_measure_retrieval",
+                        lambda run, case, role: (seen.append(run.settings.retrieval.full_snapshot_max_tables), ({}, []))[1])
+    plan = {"tables": [{"name": "T", "alias": "t1"}],
+            "select_items": [{"alias": "n", "expr": {"kind": "column", "alias": "t1", "column_name": "n"}}]}
+    monkeypatch.setattr(run_module, "GoldPlanLLM", _FakeGold)
+    _run(monkeypatch, [_suite(_case("a", plan=plan))], mode="retrieval", scorers=("retrieval_recall",))
+    assert seen == [0]
+
+
 class _FakeGold:
     def __init__(self, plans):
         self.plans = plans
