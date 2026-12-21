@@ -137,16 +137,11 @@ NOT_RETRYABLE = ["HOOK_DENIED", "HOOK_FAILED", "NEEDS_APPROVAL", "RUN_LIMIT_REAC
 RETRYABLE = ["JOIN_KEY_TYPE_MISMATCH", "JOIN_FAN_OUT"]
 
 
-@pytest.mark.parametrize("code", NOT_RETRYABLE)
-def test_ending_codes_are_never_retried(code):
+@pytest.mark.parametrize("code, retryable", [(c, False) for c in NOT_RETRYABLE + ["MISSING_DATASOURCE_ID"]]
+                         + [(c, True) for c in RETRYABLE + ["PLANNING_FAILURE"]])
+def test_only_codes_another_attempt_can_fix_are_retried(code, retryable):
     error = PipelineError(node="n", message="m", severity=ErrorSeverity.ERROR, error_code=ErrorCode(code))
-    assert not error.is_retryable
-
-
-@pytest.mark.parametrize("code", RETRYABLE)
-def test_retry_codes_are_retried(code):
-    error = PipelineError(node="n", message="m", severity=ErrorSeverity.ERROR, error_code=ErrorCode(code))
-    assert error.is_retryable
+    assert error.is_retryable is retryable
 
 
 def test_query_result_has_the_new_fields():

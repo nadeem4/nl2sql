@@ -413,7 +413,7 @@ def test_a_second_process_skips_a_dashboard_being_refreshed(engine, runs):
     assert engine.dashboards.refresh("d1", user_context=ANA).tiles, "the lock is released afterwards"
 
 
-def test_an_edit_cannot_land_while_a_refresh_is_running(engine, runs):
+def test_an_edit_or_a_delete_cannot_land_while_a_refresh_is_running(engine, runs):
     """A refresh that finishes after ``set_filters`` would store results that ignore the new filters."""
     seed(engine)
     outcome: List[Any] = []
@@ -432,10 +432,6 @@ def test_an_edit_cannot_land_while_a_refresh_is_running(engine, runs):
     assert engine.dashboards.get("d1", user_context=ANA).title == "Dashboard d1"
     runs.gate = lambda: None
     assert engine.dashboards.rename("d1", "Changed", user_context=ANA).title == "Changed"
-
-
-def test_delete_and_pin_wait_for_a_refresh_too(engine, runs):
-    seed(engine)
     with engine._runtime.state.lock("dashboard-refresh:d1", 60):
         with pytest.raises(ValueError, match="being refreshed"):
             engine.dashboards.delete("d1", user_context=ANA)

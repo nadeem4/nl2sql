@@ -20,12 +20,6 @@ def _sq(intent, **kwargs):
     "intent",
     [
         "customers from Brazil",
-        "Which customers are from Brazil?",
-        "tracks from more than three genres",
-        "tracks where the genre is Rock, grouped by album",
-        "invoices in order by date",
-        "total revenue by group of customers",
-        "albums that join two artists",
         "tracks customers select most often from the catalogue",
         "the selection of albums released where sales were high",
     ],

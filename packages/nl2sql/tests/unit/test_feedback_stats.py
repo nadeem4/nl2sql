@@ -10,6 +10,7 @@ import json
 import pytest
 
 from nl2sql.feedback import compute_stats, load_traces
+from nl2sql.llm.providers import LLM_AGENTS
 from nl2sql.tracing.document import TRACE_FORMAT_VERSION
 
 
@@ -101,3 +102,12 @@ def test_load_traces_reads_the_trace_directory_and_skips_what_it_cannot_read(tmp
 
     assert [t["trace_id"] for t in load_traces(tmp_path)] == ["t1"]
     assert load_traces(tmp_path / "missing") == []
+
+
+def test_feedback_names_each_node_by_its_agent():
+    from nl2sql.feedback.record import models_by_node
+
+    calls = [{"node": node, "model": "m"} for node in LLM_AGENTS]
+    configs = {agent: {"provider": f"p-{agent}"} for agent in LLM_AGENTS.values()}
+    out = models_by_node({"usage": {"calls": calls}}, configs)
+    assert {node: v["provider"] for node, v in out.items()} == {n: f"p-{a}" for n, a in LLM_AGENTS.items()}

@@ -336,8 +336,7 @@ def test_auth_none_refuses_a_public_allowed_host(make):
     ok = make(mcp={"auth": "none", "http": {"allowed_hosts": ["localhost:*", "127.0.0.1", "[::1]:*"]}})
     http.build_app(ok, me)
 
-
-def test_a_public_allowed_host_is_fine_with_keys(make):
+    # With keys, a public host is fine.
     http.build_app(make(mcp={"http": {"allowed_hosts": ["mcp.example.com"]}}), None)
 
 

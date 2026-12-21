@@ -50,7 +50,7 @@ def test_chinook_suite_holds_the_gold_data_unchanged():
     assert digest == GOLD_DIGEST, "The Chinook gold data changed. Add a reviewed alt_sql instead."
 
 
-def test_every_moved_case_is_approved_and_hand_written():
+def test_every_case_is_approved_and_hand_written():
     assert {(c.status, c.origin) for c in CASES} == {("approved", "hand")}
     assert {tuple(c.datasources) for c in CASES} == {("chinook",)}
 

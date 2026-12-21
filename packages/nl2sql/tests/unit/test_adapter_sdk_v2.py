@@ -161,12 +161,9 @@ def test_an_empty_index_scope_wants_everything():
     assert scope.sample_values is False
 
 
-def test_index_scope_keys_are_strict():
+def test_datasource_index_is_an_index_scope_with_strict_keys():
     with pytest.raises(ValidationError):
         IndexScope(include_schema=["public"])
-
-
-def test_datasource_index_is_an_index_scope():
     datasource = Datasource(id="sales", type="postgres", index={"exclude_tables": ["*.tmp_*"]})
 
     assert isinstance(datasource.index, IndexScope)

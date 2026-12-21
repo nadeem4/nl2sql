@@ -128,6 +128,7 @@ def test_the_trace_says_which_step_added_each_table(monkeypatch):
     assert steps["rental"] == steps["inventory"] == ["join_path"]
     # The record keeps the keys retrieval_recall.sent() reads.
     assert all({"table", "columns"} <= set(t) for t in out["retrieval"]["tables"])
+    assert {t["qualified"] for t in out["retrieval"]["tables"]} >= {name("payment"), name("rental")}
 
 
 def test_the_join_path_alone_connects_film_to_payment(monkeypatch):
@@ -355,11 +356,3 @@ def test_a_term_column_survives_the_selector_and_the_planning_cuts(monkeypatch):
     out = _node(store, model, knowledge=knowledge)(_state())
 
     assert {"rating", "extra_3", "film_id"} <= _tables(out)["film"]
-
-
-def test_the_trace_names_each_table_by_its_qualified_name(monkeypatch):
-    model = Model(picks=["payment", "film"]).install(monkeypatch)
-
-    out = _node(_store(pagila_snapshot()), model)(_state())
-
-    assert {t["qualified"] for t in out["retrieval"]["tables"]} >= {name("payment"), name("rental")}

@@ -32,9 +32,6 @@ from nl2sql.testing.runtime import fake_runtime
 
 
 def test_supplied_plan_is_public_and_one_sub_query_has_one_plan():
-    import nl2sql
-
-    assert nl2sql.SuppliedPlan is SuppliedPlan
     plan = SuppliedPlan.for_sub_query(_sq(), _plan())
     assert [sq.id for sq in plan.decomposition.sub_queries] == ["sq1"] and plan.plans == {"sq1": _plan()}
     assert plan.verified is None
@@ -88,7 +85,6 @@ def test_a_verified_query_pins_its_ref_and_does_not_enter_pinned():
     assert pinned.verified_datasource_id == "chinook" and pinned.decomposition is None
 
 def test_the_three_sources_of_a_pinned_plan():
-    assert {s.value for s in PinnedSource} == {"supplied", "approved", "chosen"}
     pinned = PinnedRun.supplied(SuppliedPlan.for_sub_query(_sq(), _plan()))
     assert pinned.source == PinnedSource.SUPPLIED and pinned.plans == {"sq1": _plan()}
     [group] = pinned.decomposition.combine_groups

@@ -59,8 +59,9 @@ def test_a_release_calls_it_with_the_tag_and_learns_whether_it_deployed():
     assert "deployed" in call["outputs"]
 
 
-def test_the_release_deploys_the_space_only_after_pypi_serves_the_version():
-    jobs = _workflow(PUBLISH)["jobs"]
+def test_the_release_deploys_the_space_only_after_pypi_serves_the_version_and_checks_it_afterwards():
+    workflow = _workflow(PUBLISH)
+    jobs = workflow["jobs"]
 
     assert jobs["pypi-smoke"]["needs"] == "pypi"
     assert "--pypi" in str(jobs["pypi-smoke"]["steps"])
@@ -71,9 +72,7 @@ def test_the_release_deploys_the_space_only_after_pypi_serves_the_version():
     assert jobs["space"]["secrets"] == "inherit"
     assert _workflow(RELEASE)["jobs"]["publish"]["secrets"] == "inherit"
 
-
-def test_the_release_checks_the_live_space_serves_the_new_version():
-    smoke = _workflow(PUBLISH)["jobs"]["space-smoke"]
+    smoke = jobs["space-smoke"]
 
     assert smoke["needs"] == "space"
     # No token, no deploy: nothing to wait for.
@@ -82,13 +81,10 @@ def test_the_release_checks_the_live_space_serves_the_new_version():
     assert "https://nadeem4nk-nl2sql-demo.hf.space" in run
     assert "--expect-version" in run
 
-
-def test_the_release_checks_the_custom_domain_serves_the_same_version_after_the_space():
-    workflow = _workflow(PUBLISH)
     # One workflow-level setting a fork overrides, or empties to skip the check.
     assert workflow["env"]["SPACE_CUSTOM_DOMAIN"] == "https://nl2sql.codewithnk.com"
 
-    steps = workflow["jobs"]["space-smoke"]["steps"]
+    steps = smoke["steps"]
     space = next(i for i, step in enumerate(steps) if "nadeem4nk-nl2sql-demo.hf.space" in str(step.get("run")))
     domain = next(i for i, step in enumerate(steps) if "SPACE_CUSTOM_DOMAIN" in str(step.get("run")))
     assert space < domain, "the custom domain is checked only once the Space itself serves the release"

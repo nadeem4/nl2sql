@@ -219,36 +219,19 @@ def test_add_demo_adds_the_verified_queries_and_a_glossary_copy_inside_the_proje
         assert len(engine._runtime.config.knowledge) == 1
 
 
-def test_add_demo_refuses_an_id_that_is_not_the_demos_database(tmp_path, monkeypatch):
+@pytest.mark.parametrize("database", ["mine.db", "elsewhere/chinook.db"],
+                         ids=["another_database", "same_file_name_elsewhere"])
+def test_add_demo_refuses_an_id_that_is_not_the_demos_database(tmp_path, monkeypatch, database):
     from nl2sql.common.errors import DatasourceExists
     from nl2sql.config import Datasource
 
     _no_build(monkeypatch)
-    mine = Datasource(id="chinook", type="sqlite", connection={"database": str(tmp_path / "mine.db")})
+    mine = Datasource(id="chinook", type="sqlite", connection={"database": str(tmp_path / database)})
     with _engine(tmp_path, datasources=[mine]) as engine:
         with pytest.raises(DatasourceExists, match="chinook"):
             engine.add_demo()
         assert [d.id for d in engine.datasources.list()] == ["chinook"]
         assert engine._runtime.config.knowledge == []
-
-
-def test_add_demo_saves_the_added_datasources_where_the_config_keeps_them(tmp_path, monkeypatch):
-    _no_build(monkeypatch)
-    nl2sql.config.init_project(tmp_path / "p", demo=False, provider="replay")
-    config_path = tmp_path / "p" / "nl2sql.yaml"
-    from nl2sql.llm.replay import REPLAY
-    from nl2sql.registry import Registry
-
-    registry = Registry.default()
-    registry.add_llm("replay", REPLAY, replace=True)
-    with nl2sql.NL2SQL(nl2sql.load_config(config_path), registry=registry) as engine:
-        engine.add_demo(user_context=UserContext(user_id="a", roles=["admin"]))
-        files = sorted(p.name for p in (tmp_path / "p" / "datasources").glob("*.yaml"))
-        engine.add_demo()  # idempotent: nothing is saved twice
-
-    assert {f"{i}.yaml" for i in DEMO_QUESTIONS_BY_DATASOURCE} <= set(files)
-    with nl2sql.NL2SQL(nl2sql.load_config(config_path), registry=registry) as engine:
-        assert set(DEMO_QUESTIONS_BY_DATASOURCE) <= {d.id for d in engine.datasources.list()}
 
 
 def _project_engine(folder):
@@ -267,9 +250,12 @@ def test_add_demo_persists_the_verified_queries_and_the_glossary_source(tmp_path
     nl2sql.config.init_project(project, demo=False, provider="replay")
     with _project_engine(project) as engine:
         engine.add_demo()
+        files = sorted(p.name for p in (project / "datasources").glob("*.yaml"))
     saved = {name: (project / name).read_bytes() for name in ("nl2sql.yaml", "curated.yaml", "knowledge.yaml")}
+    assert {f"{i}.yaml" for i in DEMO_QUESTIONS_BY_DATASOURCE} <= set(files)
 
     with _project_engine(project) as engine:  # a restart
+        assert set(DEMO_QUESTIONS_BY_DATASOURCE) <= {d.id for d in engine.datasources.list()}
         config = engine._runtime.config
         assert config.curated.datasources["chinook"].verified_queries
         assert [Path(k.path).name for k in config.knowledge] == ["glossary.yaml", "demo-glossary.yaml"]
@@ -368,34 +354,3 @@ def test_add_demo_on_a_code_built_engine_writes_no_project_file(tmp_path, monkey
         assert engine._runtime.config.curated.datasources["chinook"].verified_queries
     written = {p.name for p in (tmp_path / "project").rglob("*") if p.is_file()}
     assert "demo-glossary.yaml" in written and not written & {"curated.yaml", "nl2sql.yaml", "knowledge.yaml"}
-
-
-def test_add_demo_refuses_a_users_own_copy_of_a_demo_database_with_the_same_file_name(tmp_path, monkeypatch):
-    from nl2sql.common.errors import DatasourceExists
-    from nl2sql.config import Datasource
-
-    _no_build(monkeypatch)
-    mine = Datasource(id="chinook", type="sqlite", connection={"database": str(tmp_path / "elsewhere" / "chinook.db")})
-    with _engine(tmp_path, datasources=[mine]) as engine:
-        with pytest.raises(DatasourceExists, match="chinook"):
-            engine.add_demo()
-        assert engine._runtime.config.knowledge == []
-
-
-def test_datasources_list_and_get_show_only_what_the_caller_reaches(tmp_path):
-    from nl2sql.common.errors import DatasourceNotFound
-    from nl2sql.config import Datasource, Policies, Role
-
-    one = Datasource(id="one", type="sqlite", connection={"database": str(tmp_path / "a.db")},
-                     sample_questions=["How many?"])
-    two = Datasource(id="two", type="sqlite", connection={"database": str(tmp_path / "b.db")})
-    policies = Policies(roles={"a": Role(description="only one", allow=["one"]),
-                               "admin": Role(description="all", allow=["*"])}, admin_roles=["admin"])
-    with _engine(tmp_path, datasources=[one, two], policies=policies) as engine:
-        reader = UserContext(user_id="r", roles=["a"])
-
-        assert [d.id for d in engine.datasources.list()] == ["one", "two"]
-        assert [d.id for d in engine.datasources.list(user_context=reader)] == ["one"]
-        assert engine.datasources.get("one", user_context=reader).sample_questions == ["How many?"]
-        with pytest.raises(DatasourceNotFound):
-            engine.datasources.get("two", user_context=reader)

@@ -63,6 +63,9 @@ def test_openai_compatible_passes_base_url_and_sends_plain_text():
     # No key needed: a placeholder, since the OpenAI client refuses to start without one.
     assert embedder.openai_api_key.get_secret_value()
 
+    openai = OPENAI.create(Embeddings(provider="openai", api_key=FAKE_KEY, base_url="http://gateway/v1"))
+    assert openai.openai_api_base == "http://gateway/v1"
+
 
 def test_openai_compatible_uses_the_configured_key(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -80,11 +83,6 @@ def test_openai_compatible_describes_its_dimension_only_when_written():
 
 
 # ------------------------------------------------------------ openai and local
-
-def test_openai_passes_base_url():
-    embedder = OPENAI.create(Embeddings(provider="openai", api_key=FAKE_KEY, base_url="http://gateway/v1"))
-    assert embedder.openai_api_base == "http://gateway/v1"
-
 
 def test_openai_knows_its_own_models_dimension():
     assert OPENAI.describe(Embeddings(provider="openai")) == EmbeddingInfo(
@@ -147,16 +145,12 @@ def _runtime(tmp_path, provider, **section):
     return Runtime.components(make_config(tmp_path, embeddings={"provider": "mine", **section}), registry)
 
 
-def test_known_dimension_needs_no_call(tmp_path):
-    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=None), dimension=768)
+@pytest.mark.parametrize("provider_dimension, section, expected", [(None, {"dimension": 768}, 768), (384, {}, 384)],
+                         ids=["from_the_config", "from_the_provider"])
+def test_known_dimension_needs_no_call(tmp_path, provider_dimension, section, expected):
+    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=provider_dimension), **section)
 
-    assert runtime.embedding_info == EmbeddingInfo("mine", "m", 768)
-
-
-def test_a_provider_that_knows_its_dimension_needs_no_call(tmp_path):
-    runtime = _runtime(tmp_path, _Provider(NoCalls(), dimension=384))
-
-    assert runtime.embedding_info.dimension == 384
+    assert runtime.embedding_info == EmbeddingInfo("mine", "m", expected)
 
 
 def test_building_the_engine_makes_no_call(tmp_path):
@@ -171,7 +165,6 @@ def test_unknown_dimension_is_probed_once(tmp_path):
     runtime = _runtime(tmp_path, _Provider(embedder, dimension=None))
 
     assert runtime.embedding_info == EmbeddingInfo("mine", "m", 5)
-    assert runtime.embedding_info.dimension == 5
     assert runtime.derive({}).embedding_info.dimension == 5
     assert embedder.calls == 1
 

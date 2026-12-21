@@ -64,20 +64,70 @@ def test_needs_approval_run_stores_its_request(approvals):
     assert (record.id, record.status, record.request) == (request.id, "pending", request)
 
 
-def test_a_run_stores_its_requests_through_the_facade(ctx, state, monkeypatch):
+def _needs_approval_state(request):
+    error = PipelineError(node="executor", message="needs approval", severity=ErrorSeverity.CRITICAL,
+                          error_code=ErrorCode.NEEDS_APPROVAL)
+    return GraphState(user_query="How many customers?", approvals_needed=[request], user_context=ANA,
+                      errors=[error]).model_dump()
+
+
+def _result(ctx, how, **kwargs):
+    from nl2sql.api.query_api import QueryAPI, QueryResult
+
+    api = QueryAPI(ctx)
+    if how == "run_query":
+        return api.run_query("How many customers?", user_context=ANA, **kwargs)
+    events = list(api.stream_query("How many customers?", user_context=ANA, **kwargs))
+    assert events[-1].name == "run.finished"
+    return QueryResult.model_validate(events[-1].data["result"])
+
+
+HOW = pytest.mark.parametrize("how", ["run_query", "stream_query"])
+
+
+@HOW
+def test_a_run_stores_its_requests_through_the_facade(ctx, state, monkeypatch, how):
     from nl2sql.api import query_api
 
     request = _request()
-    error = PipelineError(node="executor", message="needs approval", severity=ErrorSeverity.CRITICAL,
-                          error_code=ErrorCode.NEEDS_APPROVAL)
-    graph_state = GraphState(user_query="How many customers?", approvals_needed=[request], user_context=ANA,
-                             errors=[error]).model_dump()
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: graph_state)
+    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: _needs_approval_state(request))
 
-    result = query_api.QueryAPI(ctx).run_query("How many customers?", user_context=ANA)
+    result = _result(ctx, how)
 
     assert result.status == "needs_approval"
     assert [r["id"] for r in state.list_approvals("pending")] == [request.id]
+
+
+@HOW
+def test_a_run_with_an_ungranted_id_ends_approval_not_granted(ctx, monkeypatch, how):
+    from nl2sql.api import query_api
+
+    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
+
+    result = _result(ctx, how, approvals=["nope"])
+
+    assert result.status == "error"
+    assert result.errors[0]["error_code"] == ErrorCode.APPROVAL_NOT_GRANTED.value
+
+
+@HOW
+def test_a_run_with_a_granted_id_passes_the_approval_to_the_graph(ctx, approvals, monkeypatch, how):
+    from nl2sql.api import query_api
+
+    request = _request()
+    approvals.submit([request])
+    approvals.grant(request.id, by=DBA)
+    seen = {}
+
+    def fake_graph(ctx_, question, **kwargs):
+        seen.update(kwargs)
+        return {"trace_id": "t", "user_query": question, "user_context": ANA}
+
+    monkeypatch.setattr(query_api, "run_with_graph", fake_graph)
+
+    _result(ctx, how, approvals=[request.id])
+
+    assert seen["approvals"] == [Approval(request=request, by=DBA)]
 
 
 def test_grant_needs_an_approver_role(approvals):
@@ -178,39 +228,6 @@ def test_grants_are_purged(state):
     assert counts["approvals"] == 1 and state.get_approval(request.id) is None
 
 
-def test_a_run_with_an_ungranted_id_ends_approval_not_granted(ctx, monkeypatch):
-    from nl2sql.api import query_api
-
-    def boom(*a, **k):
-        raise AssertionError("the graph must not run")
-
-    monkeypatch.setattr(query_api, "run_with_graph", boom)
-
-    result = query_api.QueryAPI(ctx).run_query("How many customers?", user_context=ANA, approvals=["nope"])
-
-    assert result.status == "error"
-    assert result.errors[0]["error_code"] == ErrorCode.APPROVAL_NOT_GRANTED.value
-
-
-def test_a_run_with_a_granted_id_passes_the_approval_to_the_graph(ctx, approvals, monkeypatch):
-    from nl2sql.api import query_api
-
-    request = _request()
-    approvals.submit([request])
-    approvals.grant(request.id, by=DBA)
-    seen = {}
-
-    def fake_graph(ctx_, question, **kwargs):
-        seen.update(kwargs)
-        return {"trace_id": "t", "user_query": question, "user_context": ANA}
-
-    monkeypatch.setattr(query_api, "run_with_graph", fake_graph)
-
-    query_api.QueryAPI(ctx).run_query("How many customers?", user_context=ANA, approvals=[request.id])
-
-    assert seen["approvals"] == [Approval(request=request, by=DBA)]
-
-
 def test_refresh_with_a_granted_id(ctx, approvals):
     from nl2sql.api.dashboards_api import resolve_refresh_approvals
 
@@ -308,55 +325,6 @@ def test_the_approver_is_not_part_of_what_callers_see(approvals):
     [record] = approvals.list(user_context=ANA, status="granted")
 
     assert record.decided_by == "dba" and "approver" not in record.model_dump()
-
-
-def _stream_state(request):
-    error = PipelineError(node="executor", message="needs approval", severity=ErrorSeverity.CRITICAL,
-                          error_code=ErrorCode.NEEDS_APPROVAL)
-    return GraphState(user_query="How many customers?", approvals_needed=[request], user_context=ANA,
-                      errors=[error]).model_dump()
-
-
-def test_stream_stores_its_requests(ctx, state, monkeypatch):
-    from nl2sql.api import query_api
-
-    request = _request()
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: _stream_state(request))
-
-    events = list(query_api.QueryAPI(ctx).stream_query("How many customers?", user_context=ANA))
-
-    assert events[-1].name == "run.finished"
-    assert [r["id"] for r in state.list_approvals("pending")] == [request.id]
-
-
-def test_stream_with_an_ungranted_id_ends_approval_not_granted(ctx, monkeypatch):
-    from nl2sql.api import query_api
-
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
-
-    events = list(query_api.QueryAPI(ctx).stream_query("How many customers?", user_context=ANA, approvals=["nope"]))
-
-    result = events[-1].data["result"]
-    assert result["status"] == "error" and result["errors"][0]["error_code"] == "APPROVAL_NOT_GRANTED"
-
-
-def test_stream_with_a_granted_id_passes_the_approval(ctx, approvals, monkeypatch):
-    from nl2sql.api import query_api
-
-    request = _request()
-    approvals.submit([request])
-    approvals.grant(request.id, by=DBA)
-    seen = {}
-
-    def graph(ctx_, question, **kwargs):
-        seen.update(kwargs)
-        return {"trace_id": "t", "user_query": question, "user_context": ANA}
-
-    monkeypatch.setattr(query_api, "run_with_graph", graph)
-
-    list(query_api.QueryAPI(ctx).stream_query("How many customers?", user_context=ANA, approvals=[request.id]))
-
-    assert seen["approvals"] == [Approval(request=request, by=DBA)]
 
 
 def test_refresh_facade_raises_before_any_chart_runs(ctx):

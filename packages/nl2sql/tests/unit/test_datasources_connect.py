@@ -14,8 +14,10 @@ from langchain_core.embeddings import DeterministicFakeEmbedding
 from pydantic import SecretStr
 
 from nl2sql import NL2SQL, Datasource, DatasourceStatus, DatasourceType, Embeddings, Registry
+from nl2sql.policies import UserContext
 from nl2sql.testing.config import make_config
 from nl2sql_sdk import ConnectionCheck, ConnectionModel
+from test_demo_prepare import _engine
 
 SHOP = {"id": "shop", "type": "sqlite", "connection": {"database": "shop.db"}}
 
@@ -163,3 +165,22 @@ def test_add_validates_the_connection_against_the_model(engine):
         engine.datasources.add(Datasource(id="vault", type="refusing",
                                           connection={"hostname": "db", "password": "x"}))
     assert [d.id for d in engine.config.datasources] == ["shop"]
+
+
+def test_datasources_list_and_get_show_only_what_the_caller_reaches(tmp_path):
+    from nl2sql.common.errors import DatasourceNotFound
+    from nl2sql.config import Datasource, Policies, Role
+
+    one = Datasource(id="one", type="sqlite", connection={"database": str(tmp_path / "a.db")},
+                     sample_questions=["How many?"])
+    two = Datasource(id="two", type="sqlite", connection={"database": str(tmp_path / "b.db")})
+    policies = Policies(roles={"a": Role(description="only one", allow=["one"]),
+                               "admin": Role(description="all", allow=["*"])}, admin_roles=["admin"])
+    with _engine(tmp_path, datasources=[one, two], policies=policies) as engine:
+        reader = UserContext(user_id="r", roles=["a"])
+
+        assert [d.id for d in engine.datasources.list()] == ["one", "two"]
+        assert [d.id for d in engine.datasources.list(user_context=reader)] == ["one"]
+        assert engine.datasources.get("one", user_context=reader).sample_questions == ["How many?"]
+        with pytest.raises(DatasourceNotFound):
+            engine.datasources.get("two", user_context=reader)

@@ -14,6 +14,8 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from nl2sql.api.query_api import result_from_state
 from nl2sql.execution.contracts import ArtifactRef, ExecutorResponse
 from nl2sql.pipeline.graph_utils import wrap_subgraph
@@ -105,19 +107,14 @@ def _generate(adapter_row_limit, plan_limit=None, row_limit=100_000):
     return node(state)["generator_response"]
 
 
-def test_a_datasource_with_no_row_limit_is_capped_at_the_ceiling():
-    response = _generate(None, row_limit=100_000)
+@pytest.mark.parametrize("datasource_limit, ceiling, cap", [(None, 100_000, 100_000), (10_000, 100_000, 10_000),
+                                                           (10_000, 50, 50)],
+                         ids=["no_datasource_limit", "limit_below_the_ceiling", "limit_above_the_ceiling"])
+def test_a_row_limit_is_the_datasources_own_up_to_the_ceiling(datasource_limit, ceiling, cap):
+    response = _generate(datasource_limit, row_limit=ceiling)
 
-    assert response.row_cap == 100_000
-    assert "LIMIT 100000" in response.sql_draft
-
-
-def test_a_datasource_row_limit_below_the_ceiling_is_kept():
-    assert _generate(10_000, row_limit=100_000).row_cap == 10_000
-
-
-def test_the_ceiling_bounds_a_higher_datasource_row_limit():
-    assert _generate(10_000, row_limit=50).row_cap == 50
+    assert response.row_cap == cap
+    assert f"LIMIT {cap}" in response.sql_draft
 
 
 # --- the truncated flag ----------------------------------------------------
@@ -160,21 +157,17 @@ def _truncated_output():
                           row_cap=50, artifact=_artifact(50), truncated=True)
 
 
-def test_the_query_result_carries_the_truncated_flag():
-    result = result_from_state({"subgraph_outputs": {"sg": _truncated_output()}})
-
-    [sub] = result.sub_queries
-    assert sub.truncated is True and sub.row_cap == 50
-    assert result.truncated is True
-
-
-def test_a_complete_result_is_not_flagged():
-    output = SubgraphOutput(subgraph_id="sg", sub_query=SubQuery(id="sq1", datasource_id="ds", intent="q"),
-                            artifact=_artifact(3))
+@pytest.mark.parametrize("output, truncated", [
+    (_truncated_output(), True),
+    (SubgraphOutput(subgraph_id="sg", sub_query=SubQuery(id="sq1", datasource_id="ds", intent="q"),
+                    artifact=_artifact(3)), False),
+], ids=["truncated", "complete"])
+def test_the_query_result_carries_the_truncated_flag(output, truncated):
     result = result_from_state({"subgraph_outputs": {"sg": output}})
 
-    assert result.sub_queries[0].truncated is False
-    assert result.truncated is False
+    [sub] = result.sub_queries
+    assert sub.truncated is truncated and sub.row_cap == output.row_cap
+    assert result.truncated is truncated
 
 
 def test_the_answer_says_a_truncated_result_was_cut_and_to_narrow_the_question():

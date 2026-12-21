@@ -122,7 +122,7 @@ def _rows(engine, kind) -> Dict[str, object]:
     return {p.target: p for p in engine.proposals.list(user_context=ADMIN, kind=kind)}
 
 
-def test_draft_files_table_and_column_descriptions_as_proposals(tmp_path, drafter):
+def test_draft_files_one_proposal_per_column_and_reaches_no_prompt_until_accepted(tmp_path, drafter):
     with _engine(tmp_path, drafter) as engine:
         [report] = engine.knowledge.profile(user_context=ADMIN, draft=True)
 
@@ -135,6 +135,21 @@ def test_draft_files_table_and_column_descriptions_as_proposals(tmp_path, drafte
         assert columns["orders.status"].change["synonyms"] == ["status alias"]
         assert report.drafted == 2 + 6 and report.stopped_by == "done" and report.issues == []
         assert report.cost is not None and report.cost > 0
+
+        [view] = engine.knowledge.show("shop", user_context=ADMIN)
+        assert "Drafted" not in view.knowledge.model_dump_json()
+        snapshot = engine._runtime.vector_store.snapshot("shop")
+        assert "Drafted" not in snapshot.metadata.model_dump_json()
+        assert "Drafted" not in snapshot.contract.model_dump_json()
+
+        every = [p for p in engine.proposals.list(user_context=ADMIN, kind="column", status=None)]
+        total = [p for p in every if p.target == "orders.total"]
+        assert len(total) == 1 and total[0].status == "proposed"  # the description did not supersede the role
+        assert total[0].change == {"role": "money", "description": "Drafted [main].[orders].total",
+                                   "synonyms": ["total alias"]}
+        assert total[0].origin == "draft"
+        assert len({p.target for p in every}) == len(every)  # one proposal per column
+        assert not [p for p in every if p.status == "superseded"]
 
 
 def test_draft_never_overwrites_glossary_or_database_text(tmp_path, drafter):
@@ -153,17 +168,6 @@ def test_draft_never_overwrites_glossary_or_database_text(tmp_path, drafter):
         assert not any(ask["tables"] for ask in drafter.asked)
 
 
-def test_draft_reaches_no_prompt_until_accepted(tmp_path, drafter):
-    with _engine(tmp_path, drafter) as engine:
-        engine.knowledge.profile(user_context=ADMIN, draft=True)
-
-        [view] = engine.knowledge.show("shop", user_context=ADMIN)
-        assert "Drafted" not in view.knowledge.model_dump_json()
-        snapshot = engine._runtime.vector_store.snapshot("shop")
-        assert "Drafted" not in snapshot.metadata.model_dump_json()
-        assert "Drafted" not in snapshot.contract.model_dump_json()
-
-
 def test_accepted_draft_moves_to_the_glossary(tmp_path, drafter):
     with _engine(tmp_path, drafter, glossary={}) as engine:
         engine.knowledge.profile(user_context=ADMIN, draft=True)
@@ -176,20 +180,6 @@ def test_accepted_draft_moves_to_the_glossary(tmp_path, drafter):
         assert written["datasources"]["shop"]["tables"]["customers"]["description"] == "Drafted [main].[customers]"
         [view] = engine.knowledge.show("shop", user_context=ADMIN)
         assert "Drafted [main].[customers]" in view.knowledge.model_dump_json()
-
-
-def test_one_column_proposal_carries_both_role_and_description(tmp_path, drafter):
-    with _engine(tmp_path, drafter) as engine:
-        engine.knowledge.profile(user_context=ADMIN, draft=True)
-
-        every = [p for p in engine.proposals.list(user_context=ADMIN, kind="column", status=None)]
-        total = [p for p in every if p.target == "orders.total"]
-        assert len(total) == 1 and total[0].status == "proposed"  # the description did not supersede the role
-        assert total[0].change == {"role": "money", "description": "Drafted [main].[orders].total",
-                                   "synonyms": ["total alias"]}
-        assert total[0].origin == "draft"
-        assert len({p.target for p in every}) == len(every)  # one proposal per column
-        assert not [p for p in every if p.status == "superseded"]
 
 
 def test_a_plain_profile_files_roles_only(tmp_path, drafter):
@@ -244,10 +234,10 @@ def test_a_nonpositive_cap_is_a_value_error(tmp_path, drafter):
 
 
 def test_a_denied_table_is_never_shown_to_the_model(tmp_path, drafter):
-    with _engine(tmp_path, drafter) as engine:
+    with _engine(tmp_path, drafter, fk=True) as engine:
         engine.knowledge.profile(user_context=READER, draft=True)
 
-        assert drafter.prompts and all("orders" not in p for p in drafter.prompts)
+        assert drafter.prompts and all("orders" not in p and "order_id" not in p for p in drafter.prompts)
         assert sorted(_rows(engine, "table")) == ["customers"]
 
 
@@ -259,13 +249,6 @@ def test_the_cli_drafts_under_a_cost_cap(tmp_path, drafter):
     out = ANSI.sub("", result.stdout)
     assert result.exit_code == 0, out
     assert "descriptions drafted" in out and "Waiting for review" in out and "Drafted [main].[customers]" in out
-
-
-def test_a_foreign_key_to_a_denied_table_does_not_reach_the_prompt(tmp_path, drafter):
-    with _engine(tmp_path, drafter, fk=True) as engine:
-        engine.knowledge.profile(user_context=READER, draft=True)
-
-        assert drafter.prompts and all("orders" not in p and "order_id" not in p for p in drafter.prompts)
 
 
 def test_a_plain_profile_keeps_an_open_draft(tmp_path, drafter):

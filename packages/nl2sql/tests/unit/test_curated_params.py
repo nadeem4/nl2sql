@@ -40,17 +40,15 @@ def test_an_empty_value_counts_as_left_out():
     assert resolve_params(TOP, _values(n=" ", year="2012")) == {"n": 10, "year": 2012}
 
 
-def test_a_required_param_left_out_is_missing():
+def test_a_required_param_left_out_or_empty_is_missing():
     with pytest.raises(ParamError) as raised:
         resolve_params(TOP, _values(n="5"))
     assert raised.value.reason == "param_missing"
     assert "year" in str(raised.value)
 
-
-def test_a_required_param_left_empty_is_missing():
-    with pytest.raises(ParamError) as raised:
+    with pytest.raises(ParamError) as empty:
         resolve_params(TOP, _values(year=""))
-    assert raised.value.reason == "param_missing"
+    assert empty.value.reason == "param_missing"
 
 
 @pytest.mark.parametrize("values", [

@@ -296,10 +296,6 @@ def test_cap_hit_inside_the_planner_ends_stopped_not_planning_failure(monkeypatc
     assert result.status == "stopped"
     assert [e["error_code"] for e in result.errors] == ["RUN_LIMIT_REACHED"]
     assert result.usage.total.calls == 1
-
-
-def test_stopped_result_names_the_limit_and_setting(monkeypatch):
-    result, _ = _stopped_run(monkeypatch, {"pipeline": {"max_llm_calls": 1}})
     assert result.stop == RunStop(limit="max_llm_calls", value=1, spent=1)
     [error] = result.errors
     assert "settings.pipeline.max_llm_calls" in error["message"]

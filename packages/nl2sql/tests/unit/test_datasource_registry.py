@@ -61,26 +61,6 @@ def test_registry_rejects_unknown_adapter_type(monkeypatch):
         registry.register_datasource(config)
 
 
-def test_resolved_connection_keeps_non_secret_fields_as_plain_strings(monkeypatch):
-    # ``connection`` has no per-field types, so resolution must not guess
-    # which values are secrets -- the adapter's own model declares that.
-    # Arrange
-    monkeypatch.setenv("DEMO_HOST", "analytics_db")
-    monkeypatch.setenv("DEMO_USER", "ref_admin")
-    monkeypatch.setenv("DEMO_PASSWORD", "ref-pw")
-    registry = DatasourceRegistry(SecretManager(), adapter_registry({"stub": _StubAdapter}))
-    connection = {"host": "${env:DEMO_HOST}", "user": "${env:DEMO_USER}", "password": "${env:DEMO_PASSWORD}"}
-
-    # Act
-    resolved = registry.resolved_connection(connection)
-
-    # Assert
-    assert resolved["host"] == "analytics_db"
-    assert resolved["user"] == "ref_admin"
-    assert resolved["password"] == "ref-pw"
-    assert all(isinstance(resolved[k], str) for k in ("host", "user", "password"))
-
-
 def test_adapter_connection_model_still_masks_the_resolved_password(monkeypatch):
     # The plain string must still land as a ``SecretStr`` on fields declared that
     # way, otherwise dropping the wrap would trade a bug for a leak.
@@ -120,20 +100,24 @@ def test_fully_env_resolved_datasource_registers(monkeypatch):
     monkeypatch.setenv("DEMO_REF_USER", "ref_admin")
     monkeypatch.setenv("DEMO_REF_PASSWORD", "ref-pw")
     registry = DatasourceRegistry(SecretManager(), adapter_registry({"postgres": PostgresAdapter}))
-    config = Datasource(
-        id="analytics_db",
-        type="postgres", connection=dict(host="${env:DEMO_REF_HOST}",
-            port="${env:DEMO_REF_PORT}",
-            user="${env:DEMO_REF_USER}",
-            password="${env:DEMO_REF_PASSWORD}",
-            database="analytics_db",
-        ),
+    connection = dict(host="${env:DEMO_REF_HOST}",
+        port="${env:DEMO_REF_PORT}",
+        user="${env:DEMO_REF_USER}",
+        password="${env:DEMO_REF_PASSWORD}",
+        database="analytics_db",
     )
+    config = Datasource(id="analytics_db", type="postgres", connection=connection)
 
     # Act
+    resolved = registry.resolved_connection(connection)
     adapter = registry.register_datasource(config)
 
     # Assert
+    # ``connection`` has no per-field types, so resolution must not guess which values are secrets.
+    assert resolved["host"] == "analytics_db"
+    assert resolved["user"] == "ref_admin"
+    assert resolved["password"] == "ref-pw"
+    assert all(isinstance(resolved[k], str) for k in ("host", "user", "password"))
     assert adapter.url(adapter.connection).render_as_string(hide_password=False) == (
         "postgresql+psycopg2://ref_admin:ref-pw@analytics_db:5432/analytics_db?sslmode=prefer"
     )

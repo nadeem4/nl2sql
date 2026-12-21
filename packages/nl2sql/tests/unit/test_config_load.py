@@ -76,13 +76,9 @@ def test_inline_and_split_layouts_build_the_same_config(tmp_path):
     assert b.storage.path == split / ".nl2sql"
 
 
-def test_datasources_may_be_an_empty_list(tmp_path):
-    cfg = load_config(write(tmp_path, "nl2sql.yaml", MINIMAL))
-    assert cfg.datasources == []
-
-
 def test_optional_sections_default_when_absent(tmp_path):
     cfg = load_config(write(tmp_path, "nl2sql.yaml", MINIMAL))
+    assert cfg.datasources == []
     assert cfg.curated is None
     assert cfg.secrets.providers == []
     assert cfg.settings.pipeline.timeout_s == 60

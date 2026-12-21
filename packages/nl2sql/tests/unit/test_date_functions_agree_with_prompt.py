@@ -60,14 +60,11 @@ def test_every_allowed_date_function_is_a_portable_operation_or_a_legacy_name():
             "except DATE_PART and DATE_TRUNC")
 
 
-def test_date_and_datetime_are_no_longer_allowed():
+def test_a_legacy_name_still_validates_but_is_never_offered_on_a_retry_and_date_is_not_allowed():
     assert "DATE" not in ALLOWED_FUNCTIONS
     assert "DATETIME" not in ALLOWED_FUNCTIONS
-    offered = _offered(_unsupported_message("DATE"))
-    assert "DATE" not in offered and "DATETIME" not in offered
-
-
-def test_a_legacy_name_still_validates_but_is_never_offered_on_a_retry():
+    offered_for_date = _offered(_unsupported_message("DATE"))
+    assert "DATE" not in offered_for_date and "DATETIME" not in offered_for_date
     assert LEGACY_FUNCTIONS <= ALLOWED_FUNCTIONS
     offered = _offered(_unsupported_message("sleep"))
     for name in LEGACY_FUNCTIONS:

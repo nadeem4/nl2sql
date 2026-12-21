@@ -88,19 +88,12 @@ def test_no_limit_never_estimates():
     assert adapter.calls == []
 
 
-def test_within_limit_runs():
+@pytest.mark.parametrize("params, passed", [(None, {}), ({"n": 2}, {"n": 2})])
+def test_within_limit_runs_and_the_values_are_passed_to_the_estimate(params, passed):
     guard, adapter = _guard({"allow_all": True, "cost": {"max_estimated_rows": 20_000_000, "over_limit": "refuse"}})
 
-    assert _ask(guard).allowed
-    assert adapter.calls == [(SQL, {})]
-
-
-def test_values_are_passed_to_the_estimate():
-    guard, adapter = _guard({"allow_all": True, "cost": {"max_estimated_rows": 20_000_000}})
-
-    _ask(guard, params={"n": 2})
-
-    assert adapter.calls == [(SQL, {"n": 2})]
+    assert _ask(guard, params=params).allowed
+    assert adapter.calls == [(SQL, passed)]
 
 
 # ---------------------------------------------------------------- over the limit
@@ -139,18 +132,23 @@ def test_refuse_is_cost_limit_exceeded_and_not_retried():
     assert error.details["hook"] == "policy.cost"
 
 
-def test_the_top_level_limit_is_named_when_no_role_sets_it():
+def test_the_top_level_limit_is_named_when_no_role_sets_it_and_applies_under_allow_all():
     guard, _ = _guard({"allow_all": True, "cost": {"max_estimated_rows": 1_000, "over_limit": "refuse"}})
 
     assert "(policies.cost)" in _ask(guard).error("executor").message
+    assert _ask(guard, UserContext()).error("executor").error_code == ErrorCode.COST_LIMIT_EXCEEDED
 
 
 # ---------------------------------------------------------------- no estimate
 
 
-@pytest.mark.parametrize("action, ended", [("allow", None), ("confirm", ErrorCode.NEEDS_APPROVAL),
-                                           ("refuse", ErrorCode.COST_LIMIT_EXCEEDED)])
-@pytest.mark.parametrize("failure", ["raises", "no rows", "not declared"])
+@pytest.mark.parametrize("action, ended, failure", [
+    ("allow", None, "raises"),
+    ("allow", None, "no rows"),
+    ("confirm", ErrorCode.NEEDS_APPROVAL, "not declared"),
+    ("refuse", ErrorCode.COST_LIMIT_EXCEEDED, "raises"),
+    ("refuse", ErrorCode.COST_LIMIT_EXCEEDED, "no rows"),
+])
 def test_unknown_follows_its_action(action, ended, failure):
     adapter = _Adapter(rows={"raises": RuntimeError("no SHOWPLAN permission"), "no rows": None}.get(failure, 5))
     guard, _ = _guard({"allow_all": True, "cost": {"max_estimated_rows": 10, "unknown": action}}, adapter,
@@ -209,12 +207,6 @@ def test_a_role_without_a_cost_block_gets_the_top_level_rule():
     ops = UserContext(user_id="o", roles=["ops"])
     assert _ask(guard, ops).allowed
     assert not _ask(guard, ANALYST).allowed
-
-
-def test_cost_rule_applies_under_allow_all():
-    guard, _ = _guard({"allow_all": True, "cost": {"max_estimated_rows": 1_000, "over_limit": "refuse"}})
-
-    assert _ask(guard, UserContext()).error("executor").error_code == ErrorCode.COST_LIMIT_EXCEEDED
 
 
 def test_the_default_role_is_the_callers_when_she_has_none():

@@ -8,6 +8,7 @@ exactly as it already did. No authorisation decision changes.
 """
 from __future__ import annotations
 
+import pytest
 
 from nl2sql import NL2SQL, QueryResult, UserContext
 from nl2sql.pipeline import runtime
@@ -31,19 +32,14 @@ def _engine(monkeypatch):
     return engine, graph
 
 
-def test_the_sdk_runs_a_question_with_no_user_context(monkeypatch):
+@pytest.mark.parametrize("given, expected", [(None, UserContext().model_dump()),
+                                             (UserContext(roles=["analyst"]), UserContext(roles=["analyst"]).model_dump())],
+                         ids=["no_user_context", "a_given_user_context"])
+def test_the_sdk_runs_a_question_with_no_user_context_or_passes_a_given_one_through(monkeypatch, given, expected):
     engine, graph = _engine(monkeypatch)
 
-    result = engine.run_query("How many customers are there?")
+    result = engine.run_query("How many customers are there?", **({} if given is None else {"user_context": given}))
 
     assert isinstance(result, QueryResult)
     [state] = graph.states
-    assert state["user_context"] == UserContext().model_dump()
-
-
-def test_the_sdk_passes_a_given_user_context_through(monkeypatch):
-    engine, graph = _engine(monkeypatch)
-
-    engine.run_query("q", user_context=UserContext(roles=["analyst"]))
-
-    assert graph.states[0]["user_context"]["roles"] == ["analyst"]
+    assert state["user_context"] == expected

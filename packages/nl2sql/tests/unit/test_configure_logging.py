@@ -1,9 +1,11 @@
-"""``configure_logging``: the level the caller passes, else ``NL2SQL_LOG_LEVEL``, else INFO."""
+"""``configure_logging``: the level the caller passes, else ``NL2SQL_LOG_LEVEL``, else INFO; and the JSON formatter."""
+import json
 import logging
 
 import pytest
 
 from nl2sql import configure_logging
+from nl2sql.common.logger import JsonFormatter, TraceContextFilter, tenant_context, trace_context
 
 
 @pytest.fixture(autouse=True)
@@ -89,3 +91,21 @@ def test_the_cli_refuses_an_unknown_nl2sql_log_format_in_one_line(monkeypatch, t
     assert result.exit_code == 1
     assert isinstance(result.exception, SystemExit), "a config error, not a traceback"
     assert "NL2SQL_LOG_FORMAT" in result.output and "text or json" in result.output
+
+
+def test_json_formatter_includes_trace_and_tenant():
+    # Validates trace propagation because observability requires correlation IDs.
+    # Arrange
+    formatter = JsonFormatter()
+    record = logging.LogRecord("test", logging.INFO, "path", 1, "hello", {}, None)
+
+    # Act
+    with trace_context("trace-123"):
+        with tenant_context("tenant-abc"):
+            TraceContextFilter().filter(record)
+            payload = json.loads(formatter.format(record))
+
+    # Assert
+    assert payload["message"] == "hello"
+    assert payload["trace_id"] == "trace-123"
+    assert payload["tenant_id"] == "tenant-abc"

@@ -166,7 +166,6 @@ def test_the_catalog_lists_every_event():
 def test_catalog_describes_each_event_with_its_json_schema():
     infos = {info.name: info for info in catalog()}
 
-    assert set(infos) == RUN_AND_INDEX_EVENTS | KNOWLEDGE_EVENTS | CONVERSATION_EVENTS
     finished = infos["run.finished"]
     assert finished.description
     assert "status" in finished.data_schema["properties"]

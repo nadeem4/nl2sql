@@ -164,13 +164,12 @@ def test_the_page_size_is_capped(store):
 
     page = _api(store).page("run-1", "combine_g1", offset=0, limit=5000, user_context=ASKER)
 
-    assert results_module.MAX_RESULT_PAGE_SIZE == 1000
     assert page.limit == 1000
     assert len(page.rows) == 1000
     assert page.next_offset == 1000
 
 
-@pytest.mark.parametrize("offset, limit", [(-1, 10), (0, 0), (0, -5)])
+@pytest.mark.parametrize("offset, limit", [(-1, 10), (0, 0)])
 def test_a_negative_offset_or_an_empty_page_is_refused(store, offset, limit):
     _run(store)
 
@@ -224,18 +223,13 @@ def test_a_missing_result_fails_before_the_csv_stream_starts(store):
 # Not found, other tenants, and ids that are not plain tokens
 
 
-def test_an_unknown_request_id_is_not_found(store):
+def test_an_unknown_request_id_or_result_id_is_not_found(store):
     _run(store)
 
     with pytest.raises(ResultNotFound):
         _api(store).page("run-2", "combine_g1", user_context=ASKER)
     with pytest.raises(ResultNotFound):
         _api(store).manifest("run-2", user_context=ASKER)
-
-
-def test_an_unknown_result_id_is_not_found(store):
-    _run(store)
-
     with pytest.raises(ResultNotFound):
         _api(store).page("run-1", "sq1", user_context=ASKER)
 

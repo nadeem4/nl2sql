@@ -1,4 +1,4 @@
-"""The drafting helpers K3 moved out of the index (nl2sql/profiler/drafts.py), unchanged."""
+"""The drafting helpers in ``nl2sql/profiler/drafts.py``."""
 from nl2sql.profiler.drafts import (
     SchemaEnrichment,
     DatasourceEnrichment,
@@ -72,4 +72,3 @@ def test_sanitize_enrichment_filters_unknowns_and_questions():
     assert "public.orders" not in sanitized.tables
     assert "public.orders.total" not in sanitized.columns
     assert sanitized.datasource.sample_questions == ["List users"]
-

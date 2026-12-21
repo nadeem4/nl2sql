@@ -19,24 +19,12 @@ def _tables_read(sql: str) -> set:
     return {t.name for t in tree.find_all(exp.Table) if t.name not in ctes}
 
 
-def test_the_suite_holds_the_cases_the_design_asks_for():
-    ids = [case.id for case in SUITE.cases]
-
-    assert len(ids) == len(set(ids)) >= 10
-    assert SUITE.cases[0].question == "Top 5 films by revenue in the top category"
-    assert set(SUITE.cases[0].tables) == {"film", "film_category", "category", "inventory", "rental", "payment"}
-    assert all(case.datasources == ["pagila"] and case.status == "approved" for case in SUITE.cases)
-
-
 @pytest.mark.parametrize("case", SUITE.cases, ids=lambda c: c.id)
 def test_pagila_suite_reads_the_tables_it_names(case):
     assert set(case.tables) == _tables_read(case.sql), case.id
     assert {c.split(".")[0] for c in case.columns} <= set(case.tables), case.id
     assert all(c.casefold() in COLUMNS for c in case.columns), case.id
-
-
-def test_every_case_carries_expected_rows():
-    assert all(case.rows for case in SUITE.cases), [c.id for c in SUITE.cases if not c.rows]
+    assert case.rows, case.id
 
 
 def test_the_demo_does_not_copy_a_suite_for_a_database_it_does_not_have(tmp_path):

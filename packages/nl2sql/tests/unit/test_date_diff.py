@@ -216,8 +216,8 @@ def test_validator_rejects_subtracting_two_date_columns():
     assert errors[0].error_code == ErrorCode.INVALID_PLAN_STRUCTURE
 
 
-@pytest.mark.parametrize("type_", ["TIME", "TIME WITHOUT TIME ZONE"])
-def test_validator_allows_subtracting_clock_times(type_):
+@pytest.mark.parametrize("type_", ["TIME", "TIME WITHOUT TIME ZONE", "INTEGER"])
+def test_validator_allows_subtracting_clock_times_and_numbers(type_):
     minus = Expr(kind="binary", op="-", left=END, right=START)
 
     assert _validate(minus, columns=(("rental_date", type_), ("return_date", type_))) == []
@@ -239,9 +239,3 @@ def test_the_subtraction_check_reads_the_planned_schema_s_types():
     )
 
     assert LogicalValidatorNode._date_subtraction(state, plan) is None
-
-
-def test_validator_allows_subtracting_numbers():
-    minus = Expr(kind="binary", op="-", left=END, right=START)
-
-    assert _validate(minus, columns=(("rental_date", "INTEGER"), ("return_date", "INTEGER"))) == []

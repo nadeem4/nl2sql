@@ -40,8 +40,8 @@ def _cli() -> dict:
     return tomllib.loads(CLI_PROJECT.read_text(encoding="utf-8"))["project"]
 
 
-def test_nl2sql_command_is_installed_by_nl2sql_cli():
-    """The ``nl2sql`` script moved with the CLI; the engine installs no command and has no ``demo`` extra."""
+def test_nl2sql_command_is_installed_by_nl2sql_cli_and_the_engine_has_no_cli_dependencies():
+    """The engine installs no command, has no ``demo`` extra, and neither rich nor typer (the CLI's)."""
     import importlib
 
     assert _cli()["name"] == "nl2sql-cli"
@@ -51,6 +51,9 @@ def test_nl2sql_command_is_installed_by_nl2sql_cli():
     engine = _project("nl2sql")
     assert "scripts" not in engine
     assert not {"demo", "tui"} & set(engine["optional-dependencies"])
+    names = {Requirement(d).name for d in engine["dependencies"]}
+    assert not {"rich", "typer", "inquirerpy"} & names
+    assert {"rich", "typer"} <= {Requirement(d).name for d in _cli()["dependencies"]}
 
 
 def test_the_cli_depends_on_the_engine_and_textual_and_the_api_is_its_web_extra():
@@ -73,13 +76,6 @@ def test_the_cli_depends_on_the_engine_and_textual_and_the_api_is_its_web_extra(
     extra = [f["path"] for p in config["packages"].values() for f in p.get("extra-files", [])]
     assert "nl2sql-cli/pyproject.toml" in extra
     assert all(f["type"] == "generic" for p in config["packages"].values() for f in p["extra-files"])
-
-
-def test_the_engine_declares_no_cli_dependencies():
-    """rich and typer are the CLI's; the engine imports neither."""
-    names = {Requirement(d).name for d in _project("nl2sql")["dependencies"]}
-    assert not {"rich", "typer", "inquirerpy"} & names
-    assert {"rich", "typer"} <= {Requirement(d).name for d in _cli()["dependencies"]}
 
 
 def test_the_api_pins_the_engine_release_it_ships_with():

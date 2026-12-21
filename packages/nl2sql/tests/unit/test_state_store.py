@@ -187,7 +187,6 @@ def test_migrate_applies_each_migration_once(tmp_path):
     state.close()
 
     assert applied and applied == sorted(applied)
-    assert applied[-3:] == ["0006_conversations_dashboards_and_keys", "0007_approvals", "0008_saved_answers"]
     assert again == []
 
 

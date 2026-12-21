@@ -448,23 +448,17 @@ def _interrupted(ctx, execute=True):
     raise KeyboardInterrupt()
 
 
-def test_a_keyboard_interrupt_closes_the_scope_with_run_failed(monkeypatch):
-    monkeypatch.setattr(runtime, "build_graph", _interrupted)
-    ctx = _ctx()
-    events = _capture(ctx.bus)
-
-    with pytest.raises(KeyboardInterrupt):
-        QueryAPI(ctx).run_query("q", user_context=_USER)
-
-    assert [e.name for e in events] == ["run.started", "run.failed"]
-
-
-def test_a_keyboard_interrupt_in_a_stream_closes_the_scope_with_run_failed(monkeypatch):
+@pytest.mark.parametrize("streamed", [False, True], ids=["run", "stream"])
+def test_a_keyboard_interrupt_closes_the_scope_with_run_failed(monkeypatch, streamed):
     monkeypatch.setattr(runtime, "build_graph", _interrupted)
     monkeypatch.setattr(threading, "excepthook", lambda args: None)
     ctx = _ctx()
     events = _capture(ctx.bus)
 
-    list(QueryAPI(ctx).stream_query("q", user_context=_USER))
+    if streamed:
+        list(QueryAPI(ctx).stream_query("q", user_context=_USER))
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            QueryAPI(ctx).run_query("q", user_context=_USER)
 
     assert [e.name for e in events] == ["run.started", "run.failed"]

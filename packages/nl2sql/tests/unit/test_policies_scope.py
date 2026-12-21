@@ -71,6 +71,12 @@ def test_two_part_pattern_is_rejected_with_the_fix(field):
     assert "'sales.orders' has two parts" in message
     assert "sales.<schema>.orders" in message and "sales.<schema>.*" in message
 
+    with pytest.raises(ValidationError) as caught:
+        Role(description="d", **{field: ["sales.*"]})
+
+    message = str(caught.value)
+    assert "'sales.*' has two parts" in message and "write 'sales'" in message
+
 
 def test_matching_ignores_case():
     scope = _scope({"r": {"allow": ["Sales.Public.ORDERS", "SALES.reporting.*"], "deny": ["sales.REPORTING.Secret*"]}},
@@ -96,13 +102,6 @@ def test_malformed_patterns_are_rejected(pattern):
     with pytest.raises(ValidationError) as caught:
         Role(description="d", allow=[pattern])
     assert "'*', 'datasource' or 'datasource.schema.table'" in str(caught.value)
-
-
-def test_a_two_part_wildcard_suggests_the_whole_datasource():
-    with pytest.raises(ValidationError) as caught:
-        Role(description="d", allow=["sales.*"])
-    message = str(caught.value)
-    assert "'sales.*' has two parts" in message and "write 'sales'" in message
 
 
 # --- datasource access ------------------------------------------------------------

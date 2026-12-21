@@ -219,6 +219,11 @@ def test_pin_saves_a_draft_whole(engine):
     assert engine.dashboards.pin("d2", user_context=ANA).workspace_id == general.id, "General is reused"
     assert len(engine.workspaces.list(user_context=ANA)) == 1
 
+    seed(engine, "d3", workspace="gone")
+    with pytest.raises(ValueError, match="title"):
+        engine.dashboards.pin("d3", user_context=ANA, title="  ")
+    assert engine.dashboards.get("d3", user_context=ANA).status == "draft"
+
 
 def test_pin_goes_to_the_workspace_given_or_the_one_the_draft_is_in(engine):
     sales, ops = workspace(engine, "Sales"), workspace(engine, "Ops")
@@ -505,15 +510,6 @@ def test_a_missing_caller_is_refused_not_treated_as_anonymous(engine):
     for call in calls:
         with pytest.raises(TypeError, match="user_context is required"):
             call()
-
-
-def test_pin_with_a_blank_title_is_refused_like_rename(engine):
-    seed(engine)
-
-    with pytest.raises(ValueError, match="title"):
-        engine.dashboards.pin("d1", user_context=ANA, title="  ")
-
-    assert engine.dashboards.get("d1", user_context=ANA).status == "draft"
 
 
 def test_a_failed_drop_leaves_the_dashboard_and_its_results_as_they_were(engine, monkeypatch):

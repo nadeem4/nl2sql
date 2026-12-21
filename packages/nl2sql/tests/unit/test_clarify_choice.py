@@ -47,8 +47,12 @@ def _problem(choice=None, *, question=QUESTION, user=ANA, ctx=None, approvals=()
                           approvals=approvals)
 
 
-def test_a_consistent_choice_has_no_problem():
+def test_a_consistent_choice_has_no_problem_but_one_with_approvals_is_refused():
     assert _problem() is None
+
+    problem = _problem(approvals=[object()])
+
+    assert problem.error_code == ErrorCode.CLARIFICATION_INVALID and "approval" in problem.message
 
 
 def test_choice_is_a_one_sub_query_standalone_run_of_the_chosen_plan():
@@ -95,12 +99,6 @@ def test_denied_datasource_in_a_choice_is_refused():
     ctx = _ctx(policies={"roles": {"user": {"description": "d", "allow": ["other.main.t"]}}})
 
     assert _problem(ctx=ctx).error_code == ErrorCode.CLARIFICATION_STALE
-
-
-def test_choice_and_approvals_together_are_refused():
-    problem = _problem(approvals=[object()])
-
-    assert problem.error_code == ErrorCode.CLARIFICATION_INVALID and "approval" in problem.message
 
 
 # ---------------------------------------------------------------- run_query

@@ -30,14 +30,12 @@ def _ctx(timeout_s=60):
     return ctx
 
 
-def test_tokens_are_independent():
+def test_a_child_is_cancelled_with_its_parent_but_not_the_other_way():
     a, b = CancellationToken(), CancellationToken()
     a.cancel()
     assert a.is_cancelled()
     assert not b.is_cancelled()
 
-
-def test_a_child_is_cancelled_with_its_parent_but_not_the_other_way():
     parent = CancellationToken()
     child, other = parent.child(), parent.child()
     child.cancel()
@@ -146,7 +144,7 @@ def test_cancelled_run_returns_cancelled_error(monkeypatch):
     assert error.severity == ErrorSeverity.ERROR
 
 
-def test_run_exceeding_timeout_returns_pipeline_timeout_error(monkeypatch):
+def test_run_exceeding_timeout_returns_pipeline_timeout_error_and_tells_the_caller_so(monkeypatch):
 
     def on_invoke(state, config):
         time.sleep(0.5)
@@ -154,32 +152,20 @@ def test_run_exceeding_timeout_returns_pipeline_timeout_error(monkeypatch):
 
     _use_fake_graph(monkeypatch, on_invoke)
 
-    result = runtime.run_with_graph(_ctx(0.05), "slow query", user_context=_USER)
+    state = runtime.run_with_graph(_ctx(0.05), "slow query", user_context=_USER)
 
-    assert len(result["errors"]) == 1
-    error = result["errors"][0]
+    assert len(state["errors"]) == 1
+    error = state["errors"][0]
     assert error.node == "orchestrator"
     assert error.error_code == ErrorCode.PIPELINE_TIMEOUT
     assert "timed out after 0.05 seconds" in error.message
 
-
-def test_a_timed_out_run_tells_the_caller_so(monkeypatch):
     # The apology used to be written to a top-level "final_answer" key, and
     # `result_from_state` only ever reads `answer_synthesizer_response`, so
     # every caller through QueryAPI and the REST route saw `final_answer: null`
     # with nothing but a PIPELINE_TIMEOUT code.
-    # Arrange
+    result = query_api.result_from_state(state)
 
-    def on_invoke(state, config):
-        time.sleep(0.5)
-        return {"final_answer": "too late"}
-
-    _use_fake_graph(monkeypatch, on_invoke)
-
-    # Act
-    result = query_api.result_from_state(runtime.run_with_graph(_ctx(0.05), "slow query", user_context=_USER))
-
-    # Assert
     assert result.status == "error"
     assert result.final_answer is not None, "the timeout apology never reached the caller"
     assert result.final_answer["summary"].startswith("I apologize")

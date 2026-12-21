@@ -126,8 +126,6 @@ def test_the_generated_databases_share_chinook_customer_identities():
     assert signed_in <= chinook
     assert signed_in, "no session is attributed to a customer"
 
-
-def test_customer_ids_line_up_with_chinook():
     by_email = dict(_rows(CHINOOK_DB_PATH, "SELECT Email, CustomerId FROM Customer"))
     for email, customer_id in _rows(SUPPORT_DB_PATH, "SELECT customer_email, customer_id FROM customers"):
         assert by_email[email] == customer_id

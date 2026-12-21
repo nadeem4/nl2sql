@@ -146,21 +146,12 @@ def test_a_verified_tile_with_params_fills_the_question_and_keeps_the_values(eng
     assert saved.tiles[0].question == "How many orders since 2025-01-01?"
 
 
-def test_a_verified_tile_the_caller_may_not_read_is_refused_and_nothing_is_saved(engine):
-    draft = engine.dashboards.create_draft(user_context=ANALYST)
-
-    with pytest.raises(InvalidArgument):
-        engine.dashboards.edit(draft.id, [AddVerifiedTile(datasource_id="shop", verified_id="pay_total",
-                                                          title="Pay")], user_context=ANALYST)
-
-    assert engine.dashboards.get(draft.id, user_context=ANALYST).tiles == []
-
-
 def _refusal(engine, verified_id: str) -> str:
     draft = engine.dashboards.create_draft(user_context=ANALYST)
     with pytest.raises(InvalidArgument) as refused:
         engine.dashboards.edit(draft.id, [AddVerifiedTile(datasource_id="shop", verified_id=verified_id, title="X")],
                                user_context=ANALYST)
+    assert engine.dashboards.get(draft.id, user_context=ANALYST).tiles == []
     return str(refused.value)
 
 
@@ -253,7 +244,7 @@ def test_curated_list_is_scoped_to_the_caller(engine):
 
 # ---------------------------------------------------------------- propose
 
-def test_curated_and_saved_proposals_call_no_model(engine, server):
+def test_curated_and_saved_proposals_call_no_model_and_run_nothing(engine, runs, server):
     answer = saved_answer(engine)
 
     proposals = propose(engine, sources=["curated", "saved"], curated_ids=["order_count"], saved_ids=[answer.id])
@@ -262,6 +253,7 @@ def test_curated_and_saved_proposals_call_no_model(engine, server):
         ("curated", "order_count", "How many orders are there?"), ("saved", answer.id, answer.question)]
     assert all(p.ticked and p.chart == "auto" for p in proposals)
     assert server.calls == []
+    assert runs.calls == []
 
 
 def test_a_curated_query_with_a_required_param_or_out_of_scope_is_not_proposed(engine):
@@ -296,13 +288,16 @@ def test_asked_with_nothing_to_go_on_makes_no_model_call(engine, server):
     assert server.calls == []
 
 
-def test_asked_without_a_key_is_the_missing_key_error_and_the_rest_still_works(tmp_path, server):
+def test_asked_without_a_key_is_the_missing_key_error_before_anything_runs_and_the_rest_still_works(tmp_path, server):
     with _engine(_project(tmp_path, server, key=False)) as keyless:
         assert keyless.index.build().ok
         assert keyless.dashboards.propose_tiles("shop", user_context=ANALYST, sources=["curated"],
                                                curated_ids=["order_count"])
         with pytest.raises(MissingProviderKey):
             keyless.dashboards.propose_tiles("shop", user_context=ANALYST, sources=["asked"], metrics=["Revenue"])
+        with pytest.raises(MissingProviderKey):
+            keyless.dashboards.build("shop", tiles_of(("asked", None, "Q?")), user_context=ANALYST)
+        assert keyless.dashboards.list(user_context=ANALYST, status="draft") == []
         assert server.calls == []
 
 
@@ -351,11 +346,6 @@ def test_a_callers_own_key_makes_asked_work(tmp_path, server, monkeypatch):
 def test_a_metric_the_caller_cannot_read_is_not_sent_to_the_model(engine, server):
     propose(engine, sources=["asked"], metrics=["Pay", "Revenue"])
     assert "Pay" not in str(server.calls[0]["body"])
-
-
-def test_propose_runs_nothing(engine, runs):
-    propose(engine, curated_ids=["order_count"])
-    assert runs.calls == []
 
 
 # ---------------------------------------------------------------- build
@@ -529,14 +519,6 @@ def test_a_time_column_adds_the_between_filter(engine, runs):
     with pytest.raises(InvalidArgument):
         engine.dashboards.build("shop", tiles_of(("curated", "order_count", "a")), user_context=ANALYST,
                                 time_column="shop.main.salaries.amount")
-
-
-def test_asked_tiles_without_a_key_fail_before_anything_runs(tmp_path, server):
-    with _engine(_project(tmp_path, server, key=False)) as keyless:
-        assert keyless.index.build().ok
-        with pytest.raises(MissingProviderKey):
-            keyless.dashboards.build("shop", tiles_of(("asked", None, "Q?")), user_context=ANALYST)
-        assert keyless.dashboards.list(user_context=ANALYST, status="draft") == []
 
 
 def test_the_caller_is_required(engine):

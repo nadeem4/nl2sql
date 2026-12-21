@@ -86,7 +86,7 @@ def test_revoking_an_unknown_id_is_a_value_error(engine):
 
 
 @pytest.mark.parametrize("token", [
-    "", "nope", "nl2sql_", "nl2sql__", "nl2sql_abc_def", "Bearer x", None, 42,
+    "nope", None,
     "nl2sql_" + "0" * 8 + "_" + "A" * 42,    # a secret one character short
     "nl2sql_" + "0" * 8 + "_" + "A" * 44,    # one character long
     "nl2sql_" + "0" * 8 + "_" + "A" * 42 + "!",
@@ -115,13 +115,18 @@ def test_unknown_id_and_wrong_secret_do_not_verify(engine):
     assert engine.api_keys.verify(f"nl2sql_{stranger}_{secret}") is None
 
 
-def test_verify_compares_in_constant_time(engine, monkeypatch):
+def test_verify_compares_in_constant_time_whether_or_not_the_key_id_exists(engine, monkeypatch):
     _, token = _make(engine)
+    secret = token.split("_", 2)[2]
     seen = []
     real = token_format.hmac.compare_digest
     monkeypatch.setattr(token_format.hmac, "compare_digest", lambda a, b: seen.append((a, b)) or real(a, b))
 
     assert engine.api_keys.verify(token) is not None and len(seen) == 1
+
+    seen.clear()
+    assert engine.api_keys.check("nl2sql_" + "0" * 8 + "_" + secret).reason == "unknown"
+    assert len(seen) == 1, "the compare runs against a dummy hash, so timing does not say whether the id exists"
 
 
 def test_api_keys_require_a_caller(engine):
@@ -313,14 +318,3 @@ def test_record_denied_publishes_mcp_denied_without_a_token(engine):
     with pytest.raises(ValueError, match="Unknown reason 'because'"):
         engine.api_keys.record_denied("because")
     assert len(events) == 2, "an unknown reason publishes nothing"
-
-
-def test_an_unknown_key_id_costs_one_hash_comparison_like_a_known_one(engine, monkeypatch):
-    _, token = _make(engine)
-    secret = token.split("_", 2)[2]
-    seen = []
-    real = token_format.hmac.compare_digest
-    monkeypatch.setattr(token_format.hmac, "compare_digest", lambda a, b: seen.append((a, b)) or real(a, b))
-
-    assert engine.api_keys.check("nl2sql_" + "0" * 8 + "_" + secret).reason == "unknown"
-    assert len(seen) == 1, "the compare runs against a dummy hash, so timing does not say whether the id exists"

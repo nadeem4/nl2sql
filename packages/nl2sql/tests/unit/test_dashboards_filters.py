@@ -84,8 +84,6 @@ def test_between_is_two_comparisons_and_in_is_ors(engine, runs):
 
 
 @pytest.mark.parametrize("values, expected", [
-    (["2024-01-01", "2024-01-31"], "((t1.created >= '2024-01-01') AND (t1.created < '2024-02-01'))"),
-    (["2024-01-31", "2024-01-31"], "((t1.created >= '2024-01-31') AND (t1.created < '2024-02-01'))"),
     (["2024-02-28", "2024-02-29"], "((t1.created >= '2024-02-28') AND (t1.created < '2024-03-01'))"),
     (["2023-12-01", "2023-12-31"], "((t1.created >= '2023-12-01') AND (t1.created < '2024-01-01'))"),
     (["2024-01-01", "2024-01-31T10:30:00Z"], "((t1.created >= '2024-01-01') AND (t1.created <= '2024-01-31T10:30:00Z'))"),

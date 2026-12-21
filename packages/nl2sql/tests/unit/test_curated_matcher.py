@@ -198,7 +198,10 @@ CHOOSE_TOP = {"query_id": "shop.top_customers_by_revenue",
 # -- a match ------------------------------------------------------------------
 
 def test_a_match_runs_the_verified_sql_with_bound_params_and_fills_the_state(db):
-    out, server, _ = _run(db, CHOOSE_TOP)
+    from nl2sql.execution.artifacts import ArtifactStore
+    from nl2sql.storage.local import LocalResults
+
+    out, server, vector_store = _run(db, CHOOSE_TOP, datasource_id="shop")
 
     match = out["verified_match"]
     assert (match.datasource_id, match.query_id) == ("shop", "top_customers_by_revenue")
@@ -236,18 +239,13 @@ def test_a_match_runs_the_verified_sql_with_bound_params_and_fills_the_state(db)
     assert record["choice"]["query_id"] == "shop.top_customers_by_revenue"
     assert record["params"] == {"n": 2, "year": 2012}
 
-
-def test_the_rows_are_the_verified_querys_rows(db):
-    from nl2sql.execution.artifacts import ArtifactStore
-    from nl2sql.storage.local import LocalResults
-
-    out, _, _ = _run(db, CHOOSE_TOP)
-
-    [artifact] = out["artifact_refs"].values()
     assert (db.parent / "artifacts" / artifact.uri).is_file()
     frame = ArtifactStore(LocalResults(str(db.parent / "artifacts"))).read_parquet(artifact)
     assert frame["customer"].to_list() == ["Bo", "Ana"]
     assert frame["revenue"].to_list() == [8.0, 3.0]
+
+    assert vector_store.calls[0]["datasource_ids"] == ["shop"]
+    assert vector_store.calls[0]["k"] == settings.curated.match_top_k
 
 
 def test_a_query_without_params_matches_too(db):
@@ -266,13 +264,6 @@ def test_the_row_ceiling_is_enforced_by_the_executor_not_the_sql(db):
     assert output.artifact.row_count == 1
     assert output.row_cap == 1 and output.truncated is True
     assert "LIMIT :n" in output.sql_draft
-
-
-def test_only_the_pinned_datasource_is_searched(db):
-    _out, _, vector_store = _run(db, CHOOSE_TOP, datasource_id="shop")
-
-    assert vector_store.calls[0]["datasource_ids"] == ["shop"]
-    assert vector_store.calls[0]["k"] == settings.curated.match_top_k
 
 
 # -- each fallback --------------------------------------------------------------
@@ -325,14 +316,10 @@ def test_model_failed_when_nothing_answers_the_call(db):
     assert [c["name"] for c in server.calls] == ["VerifiedQueryChoice"]
 
 
-def test_unknown_query(db):
-    out, _, _ = _run(db, {"query_id": "shop.made_up", "params": [], "reason": ""})
-
-    _fell_back(out, "unknown_query")
-
-
-def test_a_real_query_that_was_not_a_candidate_is_unknown(db):
-    out, _, _ = _run(db, {"query_id": "shop.customer_count", "params": [], "reason": ""}, candidates=(TOP,))
+@pytest.mark.parametrize("query_id, candidates", [("shop.made_up", (TOP, COUNT)), ("shop.customer_count", (TOP,))],
+                         ids=["made_up", "real_but_not_a_candidate"])
+def test_unknown_query(db, query_id, candidates):
+    out, _, _ = _run(db, {"query_id": query_id, "params": [], "reason": ""}, candidates=candidates)
 
     _fell_back(out, "unknown_query")
 

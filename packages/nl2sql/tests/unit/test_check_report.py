@@ -16,8 +16,9 @@ def report(index="ok", datasources=(READY,), llm=None) -> CheckReport:
 
 
 @pytest.mark.parametrize("index", ["ok", "stale"])
-def test_ready_counts_stale_as_ready(index):
+def test_ready_counts_stale_as_ready_and_a_ready_report_has_no_problems(index):
     assert report(index=index).ready(keys_optional=False)
+    assert report().problems() == []
 
 
 @pytest.mark.parametrize("index", ["empty", "missing"])
@@ -59,7 +60,3 @@ def test_problems_name_no_secret():
     problems = report(datasources=[FAILED], llm={"planner": "key sk-live-123 rejected"}).problems()
 
     assert problems and not any("hunter2" in p or "sk-live-123" in p for p in problems)
-
-
-def test_a_ready_report_has_no_problems():
-    assert report().problems() == []

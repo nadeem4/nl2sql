@@ -47,16 +47,6 @@ def test_configured_base_url_overrides_the_openrouter_default():
     assert _base_url(registry.get_llm("default")).startswith("http://localhost:8000/v1")
 
 
-def test_openai_agent_keeps_the_stock_openai_endpoint():
-    registry = _registry()
-    registry.register_llm(
-        AgentConfig(provider="openai", model="gpt-4o", api_key="sk-test", name="default")
-    )
-
-    assert "openrouter" not in _base_url(registry.get_llm("default"))
-    assert "api.openai.com" in _base_url(registry.get_llm("default"))
-
-
 def test_ollama_agent_needs_no_key_and_points_at_the_local_daemon():
     registry = _registry()
     registry.register_llm(
@@ -101,6 +91,8 @@ def test_clients_are_built_up_front_and_cached():
 
 
 def test_missing_key_registers_but_fails_with_an_actionable_error_on_first_use(monkeypatch):
+    import openai
+
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     registry = _registry()
 
@@ -124,11 +116,8 @@ def test_missing_key_registers_but_fails_with_an_actionable_error_on_first_use(m
     # Not the raw upstream failure, which tells the user nothing actionable.
     assert "Missing credentials" not in message
 
-
-def test_missing_key_error_says_where_the_key_goes(monkeypatch):
-    """"Set OPENAI_API_KEY" is only actionable if it says *where*: the
-    environment, the .env next to nl2sql.yaml, or the llm section itself."""
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    # "Set OPENAI_API_KEY" is only actionable if it says *where*: the
+    # environment, the .env next to nl2sql.yaml, or the llm section itself.
     registry = _registry()
     registry.register_llm(
         AgentConfig(provider="openai", model="gpt-4o", name="default")
@@ -141,10 +130,6 @@ def test_missing_key_error_says_where_the_key_goes(monkeypatch):
     assert "OPENAI_API_KEY" in message and ".env next to nl2sql.yaml" in message
     assert "llm.agents.<agent>.api_key" in message
     assert "configs/llm.yaml" not in message and ".env.demo" not in message
-
-
-def test_missing_key_error_is_not_the_raw_openai_error(monkeypatch):
-    import openai
 
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     registry = _registry()
@@ -165,6 +150,12 @@ def test_provider_key_can_still_come_from_the_environment(monkeypatch):
     registry.register_llm(AgentConfig(provider="openai", model="gpt-4o", name="default"))
 
     assert "api.openai.com" in _base_url(registry.get_llm("default"))
+
+    explicit = _registry()
+    explicit.register_llm(AgentConfig(provider="openai", model="gpt-4o", api_key="sk-test", name="default"))
+
+    assert "openrouter" not in _base_url(explicit.get_llm("default"))
+    assert "api.openai.com" in _base_url(explicit.get_llm("default"))
 
 
 def test_get_llm_falls_back_to_the_default_agent():

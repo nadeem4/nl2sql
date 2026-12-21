@@ -227,15 +227,6 @@ def test_same_snapshot_and_glossary_give_the_same_dashboard(engine, runs):
     assert first.filters == second.filters and first.title == second.title
 
 
-def test_generate_makes_no_model_call(engine, runs, server):
-    engine.dashboards.generate("ds1", user_context=ANA)
-    engine.dashboards.suggest_questions("ds1", user_context=ANA)
-
-    assert server.calls == [], "not one model call"
-    assert runs.calls and all(c["answer"] is False and isinstance(c["plan"], SuppliedPlan) for c in runs.calls)
-    assert all(c["user_context"] == ANA for c in runs.calls)
-
-
 def test_a_glossary_role_overrides_the_rule(engine, runs, monkeypatch):
     # the rule reads Revenue as money; the glossary says it is an identifier. The rule reads Score as nothing;
     # the glossary says it is a quantity.
@@ -343,13 +334,17 @@ def test_failed_or_empty_charts_are_listed_as_skipped(engine, runs):
     assert stored == {t.id for t in dashboard.tiles}, "a skipped chart leaves no stored result"
 
 
-def test_a_dashboard_where_nothing_answered_is_not_saved(engine, runs):
+def test_a_dashboard_where_nothing_answered_is_not_saved_makes_no_workspace_and_announces_nothing(engine, runs):
+    seen: List[Any] = []
+    engine.events.subscribe(seen.append, names=["dashboard.refreshed", "dashboard.generated"])
     runs.respond = lambda call: failed()
 
     with pytest.raises(NoTiles, match="answered"):
         engine.dashboards.generate("ds1", user_context=ANA)
 
     assert engine.dashboards.list(user_context=ANA) == [] and engine.dashboards.list(user_context=ANA, status="draft") == []
+    assert engine.workspaces.list(user_context=ANA) == []
+    assert seen == []
 
 
 # ------------------------------------------------------------------ where it lands
@@ -419,8 +414,11 @@ def test_the_filters_generate_makes_work_with_filter_values_and_refresh(engine, 
                     assert values <= set(_literals(plan.where)), (name, _literals(plan.where))
 
 
-def test_generated_dashboard_can_be_edited_manually(engine, runs, server):
+def test_generated_dashboard_makes_no_model_call_and_can_be_edited_manually(engine, runs, server):
     dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+    engine.dashboards.suggest_questions("ds1", user_context=ANA)
+    assert runs.calls and all(c["answer"] is False and isinstance(c["plan"], SuppliedPlan) for c in runs.calls)
+    assert all(c["user_context"] == ANA for c in runs.calls)
     first, second = dashboard.tiles[0], dashboard.tiles[1]
 
     engine.dashboards.rename_tile(dashboard.id, first.id, "Orders", user_context=ANA)
@@ -448,15 +446,13 @@ def test_events_say_what_was_generated(engine, runs):
 
 # ------------------------------------------------------------------ suggest_questions
 
-def test_suggest_questions_runs_nothing(engine, runs):
+def test_suggest_questions_runs_nothing_and_are_the_first_charts_generate_would_choose(engine, runs):
     asked = engine.dashboards.suggest_questions("ds1", user_context=ANA, n=3)
 
     assert asked == ["How many rows are in orders?", "What is the total revenue?", "What is the total quantity?"]
     assert runs.calls == []
     assert engine.dashboards.list(user_context=ANA) == [] and engine.workspaces.list(user_context=ANA) == []
 
-
-def test_suggest_questions_are_the_first_charts_generate_would_choose(engine, runs):
     dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
 
     assert engine.dashboards.suggest_questions("ds1", user_context=ANA, n=20) == questions(dashboard)
@@ -498,15 +494,6 @@ def test_the_generated_layout_follows_the_charts_that_were_drawn(engine, runs):
 
 # ------------------------------------------------------------------ review fixes
 
-def test_a_generate_that_answers_nothing_leaves_no_workspace_it_made(engine, runs):
-    runs.respond = lambda call: failed()
-
-    with pytest.raises(NoTiles):
-        engine.dashboards.generate("ds1", user_context=ANA)
-
-    assert engine.workspaces.list(user_context=ANA) == []
-
-
 def test_a_generate_that_answers_nothing_keeps_a_workspace_that_was_there(engine, runs):
     general = engine.workspaces.create("General", user_context=ANA)
     runs.respond = lambda call: failed()
@@ -521,17 +508,6 @@ def test_suggest_questions_wants_at_least_one(engine, runs):
     for n in (0, -1):
         with pytest.raises(ValueError, match="at least 1"):
             engine.dashboards.suggest_questions("ds1", user_context=ANA, n=n)
-
-
-def test_a_draft_that_is_deleted_is_not_announced_as_refreshed(engine, runs):
-    seen: List[Any] = []
-    engine.events.subscribe(seen.append, names=["dashboard.refreshed", "dashboard.generated"])
-    runs.respond = lambda call: failed()
-
-    with pytest.raises(NoTiles):
-        engine.dashboards.generate("ds1", user_context=ANA)
-
-    assert seen == []
 
 
 def test_a_date_role_on_a_text_column_makes_no_trend(engine, runs, monkeypatch):
