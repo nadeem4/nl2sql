@@ -2852,11 +2852,8 @@ are three markers. A test may carry more than one.</p>
 <p>Everything under <code>packages/nl2sql/tests/integration/</code> is marked <code>integration</code>
 automatically by <code>packages/nl2sql/tests/conftest.py</code>, and everything under
 <code>packages/nl2sql/tests/realdb/</code> is marked <code>realdb</code> the same way. The <code>llm</code> marker is
-declared per module, next to a comment saying which call needs the key. Only
-four modules carry it - <code>test_ast_planner_real_data.py</code>,
-<code>test_decomposer_real_data.py</code>, <code>test_logical_validator_real_data.py</code> and
-<code>test_answer_synthesizer_real_data.py</code> - all of them nodes that call a chat
-model directly. Nothing else in the directory needs a key: indexing calls
+declared per module, next to a comment saying which call needs the key. No module
+carries it today. Nothing in the directory needs a key: indexing calls
 no model, so tests that index real data run key-free.</p>
 <p><code>.github/workflows/test.yml</code> has three test jobs over the source tree:</p>
 <ul>
@@ -2867,8 +2864,8 @@ no model, so tests that index real data run key-free.</p>
   version, serially (the embedder already uses every core), after writing a demo project and checking its connections (<code>nl2sql init --demo
   demo-ci</code> and <code>nl2sql --config demo-ci/nl2sql.yaml config check --connect</code>), key-free with the
   local embedder. The ONNX model is cached across runs. That
-  subset covers schema indexing, datasource resolution, schema retrieval,
-  aggregation and the local embedder against the real Chinook database; run
+  subset covers schema indexing, datasource resolution and the local
+  embedder against the real Chinook database; run
   it with <code>--collect-only -q</code> for the current list.</li>
 <li><strong><code>eval-gates</code></strong> runs in parallel with <code>integration</code>: the same demo project and model cache, then the three key-free eval gates (plans, retrieval, routing; see <a href="../../evals/#in-ci">Evals</a>) and the upload of their reports.</li>
 </ul>
@@ -2953,15 +2950,10 @@ release. Its <code>realdb-gate</code> job always runs and is the required check.
   wait for the live Space to serve it, then once more with its custom domain
   as <code>--url</code> (see
   <a href="../releasing/">Releasing</a>).</p>
-<p>Nothing selects <code>llm</code>. Those tests are run by hand with a key:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-2-1" id="__codelineno-2-1" name="__codelineno-2-1"></a><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>sk-...<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span>integration
-</code></pre></div>
-<p>Collection is not enough to keep these honest. Every test in the directory
+<p>Collection is not enough to keep these tests honest. Every test in the directory
 imports cleanly even when it calls a method that no longer exists, so rot shows
-up only at call time - which is the point of running the key-free subset in CI
-rather than gating on <code>--collect-only</code>. The subset is worth keeping wide: every
-test that can run without a key should, because the ones that cannot are never
-run by CI at all.</p>
+up only at call time - which is the point of running them in CI rather than
+gating on <code>--collect-only</code>.</p>
 <p><code>demo_project</code> (in <code>tests/conftest.py</code>, so <code>tests/integration</code> and <code>tests/e2e</code>
 both get it) builds one demo project per session, indexes it,
 then moves its <code>.nl2sql</code> aside and leaves a file of that name, so no test can
