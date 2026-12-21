@@ -36,11 +36,8 @@ are three markers. A test may carry more than one.
 Everything under `packages/nl2sql/tests/integration/` is marked `integration`
 automatically by `packages/nl2sql/tests/conftest.py`, and everything under
 `packages/nl2sql/tests/realdb/` is marked `realdb` the same way. The `llm` marker is
-declared per module, next to a comment saying which call needs the key. Only
-four modules carry it - `test_ast_planner_real_data.py`,
-`test_decomposer_real_data.py`, `test_logical_validator_real_data.py` and
-`test_answer_synthesizer_real_data.py` - all of them nodes that call a chat
-model directly. Nothing else in the directory needs a key: indexing calls
+declared per module, next to a comment saying which call needs the key. No module
+carries it today. Nothing in the directory needs a key: indexing calls
 no model, so tests that index real data run key-free.
 
 `.github/workflows/test.yml` has three test jobs over the source tree:
@@ -52,8 +49,8 @@ no model, so tests that index real data run key-free.
   version, serially (the embedder already uses every core), after writing a demo project and checking its connections (`nl2sql init --demo
   demo-ci` and `nl2sql --config demo-ci/nl2sql.yaml config check --connect`), key-free with the
   local embedder. The ONNX model is cached across runs. That
-  subset covers schema indexing, datasource resolution, schema retrieval,
-  aggregation and the local embedder against the real Chinook database; run
+  subset covers schema indexing, datasource resolution and the local
+  embedder against the real Chinook database; run
   it with `--collect-only -q` for the current list.
 - **`eval-gates`** runs in parallel with `integration`: the same demo project and model cache, then the three key-free eval gates (plans, retrieval, routing; see [Evals](../evals/index.md#in-ci)) and the upload of their reports.
 
@@ -114,18 +111,10 @@ Three more jobs test the package rather than the source tree:
   as `--url` (see
   [Releasing](releasing.md)).
 
-Nothing selects `llm`. Those tests are run by hand with a key:
-
-```bash
-OPENAI_API_KEY=sk-... pytest -m integration
-```
-
-Collection is not enough to keep these honest. Every test in the directory
+Collection is not enough to keep these tests honest. Every test in the directory
 imports cleanly even when it calls a method that no longer exists, so rot shows
-up only at call time - which is the point of running the key-free subset in CI
-rather than gating on `--collect-only`. The subset is worth keeping wide: every
-test that can run without a key should, because the ones that cannot are never
-run by CI at all.
+up only at call time - which is the point of running them in CI rather than
+gating on `--collect-only`.
 
 `demo_project` (in `tests/conftest.py`, so `tests/integration` and `tests/e2e`
 both get it) builds one demo project per session, indexes it,

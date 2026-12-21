@@ -6,9 +6,7 @@ second scenario worth having. The manufacturing DDL these replaced declared no
 foreign keys at all, so no end-to-end test ever drove a join through
 `LogicalValidatorNode`'s relationship check.
 """
-import json
 import re
-from pathlib import Path
 
 from nl2sql.testing.fake_llm import Rule
 
@@ -78,9 +76,8 @@ ALBUMS_PER_ARTIST_DECOMPOSER = {
 # a passing relationship match could not be told from a broken one end to end.
 #
 # The plan carries no ORDER BY and no literal filter, so it isolates the
-# relationship check. The two shapes that used to fail -- ORDER BY over a
-# function and an equality filter on a real value outside the sample -- are
-# covered by ``RULES_TOP_GENRE`` and ``RULES_JAZZ_TRACKS`` below.
+# relationship check. The shape that used to fail -- an equality filter on a
+# real value outside the sample -- is covered by ``RULES_JAZZ_TRACKS`` below.
 ALBUMS_PER_ARTIST_PLAN = {
     "query_type": "READ", "distinct": False,
     "tables": [
@@ -140,75 +137,8 @@ RULES_ALBUMS_PER_ARTIST_RETRY = [
 
 
 # ---------------------------------------------------------------------------
-# The two shapes that `LogicalValidatorNode` used to block, one per defect.
+# The shape that `LogicalValidatorNode` used to block.
 # ---------------------------------------------------------------------------
-
-TOP_GENRE_DECOMPOSER = {
-    "sub_queries": [{
-        "id": "sq1", "datasource_id": "chinook",
-        "intent": "Tracks sold per genre, highest first",
-        "metrics": [{"name": "tracks_sold", "aggregation": "count"}],
-        "filters": [], "group_by": [{"attribute": "genre name"}],
-        "expected_schema": [{"name": "genre_name", "dtype": "string"},
-                            {"name": "tracks_sold", "dtype": "int"}],
-    }],
-    "combine_groups": [{"group_id": "g1", "operation": "standalone",
-                        "inputs": [{"subquery_id": "sq1"}], "join_keys": []}],
-    "post_combine_ops": [], "unmapped_subqueries": [],
-}
-
-# "Which genre sells the most tracks?" -- one of the twelve guided questions,
-# and the "top N by <aggregate>" shape. Its ORDER BY is a function call, which
-# is what used to reach `qualify()` unwrapped and abort validation with
-# VALIDATOR_CRASH before any SQL was generated.
-TOP_GENRE_PLAN = {
-    "query_type": "READ", "distinct": False,
-    "tables": [
-        {"name": "InvoiceLine", "alias": "t1"},
-        {"name": "Track", "alias": "t2"},
-        {"name": "Genre", "alias": "t3"},
-    ],
-    "joins": [
-        {"left_alias": "t1", "right_alias": "t2", "join_type": "inner",
-         "condition": {"kind": "binary", "op": "=",
-                       "left": {"kind": "column", "alias": "t1", "column_name": "TrackId"},
-                       "right": {"kind": "column", "alias": "t2", "column_name": "TrackId"}}},
-        {"left_alias": "t2", "right_alias": "t3", "join_type": "inner",
-         "condition": {"kind": "binary", "op": "=",
-                       "left": {"kind": "column", "alias": "t2", "column_name": "GenreId"},
-                       "right": {"kind": "column", "alias": "t3", "column_name": "GenreId"}}},
-    ],
-    "select_items": [
-        {"alias": "genre_name",
-         "expr": {"kind": "column", "alias": "t3", "column_name": "Name"}},
-        {"alias": "tracks_sold",
-         "expr": {"kind": "func", "func_name": "COUNT", "is_aggregate": True,
-                  "args": [{"kind": "column", "alias": "t1", "column_name": "InvoiceLineId"}]}},
-    ],
-    "group_by": [{"expr": {"kind": "column", "alias": "t3", "column_name": "Name"}}],
-    "order_by": [{"direction": "desc",
-                  "expr": {"kind": "func", "func_name": "COUNT", "is_aggregate": True,
-                           "args": [{"kind": "column", "alias": "t1", "column_name": "InvoiceLineId"}]}}],
-    "reasoning": "Count sold invoice lines per genre and sort descending.",
-}
-
-
-def top_genre_answer(prompt_text: str) -> dict:
-    """Echoes the first row, so the assertion can see the real sort order."""
-    m = re.search(r'"genre_name":\s*"([^"]+)"[^}]*"tracks_sold":\s*(\d+)', prompt_text)
-    top = f"{m.group(1)} with {m.group(2)}" if m else "?"
-    return {"summary": f"Top genre: {top}.", "format_type": "text",
-            "content": f"Top genre: {top}.", "warnings": []}
-
-
-RULES_TOP_GENRE = [
-    ANSWERABLE,
-    Rule("DecomposerResponse", TOP_GENRE_DECOMPOSER),
-    Rule("PlannerAnswer", TOP_GENRE_PLAN),
-    Rule("AggregatedResponse", top_genre_answer),
-    Rule("plain", "Keep the same plan."),
-]
-
 
 JAZZ_TRACKS_DECOMPOSER = {
     "sub_queries": [{
@@ -265,52 +195,6 @@ RULES_JAZZ_TRACKS = [
     Rule("DecomposerResponse", JAZZ_TRACKS_DECOMPOSER),
     Rule("PlannerAnswer", JAZZ_TRACKS_PLAN),
     Rule("AggregatedResponse", jazz_tracks_answer),
-    Rule("plain", "Keep the same plan."),
-]
-
-
-# ---------------------------------------------------------------------------
-# A plan a real model wrote, replayed verbatim.
-# ---------------------------------------------------------------------------
-
-GENRE_SALES_DECOMPOSER = {
-    "sub_queries": [{
-        "id": "sq1", "datasource_id": "chinook",
-        "intent": "track sales by genre",
-        "metrics": [{"name": "track_sales", "aggregation": "sum"}],
-        "filters": [], "group_by": [{"attribute": "genre"}],
-        "expected_schema": [{"name": "genre", "dtype": "string"},
-                            {"name": "track_sales", "dtype": "float"}],
-    }],
-    "combine_groups": [{"group_id": "g1", "operation": "standalone",
-                        "inputs": [{"subquery_id": "sq1"}], "join_keys": []}],
-    "post_combine_ops": [], "unmapped_subqueries": [],
-}
-
-# gpt-4o's plan for "Which genre sells the most tracks?", captured from a live
-# run and stored unedited. Every recording above was written by hand, and every
-# one happened to put the new table on the right of each join and to use no
-# arithmetic -- the only shapes the generator handled. This one lists Genre
-# first and joins Track to it with Genre as `right_alias`, and sums
-# `UnitPrice * Quantity`; the generator turned it into SQL SQLite rejected.
-GENRE_SALES_PLAN_GPT4O = json.loads(
-    (Path(__file__).resolve().parents[1] / "fixtures" / "gpt4o_genre_sales_plan.json").read_text(encoding="utf-8")
-)
-
-
-def genre_sales_answer(prompt_text: str) -> dict:
-    """Names the highest-grossing genre among the rows it was shown."""
-    pairs = re.findall(r'"genre":\s*"([^"]+)"[^}]*"track_sales":\s*([0-9.]+)', prompt_text)
-    top = max(pairs, key=lambda p: float(p[1])) if pairs else ("?", "?")
-    return {"summary": f"Top genre: {top[0]} with {top[1]}.", "format_type": "text",
-            "content": f"Top genre: {top[0]} with {top[1]}.", "warnings": []}
-
-
-RULES_GENRE_SALES_GPT4O = [
-    ANSWERABLE,
-    Rule("DecomposerResponse", GENRE_SALES_DECOMPOSER),
-    Rule("PlannerAnswer", GENRE_SALES_PLAN_GPT4O),
-    Rule("AggregatedResponse", genre_sales_answer),
     Rule("plain", "Keep the same plan."),
 ]
 

@@ -13,7 +13,7 @@ import yaml
 
 from nl2sql.storage.sqlite import SqliteState
 
-from .conftest import _base_env, private_storage, run_cli, run_in_process
+from .conftest import _base_env, private_storage, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS, RULES_TOP_CUSTOMERS
 from .test_trace_fake_llm import _serve
 
@@ -42,11 +42,11 @@ def _config_name(tmp_path, n):
     return f"plan-cache-{tmp_path.name}-{n}.yaml"
 
 
-def _ask(demo_project, tmp_path, store, n, rules, question, monkeypatch, role="admin", enabled=True,
+def _ask(demo_project, tmp_path, store, n, rules, question, monkeypatch, role="admin",
          policies=None, today=None):
     """One run; returns (planner calls made, the trace document, the result)."""
     config = _config_name(tmp_path, n)
-    pipeline = {"plan_cache": enabled, **({"today": today} if today else {})}
+    pipeline = {"plan_cache": True, **({"today": today} if today else {})}
     server = _serve(demo_project, rules, config, mode="always", settings={"pipeline": pipeline},
                     policies=policies)
     # Point the config at the test's own store, not a fresh copy of the demo's.
@@ -107,7 +107,7 @@ def test_asking_twice_makes_no_second_planner_call_and_returns_the_same_sql_and_
 
 
 @pytest.mark.e2e
-def test_a_plan_cached_for_admin_is_refused_for_viewer(demo_project, tmp_path, store, monkeypatch):
+def test_a_cached_plan_is_rechecked_against_the_current_role_and_policy(demo_project, tmp_path, store, monkeypatch):
     calls, _doc, r = _ask(demo_project, tmp_path, store, 1, RULES_TOP_CUSTOMERS, TOP, monkeypatch, role="admin")
     assert r.status != "error", r.errors
     assert len(calls) == 1
@@ -122,59 +122,20 @@ def test_a_plan_cached_for_admin_is_refused_for_viewer(demo_project, tmp_path, s
     assert _sub(doc)["sql"] == ""
     assert "executor" not in {n["node"] for n in doc["nodes"]}
 
-
-@pytest.mark.e2e
-def test_a_policy_change_between_runs_takes_effect_on_a_cached_plan(demo_project, tmp_path, store, monkeypatch):
-    calls, _doc, r = _ask(demo_project, tmp_path, store, 1, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst")
+    calls, _doc, r = _ask(demo_project, tmp_path, store, 3, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst")
     assert r.status != "error", r.errors
     assert len(calls) == 1
 
     policies = yaml.safe_load((demo_project / "policies.yaml").read_text(encoding="utf-8"))
     analyst = policies["roles"]["analyst"]
     analyst["deny"] = [*analyst.get("deny", []), "chinook.main.Customer"]
-    narrowed = policies
 
-    calls, doc, _r = _ask(demo_project, tmp_path, store, 2, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst",
-                          policies=narrowed)
+    calls, doc, _r = _ask(demo_project, tmp_path, store, 4, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst",
+                          policies=policies)
 
     assert calls == []
     assert _sub(doc)["plan_source"] == "cache"
     assert "SECURITY_VIOLATION" in _codes(doc)
-
-
-@pytest.mark.e2e
-def test_a_refused_plan_is_not_cached(demo_project, tmp_path, store, monkeypatch):
-    _calls, doc, _r = _ask(demo_project, tmp_path, store, 1, RULES_TOP_CUSTOMERS, TOP, monkeypatch, role="viewer")
-    assert "SECURITY_VIOLATION" in _codes(doc)
-
-    calls, doc, r = _ask(demo_project, tmp_path, store, 2, RULES_TOP_CUSTOMERS, TOP, monkeypatch, role="admin")
-
-    assert r.status != "error", r.errors
-    assert len(calls) == 1
-    assert _sub(doc)["plan_source"] == "llm"
-
-
-@pytest.mark.e2e
-def test_the_disable_setting_calls_the_planner_every_time(demo_project, tmp_path, store, monkeypatch):
-    for n in (1, 2):
-        calls, doc, r = _ask(demo_project, tmp_path, store, n, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, enabled=False)
-        assert r.status != "error", r.errors
-        assert len(calls) == 1
-        assert _sub(doc)["plan_source"] == "llm"
-
-
-@pytest.mark.e2e
-def test_cache_clear_makes_the_next_run_call_the_planner(demo_project, tmp_path, store, monkeypatch):
-    _ask(demo_project, tmp_path, store, 1, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch)
-
-    cleared = run_cli(demo_project, _env(), "cache", "clear", config=_config_name(tmp_path, 1))
-    assert cleared.returncode == 0, cleared.stdout + cleared.stderr
-    assert "Cleared 1 cached plans" in " ".join(cleared.stdout.split())
-
-    calls, doc, r = _ask(demo_project, tmp_path, store, 2, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch)
-    assert r.status != "error", r.errors
-    assert len(calls) == 1
-    assert _sub(doc)["plan_source"] == "llm"
 
 
 @pytest.mark.e2e

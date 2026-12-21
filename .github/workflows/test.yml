@@ -100,10 +100,8 @@ jobs:
           pip install -e packages/sdk -e "packages/nl2sql[postgres,duckdb,anthropic,otel,mcp]" -e packages/api -e nl2sql-cli pytest pytest-randomly pytest-xdist
 
       # Anything needing generated demo data or a downloaded model is marked
-      # `integration` and runs in the job below. Only the four modules whose
-      # node under test calls a chat model are marked `llm`; those run nowhere
-      # in CI. Tests marked `realdb` need the test bed's real servers and run
-      # in realdb.yml.
+      # `integration` and runs in the job below. Tests marked `realdb` need
+      # the test bed's real servers and run in realdb.yml.
       - name: Run tests
         run: pytest -n auto --durations=25 -m "not integration and not realdb"
 
@@ -151,8 +149,8 @@ jobs:
           nl2sql --config demo-ci/nl2sql.yaml config check --connect
           test ! -e demo-ci/.nl2sql
 
-      # Indexing, datasource resolution, schema retrieval, aggregation,
-      # physical validation and the local embedder -- plus tests/e2e, which
+      # Indexing, datasource resolution, physical validation and the local
+      # embedder -- plus tests/e2e, which
       # generates its own Chinook demo in a temp directory and drives the whole
       # graph through `nl2sql.testing.fake_llm`, an OpenAI-compatible fake, so
       # a full question-to-answer run is covered here with no API key. The
