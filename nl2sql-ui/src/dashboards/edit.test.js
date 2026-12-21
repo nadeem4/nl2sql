@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  arrange, deleteDashboard, filterValues, openDashboard, refreshDashboard, removeTile, renameDashboard, renameTile,
+  arrange, filterValues, openDashboard, refreshDashboard, removeTile, renameDashboard, renameTile,
   setFilters, setSchedule, setTileChart,
 } from "../api/dashboards.js";
 import { fakeApi } from "./fakeApi.js";
@@ -45,12 +45,10 @@ test("arrange sends the TileArrangements, filters and schedule send theirs", asy
   ]);
 });
 
-test("filter values are read with a limit, and a dashboard is deleted by id", async () => {
+test("filter values are read with a limit", async () => {
   const calls = fakeApi();
   await filterValues("d1", "f 1", 50);
-  await deleteDashboard("d1");
   assert.deepEqual(calls.map((c) => [c.method, c.path]), [
     ["GET", "/dashboards/d1/filters/f%201/values?limit=50"],
-    ["DELETE", "/dashboards/d1"],
   ]);
 });

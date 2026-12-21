@@ -1,7 +1,7 @@
 // Run with `npm test` (node's built-in runner; no test dependency).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MODELS_STORE, chosenCount, providersNeeded, readModels, writeModel } from "./hostedModels.js";
+import { MODELS_STORE, providersNeeded, readModels, writeModel } from "./hostedModels.js";
 
 function fakeStorage(initial = {}) {
   const store = { ...initial };
@@ -77,10 +77,4 @@ test("the providers the choices need are named once each", () => {
   assert.deepEqual(providersNeeded(models), ["anthropic", "openai"]);
   assert.deepEqual(providersNeeded({}), []);
   assert.deepEqual(providersNeeded(null), []);
-});
-
-test("the count is how many steps are off the default", () => {
-  assert.equal(chosenCount({ astplanner: "openai:gpt-4.1" }), 1);
-  assert.equal(chosenCount({}), 0);
-  assert.equal(chosenCount(null), 0);
 });

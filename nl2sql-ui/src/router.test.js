@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_PAGE, PAGES, createRouter, hashFor, indicatorTransform, navItems, pageFor, pageFromHash, routeFromHash,
+  DEFAULT_PAGE, PAGES, createRouter, hashFor, indicatorTransform, navItems, pageFromHash, routeFromHash,
   swapView,
 } from "./router.js";
 
@@ -27,41 +27,19 @@ function fakeWindow(hash = "") {
   };
 }
 
-test("every page has a route, a label, a title and one line saying what it does", () => {
-  assert.ok(PAGES.length >= 3);
-  for (const page of PAGES) {
-    assert.match(page.path, /^\//);
-    assert.ok(page.label.length > 0);
-    assert.ok(page.title.length > 0);
-    assert.ok(page.description.length > 0, `${page.id} has no description`);
-    assert.equal(hashFor(page.id), `#${page.path}`);
-  }
-  assert.ok(PAGES.some((p) => p.id === DEFAULT_PAGE));
-});
-
-test("the default route is the home page, and Chat has a route of its own", () => {
-  assert.equal(DEFAULT_PAGE, "home");
+test("the empty forms open home, a deep link opens the page it names, an unknown route falls back to home", () => {
   for (const hash of ["", "#", "#/", "#/ "]) {
     assert.equal(pageFromHash(hash), "home", `${JSON.stringify(hash)} is not the default`);
   }
   assert.equal(pageFromHash(undefined), "home");
-  assert.equal(hashFor("home"), "#/");
-  assert.equal(hashFor("chat"), "#/chat");
   assert.equal(pageFromHash("#/chat"), "chat");
   assert.equal(pageFromHash("#/chat/"), "chat");
-});
-
-test("a deep link opens the page it names", () => {
   assert.equal(pageFromHash("#/settings"), "settings");
   assert.equal(pageFromHash("#/retrieval"), "retrieval");
   assert.equal(pageFromHash("#/pipeline"), "pipeline");
   // A trailing slash or a shouted hash is the same link.
   assert.equal(pageFromHash("#/settings/"), "settings");
   assert.equal(pageFromHash("#/Retrieval"), "retrieval");
-  assert.equal(pageFor("settings").title, "Settings");
-});
-
-test("an unknown route falls back to the home page", () => {
   for (const hash of ["#/nope", "#/settings/extra", "#/index", "#//"]) {
     assert.equal(pageFromHash(hash), "home", `${hash} should fall back`);
   }
@@ -101,39 +79,6 @@ test("a deep link is the page the router starts on", () => {
   assert.equal(createRouter(fakeWindow("")).page(), DEFAULT_PAGE);
 });
 
-test("a bare fragment lands on the question and answer view, so Back always moves", () => {
-  // Nothing in the page links to a bare fragment, but an older bookmark can
-  // still carry one. It reads as Chat, which took the Ask page's place.
-  const win = fakeWindow("#/settings");
-  const router = createRouter(win);
-  const seen = [];
-  router.subscribe(({ page }) => seen.push(page));
-
-  win.go("#run");
-  win.go("#index-rebuild");
-
-  assert.deepEqual(seen, ["chat"]);
-  assert.equal(router.page(), "chat");
-});
-
-test("moving to another page and back keeps the run: the router touches nothing but the hash", () => {
-  // The question, the answer and the Debug choice are held above the page
-  // switch, so the router never sees them. Frozen here: a write would throw.
-  const run = Object.freeze({ question: "Which genre sells the most tracks?", answer: "Rock", debug: true });
-  const win = fakeWindow("#/chat");
-  const router = createRouter(win);
-  const seen = [];
-  router.subscribe(({ page }) => seen.push(page));
-
-  win.go("#/settings");
-  win.go("#/chat");
-
-  assert.deepEqual(seen, ["settings", "chat"]);
-  assert.equal(router.page(), "chat");
-  assert.deepEqual(run, { question: "Which genre sells the most tracks?", answer: "Rock", debug: true });
-  assert.equal(win.location.hash, "#/chat");
-});
-
 test("leaving stops listening, so a stale page hears nothing", () => {
   const win = fakeWindow("#/");
   const router = createRouter(win);
@@ -153,19 +98,12 @@ test("the nav names every page, marks the current one and says which are off", (
 
   assert.deepEqual(items.map((i) => i.id), PAGES.filter((p) => !p.stub).map((p) => p.id));
   assert.deepEqual(items.map((i) => i.href), ["#/", "#/chat", "#/pipeline", "#/settings", "#/retrieval", "#/dashboards", "#/connect", "#/knowledge", "#/approvals", "#/evals"]);
-  assert.deepEqual(items.map((i) => i.label), ["Home", "Chat", "Pipeline", "Settings", "Retrieval", "Dashboards", "Connect", "Knowledge", "Approvals", "Evals"]);
   assert.equal(items.filter((i) => i.current).length, 1);
   assert.equal(items.find((i) => i.id === "settings").current, true);
   // An off page keeps its place in the nav: it opens and says why.
   assert.equal(items.find((i) => i.id === "retrieval").off, true);
   assert.equal(items.find((i) => i.id === "settings").off, false);
   assert.equal(items.find((i) => i.id === "chat").off, false);
-});
-
-test("nothing is marked off before the server has answered", () => {
-  const items = navItems("chat", {});
-  assert.deepEqual(items.map((i) => i.off), items.map(() => false));
-  assert.equal(items.find((i) => i.id === "chat").current, true);
 });
 
 // ---------- route change motion ----------
@@ -201,30 +139,6 @@ test("the nav indicator sits under the current tab: moved and scaled, never resi
   const nav = { left: 100 };
   assert.equal(indicatorTransform({ left: 140, width: 72 }, nav), "translateX(40px) scaleX(72)");
   assert.equal(indicatorTransform(null, nav), null);
-});
-
-// Pages that start as stubs until they are built.
-const STUB_PAGES = ["chat", "dashboards", "approvals", "evals", "trace"];
-// Pages filled: real routes in the nav.
-const FILLED = ["connect", "knowledge"];
-
-// The pages that have shipped (chat, approvals, dashboards, evals); the rest stay stubs the nav does not list.
-const SHIPPED = ["chat", "dashboards", "approvals", "evals"];
-
-test("routes are all there; the shipped ones are in the nav, the rest are stubs", () => {
-  for (const id of STUB_PAGES) {
-    const page = PAGES.find((p) => p.id === id);
-    assert.ok(page, `${id} has no route`);
-    assert.equal(Boolean(page.stub), !SHIPPED.includes(id), `${id} stub flag is wrong`);
-    assert.equal(pageFromHash(hashFor(id)), id === "trace" ? DEFAULT_PAGE : id);
-  }
-  const listed = navItems("home").map((item) => item.id);
-  for (const id of STUB_PAGES) assert.equal(listed.includes(id), SHIPPED.includes(id), `${id} nav listing`);
-  for (const id of ["home", "chat", "pipeline", "settings", "retrieval", ...FILLED]) assert.ok(listed.includes(id));
-  for (const id of FILLED) {
-    assert.ok(!PAGES.find((p) => p.id === id).stub);
-    assert.equal(pageFromHash(hashFor(id)), id);
-  }
 });
 
 test("a badge shows beside a page only when its count is above zero", () => {

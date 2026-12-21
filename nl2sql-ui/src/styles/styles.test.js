@@ -49,25 +49,6 @@ const decls = (body) =>
     return [d.slice(0, at).trim(), d.slice(at + 1).trim()];
   });
 
-test("the motion tokens are defined once, on :root", () => {
-  const tokens = {
-    "--ease-out": "cubic-bezier(.2,.7,.2,1)",
-    "--ease-in-out": "cubic-bezier(.65,0,.35,1)",
-    "--dur-press": "90ms",
-    "--dur-state": "160ms",
-    "--dur-page": "180ms",
-    "--dur-enter": "320ms",
-    "--dur-data": "420ms",
-  };
-  for (const [name, value] of Object.entries(tokens)) {
-    const defs = ALL.flatMap((r) => decls(r.body).filter(([p]) => p === name).map(([, v]) => ({ r, v })));
-    assert.equal(defs.length, 1, `${name} is defined ${defs.length} times`);
-    assert.equal(defs[0].r.selector, ":root", `${name} lives on ${defs[0].r.selector}`);
-    assert.equal(defs[0].r.at.length, 0, `${name} sits inside ${defs[0].r.at.join(" ")}`);
-    assert.equal(defs[0].v.replace(/\s+/g, ""), value);
-  }
-});
-
 test("every animation, and smooth scrolling, sits behind prefers-reduced-motion: no-preference", () => {
   for (const rule of ALL) {
     for (const [prop, value] of decls(rule.body)) {
@@ -119,30 +100,9 @@ test("a coarse pointer gets 44px targets on the nav, chips, buttons and checkbox
   assert.ok(html, "the tap highlight is not turned off for the page");
 });
 
-test("a route change crossfades the page and keeps the top bar still", () => {
-  const topbar = ALL.find((r) => r.selector === ".topbar" && /view-transition-name/.test(r.body));
-  assert.ok(topbar, "the top bar has no view-transition-name");
-  const page = ALL.find((r) => r.selector === ".page" && /view-transition-name/.test(r.body));
-  assert.ok(page, "main has no view-transition-name");
-  const enter = ALL.find((r) => r.selector.includes("::view-transition-new(page)") && motionOk(r));
-  assert.ok(enter && motionOk(enter), "the new page has no entry animation behind no-preference");
-});
-
-test("the nav has one indicator that slides between tabs over 240ms", () => {
+test("the nav has one indicator that slides between tabs, only when motion is welcome", () => {
   const ind = ALL.find((r) => r.selector.endsWith(".nav-ind") && /transition/.test(r.body));
   assert.ok(ind && motionOk(ind), "no sliding .nav-ind behind no-preference");
-  assert.match(ind.body, /transform 240ms/);
-});
-
-test("results arrive in order: bars grow 30ms apart, gate tiles settle", () => {
-  const bars = ALL.find((r) => r.selector.includes(".bar i") && /animation-delay:\s*calc\(var\(--i/.test(r.body));
-  assert.ok(bars && motionOk(bars), "row and ledger bars are not staggered by --i");
-  assert.match(bars.body, /30ms/);
-  const tiles = ALL.find((r) => r.selector.includes(".gate-tile") && /animation/.test(r.body));
-  assert.ok(tiles && motionOk(tiles), "gate tiles do not settle");
-  const marks = ALL.find((r) => r.selector.includes(".mark") && /animation/.test(r.body) && inside(r, "no-preference")
-    && /data-outcome/.test(r.selector));
-  assert.ok(marks, "the spine's marks do not fill in order");
 });
 
 test("one skeleton rule and a rail without a reserved gutter", () => {

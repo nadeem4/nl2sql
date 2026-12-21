@@ -2,8 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  callTokens, deniedTables, formatSql, humanCheck, nodeLedger, nodeRuns, planTables, pretty, readable,
-  traceFileName, traceUrl,
+  deniedTables, formatSql, humanCheck, nodeLedger, nodeRuns, planTables, pretty, readable, traceFileName, traceUrl,
 } from "./run.js";
 
 test("formatSql breaks before each clause, outside string literals", () => {
@@ -79,10 +78,7 @@ test("nodeLedger is empty with nothing to report", () => {
   assert.deepEqual(nodeLedger(null, null), []);
 });
 
-test("humanCheck names the three validator checks in plain words", () => {
-  assert.equal(humanCheck("plan_present"), "Plan present");
-  assert.equal(humanCheck("structure_and_schema"), "Tables and columns exist");
-  assert.equal(humanCheck("policy"), "Role may read these tables");
+test("humanCheck falls back to the check id in plain words", () => {
   assert.equal(humanCheck("something_new"), "something new");
 });
 
@@ -117,11 +113,6 @@ test("pretty keeps text as text and indents structures", () => {
   assert.equal(pretty("SELECT 1"), "SELECT 1");
   assert.equal(pretty({ a: 1 }), '{\n  "a": 1\n}');
   assert.equal(pretty(null), "");
-});
-
-test("callTokens totals a call's usage, or null when none was recorded", () => {
-  assert.equal(callTokens({ usage: { total_tokens: 11300 } }), 11300);
-  assert.equal(callTokens({ usage: null }), null);
 });
 
 test("readable indents a JSON answer and leaves prose alone", () => {

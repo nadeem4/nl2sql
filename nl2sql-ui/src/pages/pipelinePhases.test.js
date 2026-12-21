@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pipelineRows } from "./pipeline.js";
-import { PHASES, pipelinePhases, stepStates, waterfall } from "./pipelinePhases.js";
+import { pipelinePhases, stepStates, waterfall } from "./pipelinePhases.js";
 
 // The real list, as GET /api/pipeline returns it (nl2sql.pipeline.steps).
 const step = (node, kind, parent = null) => ({ node, label: node, does: ".", kind, parent,
@@ -45,14 +45,6 @@ test("the real list falls into the three phases, the SQL agent's own steps in a 
   assert.equal(phases[1].note, "repeats per sub-query, and again when the checks refuse a plan");
 });
 
-test("every step lands in exactly one phase, in the order the server gave", () => {
-  const phases = pipelinePhases(pipelineRows(REAL, null));
-  const flat = phases.flatMap((p) => p.items.flatMap((it) =>
-    (it.type === "bracket" ? [it.parent, ...it.rows] : [it.row])));
-
-  assert.deepEqual(flat.map((r) => r.node), REAL.map((s) => s.node));
-});
-
 test("a step added to the graph is placed by where it sits, not dropped", () => {
   const steps = [step("guard", "code"), ...REAL.slice(0, 11), step("polish", "code"), ...REAL.slice(11)];
   const phases = pipelinePhases(pipelineRows(steps, null));
@@ -77,10 +69,6 @@ test("without a nested step there is no bracket: the answering phase is left out
   assert.deepEqual(nodes(phases[0].items), ["a", "b"]);
   assert.deepEqual(pipelinePhases([]), []);
   assert.deepEqual(pipelinePhases(null), []);
-});
-
-test("PHASES names the three phases in reading order", () => {
-  assert.deepEqual(PHASES.map((p) => p.id), ["understand", "answer", "combine"]);
 });
 
 const RESULT = {

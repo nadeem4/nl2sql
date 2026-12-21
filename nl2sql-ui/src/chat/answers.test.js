@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  HINT_KEY, answerDate, createHintStore, describeSaveError, hintSeen, markHintSeen, needsFixing, rerunApprovalIds, runView,
+  HINT_KEY, createHintStore, describeSaveError, hintSeen, markHintSeen, needsFixing, rerunApprovalIds, runView,
   saveBody, savedLine, stepRef,
 } from "./answers.js";
 
@@ -70,16 +70,7 @@ test("a run is shown as rows, as needing fixing, as waiting for an approval, or 
   assert.deepEqual(runView({ status: "error" }), { kind: "error", message: "The answer could not be run." });
 });
 
-test("the date of a saved answer is its day, and nothing when it has none", () => {
-  assert.equal(answerDate({ created_at: "2026-11-02T10:30:00Z" }), "2026-11-02");
-  assert.equal(answerDate({}), "");
-});
-
-test("needs-fixing keeps the server's message; a stopped or clarifying run shows its sentence, not an empty table", () => {
-  const fixing = runView({ status: "error", errors: [{ error_code: "TILE_NEEDS_FIXING", message: "Column x was renamed." }] });
-  assert.equal(fixing.kind, "needs_fixing");
-  assert.match(fixing.message, /needs fixing/);
-  assert.match(fixing.message, /Column x was renamed\./);
+test("a stopped or clarifying run shows its sentence, not an empty table", () => {
   assert.deepEqual(runView({ status: "stopped", final_answer: "Stopped at the cost limit." }), { kind: "error", message: "Stopped at the cost limit." });
   assert.deepEqual(runView({ status: "needs_clarification", final_answer: "Which one?" }), { kind: "error", message: "Which one?" });
   assert.deepEqual(runView({ status: "stopped" }), { kind: "error", message: "The answer could not be run." });

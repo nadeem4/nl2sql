@@ -61,9 +61,3 @@ export function providersNeeded(models) {
   }
   return providers;
 }
-
-// What the collapsed section says it will do: how many steps are on something
-// other than the default.
-export function chosenCount(models) {
-  return Object.keys(models || {}).length;
-}

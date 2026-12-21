@@ -107,13 +107,6 @@ test("one key also goes in the unnamed header, so the simple path is what it was
   assert.equal(headers[`${KEY_HEADER}-openrouter`], ROUTER);
 });
 
-test("a bare key is still accepted, and names its own provider", () => {
-  const headers = askHeaders(KEY);
-
-  assert.equal(headers[KEY_HEADER], KEY);
-  assert.equal(headers[`${KEY_HEADER}-openai`], KEY);
-});
-
 test("no key means no key header, so the server answers with its own sentence", () => {
   assert.deepEqual(askHeaders({}), { "Content-Type": "application/json" });
   assert.deepEqual(askHeaders(null), { "Content-Type": "application/json" });

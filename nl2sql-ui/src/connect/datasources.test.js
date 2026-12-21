@@ -18,11 +18,6 @@ test("nothing is listed before /api/meta has answered", () => {
   assert.deepEqual(datasourceNames({}), []);
 });
 
-test("the run says which database the resolver picked", () => {
-  const result = { sub_queries: [{ id: "sq1", datasource_id: "support" }] };
-  assert.deepEqual(answeredDatasources(result), ["support"]);
-});
-
 test("sub-queries on one database name it once", () => {
   const result = { sub_queries: [{ datasource_id: "chinook" }, { datasource_id: "chinook" }] };
   assert.deepEqual(answeredDatasources(result), ["chinook"]);

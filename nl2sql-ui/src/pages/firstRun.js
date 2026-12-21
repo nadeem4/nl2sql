@@ -31,14 +31,6 @@ export function recordedQuestions(meta) {
   return sources.flatMap((d) => d.recorded || []);
 }
 
-// Whether the question box, Ask and the guided questions are held closed.
-// Never: a keyless visitor can replay the guided questions, and a question
-// without a recording answers with the way to add a key. Kept as a function so
-// the rule is stated, and tested, in one place.
-export function lockControls() {
-  return false;
-}
-
 // Whether `question` has a recorded answer a keyless visitor is served.
 export function isRecorded(meta, question) {
   return recordedQuestions(meta).includes((question || "").trim());

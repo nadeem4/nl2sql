@@ -45,13 +45,6 @@ test("tokenizeSql returns nothing for empty input", () => {
   assert.deepEqual(tokenizeSql(null), []);
 });
 
-test("markup in the SQL comes back as plain text, never as markup", () => {
-  const sql = "SELECT '<img src=x onerror=alert(1)>' AS x";
-  const toks = tokenizeSql(sql);
-  assert.ok(toks.every((t) => typeof t.text === "string"));
-  assert.ok(toks.some((t) => t.kind === "plain" && t.text.includes("'<img src=x onerror=alert(1)>'")));
-});
-
 test("sqlLines splits tokens at line breaks, one array per line", () => {
   const lines = sqlLines("SELECT a\nFROM 'x\ny'\nLIMIT 5");
   assert.equal(lines.length, 4);

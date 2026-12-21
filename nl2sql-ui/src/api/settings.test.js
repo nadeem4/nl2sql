@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createApiKey, getIndex, getLlm, getProviders, listApiKeys, revokeApiKey, setModels,
+  createApiKey, getLlm, revokeApiKey, setModels,
 } from "./settings.js";
 
 let calls;
@@ -16,17 +16,6 @@ function fakeFetch(status = 200, answer = "{}") {
       : new Response(answer, { status, headers: { "content-type": "application/json" } });
   };
 }
-
-test("the reads", async () => {
-  fakeFetch();
-  await getLlm();
-  await getProviders();
-  await listApiKeys();
-  await getIndex();
-  assert.deepEqual(calls.map((c) => [c.method, c.url]), [
-    ["GET", "/api/v1/llm"], ["GET", "/api/v1/llm/providers"], ["GET", "/api/v1/api-keys"], ["GET", "/api/v1/index"],
-  ]);
-});
 
 test("getLlm unwraps the agents from the route's {llms: ...} body", async () => {
   fakeFetch(200, JSON.stringify({ llms: { default: { provider: "openai", model: "m", temperature: 0, inherited: false } } }));

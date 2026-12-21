@@ -1,7 +1,7 @@
 // Run with `npm test` (node's built-in runner; no test dependency).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countModelSteps, onReplay, modelUsed, pipelineRows, recordingShown, stepChip } from "./pipeline.js";
+import { onReplay, modelUsed, pipelineRows, recordingShown, stepChip } from "./pipeline.js";
 
 const STEPS = [
   { node: "datasource_resolver", label: "Answerability check", does: "a.", kind: "model",
@@ -76,11 +76,6 @@ test("modelUsed reports both when a step was served by two models", () => {
                           { node: "ast_planner", model: "gpt-4.1" }] };
 
   assert.equal(modelUsed(usage, "ast_planner"), "gpt-5.4, gpt-4.1");
-});
-
-test("countModelSteps counts the steps a model decides", () => {
-  assert.equal(countModelSteps(STEPS), 2);
-  assert.equal(countModelSteps(null), 0);
 });
 
 // --- a replayed run names the model that recorded it --------------------------

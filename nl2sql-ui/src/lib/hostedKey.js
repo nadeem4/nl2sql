@@ -134,11 +134,8 @@ export function writeKeyFor(storage, provider, key) {
 // one.
 export function askHeaders(keys, models) {
   const headers = { "Content-Type": "application/json" };
-  const held = typeof keys === "string" || keys === null || keys === undefined
-    // One key and no provider named: what the page used to send.
-    ? (keys ? { [providerForKey(keys)]: String(keys).trim() } : {})
-    : keys;
-  const names = Object.keys(held || {}).filter((p) => (held[p] || "").trim());
+  const held = keys || {};
+  const names = Object.keys(held).filter((p) => (held[p] || "").trim());
   for (const provider of names) {
     headers[`${KEY_HEADER}-${provider}`] = held[provider].trim();
   }

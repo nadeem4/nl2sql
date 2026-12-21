@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  NO_KEY_REASON, firstRunCopy, hostedNote, isRecorded, lockControls, missPrompt, needsKey, recordedBadge,
+  firstRunCopy, hostedNote, isRecorded, missPrompt, needsKey, recordedBadge,
 } from "./firstRun.js";
 
 // Built here rather than written out, so no scanner mistakes it for a real key.
@@ -10,37 +10,24 @@ const HOSTED = { mode: "hosted" };
 const withRecorded = (...recorded) => ({ mode: "hosted", datasources: [{ id: "c", recorded }] });
 const KEY = ["sk", "proj", `first${"r".repeat(24)}91ad`].join("-");
 
-test("the hosted demo asks for a key before it takes a question", () => {
+test("the hosted demo asks for a key until one is saved, for any provider, with no reload", () => {
   assert.equal(needsKey(HOSTED, ""), true);
   assert.equal(needsKey(HOSTED, null), true);
   assert.equal(needsKey(HOSTED, "   "), true);
-});
-
-test("a key saved in this tab clears the state, with no reload", () => {
-  assert.equal(needsKey(HOSTED, KEY), false);
-  assert.equal(needsKey(HOSTED, `  ${KEY}  `), false);
-});
-
-test("local mode never shows it, key or no key", () => {
-  assert.equal(needsKey({ mode: "demo" }, ""), false);
-  assert.equal(needsKey({ mode: "your_data" }, ""), false);
-  assert.equal(needsKey({ mode: "demo" }, KEY), false);
-});
-
-test("a key for any provider clears it, since any one of them can answer", () => {
   assert.equal(needsKey(HOSTED, {}), true);
   assert.equal(needsKey(HOSTED, { openai: "" }), true);
+  assert.equal(needsKey(HOSTED, KEY), false);
+  assert.equal(needsKey(HOSTED, `  ${KEY}  `), false);
   assert.equal(needsKey(HOSTED, { anthropic: KEY }), false);
   assert.equal(needsKey(HOSTED, { openai: KEY, anthropic: KEY }), false);
 });
 
-test("nothing is claimed before the server has answered", () => {
+test("local mode never shows it, and nothing is claimed before the server has answered", () => {
+  assert.equal(needsKey({ mode: "demo" }, ""), false);
+  assert.equal(needsKey({ mode: "your_data" }, ""), false);
+  assert.equal(needsKey({ mode: "demo" }, KEY), false);
   assert.equal(needsKey(null, ""), false);
   assert.equal(needsKey(undefined, KEY), false);
-});
-
-test("the reason names where the key goes, so a disabled control can carry it", () => {
-  assert.match(NO_KEY_REASON, /Settings/);
 });
 
 test("the mode line says nothing while the first-run state is saying it", () => {
@@ -50,29 +37,20 @@ test("the mode line says nothing while the first-run state is saying it", () => 
   assert.equal(hostedNote(null, ""), "");
 });
 
-test("with a key the mode line has something of its own to say, limits included", () => {
+test("with a key the mode line names one key or several, quotes the limits, and a server with no limits has none to quote", () => {
   const meta = { mode: "hosted", limits: { questions_per_minute: 6, questions_per_session: 30 } };
   const line = hostedNote(meta, KEY);
   assert.match(line, /^Questions run on the key in this browser tab/);
   assert.match(line, /6 questions a minute and 30 a session/);
   assert.match(line, /Replace or clear it, or change the model each step uses, under$/);
-});
-
-test("with a key per provider it counts them, and still quotes the limits", () => {
-  const meta = { mode: "hosted", limits: { questions_per_minute: 6, questions_per_session: 30 } };
-  const line = hostedNote(meta, { openai: KEY, anthropic: KEY });
-  assert.match(line, /^Questions run on the 2 keys in this browser tab/);
-  assert.match(line, /6 questions a minute and 30 a session/);
-  assert.match(line, /Replace or clear them, or change the model each step uses, under$/);
+  const many = hostedNote(meta, { openai: KEY, anthropic: KEY });
+  assert.match(many, /^Questions run on the 2 keys in this browser tab/);
+  assert.match(many, /6 questions a minute and 30 a session/);
+  assert.match(many, /Replace or clear them, or change the model each step uses, under$/);
   // An empty set is the same as no key at all.
   assert.equal(hostedNote(meta, {}), "");
   assert.equal(hostedNote(meta, { openai: "  " }), "");
-});
-
-test("a keyless visitor is never locked out: the controls stay open", () => {
-  // `needsKey` says the first-run block is shown; it no longer disables anything.
-  assert.equal(lockControls(HOSTED, {}), false);
-  assert.equal(lockControls(withRecorded(), ""), false);
+  assert.doesNotMatch(hostedNote(HOSTED, KEY), /a minute/);
 });
 
 test("the guided questions a keyless visitor can replay", () => {
@@ -122,10 +100,6 @@ test("a live run, or one with no recording to match, carries no badge", () => {
   assert.equal(recordedBadge({ usage: { calls: [] } }, WITH), null);
   assert.equal(recordedBadge({ usage: { calls: [call()] } }, null), null);
   assert.equal(recordedBadge(null, WITH), null);
-});
-
-test("a server that reports no limits has none to quote", () => {
-  assert.doesNotMatch(hostedNote(HOSTED, KEY), /a minute/);
 });
 
 test("the chat page shows the recorded badge and the replay-miss prompt", () => {
