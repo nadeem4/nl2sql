@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-import copy
-import shutil
-import tempfile
-import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
+from demo_support import private_storage, project_config
 
+from nl2sql import load_config
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
-from nl2sql.testing.config import make_demo_config
-from nl2sql.indexing.orchestrator import IndexingOrchestrator
 from nl2sql.llm.models import AgentConfig
 from nl2sql.pipeline.nodes.datasource_resolver.node import DatasourceResolverNode
 from nl2sql.pipeline.state import GraphState
@@ -38,36 +33,22 @@ def _project_root() -> Path:
 
 
 @pytest.fixture(scope="module")
-def indexed_env() -> SimpleNamespace:
+def indexed_env(demo_project, tmp_path_factory) -> SimpleNamespace:
     root = _project_root()
+    tmp_dir = tmp_path_factory.mktemp("resolver_real_data")
+    llm = {"provider": "openai", "model": "gpt-4o", "api_key": "${env:OPENAI_API_KEY}"}
+    path = project_config(demo_project, f"{tmp_dir.name}.yaml", llm=llm,
+                          storage=private_storage(demo_project, tmp_dir / "store"))
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="resolver_real_data_"))
-
-    monkeypatch = pytest.MonkeyPatch()
-    collection_name = f"itest_resolver_{uuid.uuid4().hex}"
-    vector_store_path = tmp_dir / "chroma"
-    schema_store_path = tmp_dir / "schema_store.db"
-
-    ctx = Runtime.from_config(make_demo_config(tmp_dir))
-    orchestrator = IndexingOrchestrator(ctx)
-    for adapter in ctx.ds_registry.list_adapters():
-        orchestrator.index_datasource(adapter)
+    ctx = Runtime.from_config(load_config(path))
     _JUDGE.start()
     _use_fake_judge(ctx)
 
-    env = SimpleNamespace(
-        ctx=ctx,
-        root=root,
-        tmp_dir=tmp_dir,
-        collection_name=collection_name,
-        vector_store_path=vector_store_path,
-    )
     try:
-        yield env
+        yield SimpleNamespace(ctx=ctx, root=root, tmp_dir=tmp_dir)
     finally:
         _JUDGE.stop()
-        monkeypatch.undo()
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        ctx.close()
 
 
 # Chinook is one datasource, so the resolver takes it without a vector search.
