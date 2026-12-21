@@ -1,4 +1,4 @@
-"""Two sub-queries combined by a join, end to end, through the CLI and the fake LLM.
+"""Two sub-queries combined by a join, end to end, through an in-process engine and the fake LLM.
 
 Every sub-query of a run used to write its result to the same Parquet file,
 ``<tenant_id>/<request_id>.parquet``. Run side by side, the two writes produced
@@ -24,7 +24,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .test_trace_fake_llm import _serve
 
 QUESTION = "Which customers with an open support ticket spent the most on music?"
@@ -131,17 +131,14 @@ def _rules(answerable, decomposition, plans):
     ]
 
 
-def _env():
-    env = _base_env()
-    # Built at run time: GitGuardian scans every push.
-    env["OPENAI_API_KEY"] = "sk-" + "fake-multi-sq"
-    return env
+# Built at run time: GitGuardian scans every push.
+KEY = "sk-" + "fake-multi-sq"
 
 
-def _run(demo_project, tmp_path, rules, config_name, question=QUESTION, settings=None):
+def _run(demo_project, tmp_path, monkeypatch, rules, config_name, question=QUESTION, settings=None):
     server = _serve(demo_project, rules, config_name, store=tmp_path, mode="always", settings=settings)
     try:
-        r = run_cli(demo_project, _env(), "run", question, config=config_name)
+        r = run_in_process(monkeypatch, demo_project, question, config=config_name, key=KEY)
     finally:
         server.stop()
     [path] = list((tmp_path / "traces").glob("*.json"))
@@ -156,12 +153,12 @@ def _answer_ids(doc):
 
 
 @pytest.mark.e2e
-def test_two_datasources_joined_on_customer_give_the_sqlite_answer(demo_project, tmp_path):
+def test_two_datasources_joined_on_customer_give_the_sqlite_answer(demo_project, tmp_path, monkeypatch):
     rules = _rules(["chinook", "support"], _join_decomposition(MUSIC_SPEND_SQ, OPEN_TICKETS_SQ),
                    [(MUSIC_SPEND_INTENT, MUSIC_SPEND_PLAN), (OPEN_TICKETS_INTENT, OPEN_TICKETS_PLAN)])
-    server, r, doc = _run(demo_project, tmp_path, rules, "multi-sq-join.yaml")
+    server, r, doc = _run(demo_project, tmp_path, monkeypatch, rules, "multi-sq-join.yaml")
 
-    assert doc["result"]["errors"] == [], r.stdout + r.stderr
+    assert doc["result"]["errors"] == [], r.errors
     uris = [ref["uri"] for ref in doc["result"]["artifact_refs"].values()]
     assert len(uris) == 2 and len(set(uris)) == 2, uris
     ids = _answer_ids(doc)
@@ -169,7 +166,7 @@ def test_two_datasources_joined_on_customer_give_the_sqlite_answer(demo_project,
 
 
 @pytest.mark.e2e
-def test_a_key_declared_text_on_one_side_joins_after_coercion(demo_project, tmp_path):
+def test_a_key_declared_text_on_one_side_joins_after_coercion(demo_project, tmp_path, monkeypatch):
     # the support side declares its customer_id text,
     # Chinook's an integer. The validator accepts a number column declared as
     # text, the aggregator casts both sides to one type, and the answer is the
@@ -178,26 +175,26 @@ def test_a_key_declared_text_on_one_side_joins_after_coercion(demo_project, tmp_
                                                        {"name": "open_tickets", "dtype": "int"}]}
     rules = _rules(["chinook", "support"], _join_decomposition(MUSIC_SPEND_SQ, tickets),
                    [(MUSIC_SPEND_INTENT, MUSIC_SPEND_PLAN), (OPEN_TICKETS_INTENT, OPEN_TICKETS_PLAN)])
-    server, r, doc = _run(demo_project, tmp_path, rules, "multi-sq-text-key.yaml")
+    server, r, doc = _run(demo_project, tmp_path, monkeypatch, rules, "multi-sq-text-key.yaml")
 
-    assert doc["result"]["errors"] == [], r.stdout + r.stderr
+    assert doc["result"]["errors"] == [], r.errors
     assert not [w for w in doc["result"].get("warnings") or [] if "JOIN_KEY" in json.dumps(w)]
     ids = _answer_ids(doc)
     assert ids[:2] == [45, 37] and set(ids[2:4]) == {7, 25} and ids[4] == 5, ids
 
 
 @pytest.mark.e2e
-def test_two_sub_queries_on_one_datasource_keep_their_own_results(demo_project, tmp_path):
+def test_two_sub_queries_on_one_datasource_keep_their_own_results(demo_project, tmp_path, monkeypatch):
     # Customer 6 spent the most (49.62) and customer 26 next (47.62). Joined
     # with a frame of itself, music_spend would still sort the same; the
     # invoice count is what proves the right-hand side is the invoice query.
     decomposition = _join_decomposition(MUSIC_SPEND_SQ, INVOICE_COUNT_SQ)
     rules = _rules(["chinook"], decomposition,
                    [(MUSIC_SPEND_INTENT, MUSIC_SPEND_PLAN), (INVOICE_COUNT_INTENT, INVOICE_COUNT_PLAN)])
-    server, r, doc = _run(demo_project, tmp_path, rules, "multi-sq-same-ds.yaml",
+    server, r, doc = _run(demo_project, tmp_path, monkeypatch, rules, "multi-sq-same-ds.yaml",
                           question="How many invoices do the customers who spent the most have?")
 
-    assert doc["result"]["errors"] == [], r.stdout + r.stderr
+    assert doc["result"]["errors"] == [], r.errors
     uris = [ref["uri"] for ref in doc["result"]["artifact_refs"].values()]
     assert len(uris) == 2 and len(set(uris)) == 2, uris
     assert _answer_ids(doc)[:2] == [6, 26]
@@ -231,18 +228,18 @@ TICKET_CUSTOMERS_PLAN = {**OPEN_TICKETS_PLAN, "where": None}
 
 
 @pytest.mark.e2e
-def test_a_join_input_cut_short_by_the_row_cap_is_refused(demo_project, tmp_path):
+def test_a_join_input_cut_short_by_the_row_cap_is_refused(demo_project, tmp_path, monkeypatch):
     decomposition = _join_decomposition(LINES_SQ, TICKET_CUSTOMERS_SQ)
     decomposition["post_combine_ops"] = [{"op_id": "op1", "target_group_id": "g1", "operation": "project",
                                           "expected_schema": [{"name": "customer_id", "dtype": "int"}]}]
     rules = _rules(["chinook", "support"], decomposition,
                    [(LINES_INTENT, LINES_PLAN), (TICKET_CUSTOMERS_INTENT, TICKET_CUSTOMERS_PLAN)])
-    server, r, doc = _run(demo_project, tmp_path, rules, "multi-sq-capped.yaml",
+    server, r, doc = _run(demo_project, tmp_path, monkeypatch, rules, "multi-sq-capped.yaml",
                           question="Which invoice lines belong to customers who opened a ticket?",
                           settings={"results": {"row_limit": 1000}})
 
     codes = [e["error_code"] for e in doc["result"]["errors"]]
-    assert codes == ["RESULT_TRUNCATED"], r.stdout + r.stderr
+    assert codes == ["RESULT_TRUNCATED"], r.errors
     [error] = doc["result"]["errors"]
     assert "1000" in error["message"] and "join" in error["message"]
     # The run ends at the aggregator: no answer is written from a partial join.

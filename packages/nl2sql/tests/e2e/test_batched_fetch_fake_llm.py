@@ -15,25 +15,24 @@ import sqlite3
 import polars as pl
 import pytest
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .test_answer_preview_fake_llm import QUESTION, RULES
 from .test_trace_fake_llm import _serve
 
 
 @pytest.mark.e2e
-def test_a_multi_batch_result_is_whole_and_its_combined_result_is_saved(demo_project, tmp_path):
+def test_a_multi_batch_result_is_whole_and_its_combined_result_is_saved(demo_project, tmp_path, monkeypatch):
     # The run's results and traces go under its private storage.path.
     artifacts, traces = tmp_path / "results", tmp_path / "traces"
     server = _serve(demo_project, RULES, "batched-fetch.yaml", store=tmp_path, mode="always",
                     settings={"results": {"fetch_batch_size": 4}})
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-" + "fake-batched-fetch"
     try:
-        r = run_cli(demo_project, env, "run", QUESTION, config="batched-fetch.yaml")
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="batched-fetch.yaml",
+                           key="sk-" + "fake-batched-fetch")
     finally:
         server.stop()
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     [trace] = list(traces.glob("*.json"))
     result = json.loads(trace.read_text(encoding="utf-8"))["result"]
     assert result["status"] == "success", result["errors"]

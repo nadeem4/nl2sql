@@ -1,7 +1,7 @@
 """The gold-plan fake LLM mode plans runs on: every answer comes from the case, keyed by schema.
 
 Key-free. The run itself -- each plan validated, generated, executed and
-scored per role -- is ``tests/e2e/test_evals_plans.py``.
+scored per role -- is the CI step "Eval gate (plans)".
 """
 from __future__ import annotations
 

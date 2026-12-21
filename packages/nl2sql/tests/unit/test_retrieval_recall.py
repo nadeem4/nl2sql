@@ -1,7 +1,7 @@
 """Retrieval recall's parts: per-case recall, routing's ranking, mode retrieval's runtime and the records.
 
 The run against the indexed demo with the local embedder is
-``tests/e2e/test_evals_retrieval.py``.
+the CI step "Eval gate (retrieval)".
 """
 import datetime as dt
 from types import SimpleNamespace

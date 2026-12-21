@@ -14,7 +14,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .recordings_chinook import ANSWERABLE, COUNT_CUSTOMERS_DECOMPOSER, COUNT_CUSTOMERS_PLAN, count_customers_answer
 from .test_trace_fake_llm import _serve
 
@@ -45,16 +45,15 @@ def _prompt(call) -> str:
 
 
 @pytest.mark.e2e
-def test_a_query_the_database_rejects_is_refined_and_the_second_plan_answers(demo_project, tmp_path):
+def test_a_query_the_database_rejects_is_refined_and_the_second_plan_answers(demo_project, tmp_path, monkeypatch):
     server = _serve(demo_project, RULES, "db-retry.yaml", store=tmp_path, mode="always")
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-" + "fake-db-retry"
     try:
-        r = run_cli(demo_project, env, "run", QUESTION, config="db-retry.yaml")
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config="db-retry.yaml",
+                           key="sk-" + "fake-db-retry")
     finally:
         server.stop()
 
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     [path] = list((tmp_path / "traces").glob("*.json"))
     doc = json.loads(path.read_text(encoding="utf-8"))
     result = doc["result"]

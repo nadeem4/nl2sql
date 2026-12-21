@@ -15,7 +15,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import _base_env, run_cli
+from .conftest import run_in_process
 from .recordings_chinook import ANSWERABLE
 from .test_trace_fake_llm import _serve
 
@@ -53,15 +53,13 @@ RULES = [
 ]
 
 
-def _run(demo_project, tmp_path, name, settings=None):
+def _run(demo_project, tmp_path, monkeypatch, name, settings=None):
     server = _serve(demo_project, RULES, name, store=tmp_path, mode="always", settings=settings)
-    env = _base_env()
-    env["OPENAI_API_KEY"] = "sk-" + "fake-answer-preview"
     try:
-        r = run_cli(demo_project, env, "run", QUESTION, config=name)
+        r = run_in_process(monkeypatch, demo_project, QUESTION, config=name, key="sk-" + "fake-answer-preview")
     finally:
         server.stop()
-    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.status != "error", r.errors
     [path] = list((tmp_path / "traces").glob("*.json"))
     [synthesis] = [c for c in server.calls if c["name"] == "AggregatedResponse"]
     prompt = "\n".join(str(m.get("content") or "") for m in synthesis["body"].get("messages", []))
@@ -69,8 +67,8 @@ def _run(demo_project, tmp_path, name, settings=None):
 
 
 @pytest.mark.e2e
-def test_the_answer_prompt_holds_twenty_rows_and_the_count(demo_project, tmp_path):
-    result, prompt = _run(demo_project, tmp_path, "answer-preview.yaml")
+def test_the_answer_prompt_holds_twenty_rows_and_the_count(demo_project, tmp_path, monkeypatch):
+    result, prompt = _run(demo_project, tmp_path, monkeypatch, "answer-preview.yaml")
 
     [sub] = result["sub_queries"]
     assert result["status"] == "success", result["errors"]
@@ -84,8 +82,8 @@ def test_the_answer_prompt_holds_twenty_rows_and_the_count(demo_project, tmp_pat
 
 
 @pytest.mark.e2e
-def test_a_result_at_the_ceiling_is_flagged_and_the_answer_says_so(demo_project, tmp_path):
-    result, prompt = _run(demo_project, tmp_path, "answer-ceiling.yaml", settings={"results": {"row_limit": 10}})
+def test_a_result_at_the_ceiling_is_flagged_and_the_answer_says_so(demo_project, tmp_path, monkeypatch):
+    result, prompt = _run(demo_project, tmp_path, monkeypatch, "answer-ceiling.yaml", settings={"results": {"row_limit": 10}})
 
     [sub] = result["sub_queries"]
     assert result["status"] == "success", result["errors"]

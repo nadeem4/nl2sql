@@ -4,7 +4,7 @@ import pytest
 
 from nl2sql.testing.fake_llm import Rule
 
-from .conftest import run_cli
+from .conftest import run_cli, run_in_process
 from .recordings_chinook import (
     ANSWERABLE,
     RULES_ALBUMS_PER_ARTIST,
@@ -86,20 +86,18 @@ def test_top_n_by_an_aggregate_validates_and_sorts_descending(demo_project, fake
 
 
 @pytest.mark.e2e
-def test_an_equality_filter_on_an_unsampled_value_validates(demo_project, fake_llm):
+def test_an_equality_filter_on_an_unsampled_value_validates(demo_project, fake_llm, monkeypatch):
     """`Genre.Name = 'Jazz'` -- a correct filter on a value outside the sample.
 
     The adapter records five sample values per text column. The validator used
     to read those five as the column's whole domain and reject this filter with
     INVALID_PLAN_STRUCTURE, which the refiner could not recover from.
     """
-    server, env = fake_llm(RULES_JAZZ_TRACKS)
-    r = run_cli(demo_project, env, "run", 
-                "How many jazz tracks are there?")
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "Pipeline Errors" not in r.stdout, r.stdout
-    assert "not found in stats" not in r.stdout
-    assert "130" in r.stdout
+    server, _env = fake_llm(RULES_JAZZ_TRACKS)
+    r = run_in_process(monkeypatch, demo_project, "How many jazz tracks are there?")
+    assert r.errors == [], r.errors
+    assert "not found in stats" not in str(r.warnings)
+    assert r.sub_queries[0].rows.rows == [[130]]
     assert [c["name"] for c in server.calls] == ["AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer",
                                                   "AggregatedResponse"]
 

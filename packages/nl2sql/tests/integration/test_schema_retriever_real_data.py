@@ -1,17 +1,13 @@
 from __future__ import annotations
 
-import shutil
-import tempfile
-import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
+from demo_support import private_storage, project_config
 
+from nl2sql import load_config
 from nl2sql.runtime import Runtime
-from nl2sql.testing.config import make_demo_config
-from nl2sql.indexing.orchestrator import IndexingOrchestrator
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever.node import SchemaRetrieverNode
 from nl2sql.pipeline.state import SubgraphExecutionState
@@ -30,27 +26,17 @@ def _load_sample_questions(root: Path) -> dict[str, list[str]]:
 
 
 @pytest.fixture(scope="module")
-def indexed_env() -> SimpleNamespace:
+def indexed_env(demo_project, tmp_path_factory) -> SimpleNamespace:
     root = _project_root()
+    tmp_dir = tmp_path_factory.mktemp("schema_retriever_real_data")
+    path = project_config(demo_project, f"{tmp_dir.name}.yaml", llm={"provider": "openai", "model": "gpt-4o", "api_key": "${env:OPENAI_API_KEY}"},
+                          storage=private_storage(demo_project, tmp_dir / "store"))
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="schema_retriever_real_data_"))
-
-    monkeypatch = pytest.MonkeyPatch()
-    collection_name = f"itest_schema_retriever_{uuid.uuid4().hex}"
-    vector_store_path = tmp_dir / "chroma"
-    schema_store_path = tmp_dir / "schema_store.db"
-
-    ctx = Runtime.from_config(make_demo_config(tmp_dir))
-    orchestrator = IndexingOrchestrator(ctx)
-    for adapter in ctx.ds_registry.list_adapters():
-        orchestrator.index_datasource(adapter)
-
-    env = SimpleNamespace(ctx=ctx, root=root, tmp_dir=tmp_dir)
+    ctx = Runtime.from_config(load_config(path))
     try:
-        yield env
+        yield SimpleNamespace(ctx=ctx, root=root, tmp_dir=tmp_dir)
     finally:
-        monkeypatch.undo()
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        ctx.close()
 
 
 def pytest_generate_tests(metafunc):
