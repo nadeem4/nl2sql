@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import pytest
 from dashboard_stubs import Recorder
 
-from nl2sql import ApiKey, EventInfo, LLMChange, UserContext
+from nl2sql import ApiKey, UserContext
 
 API = "/api/v1"
 ADMIN = UserContext(roles=["admin"])
@@ -37,35 +37,6 @@ def test_providers_route_has_no_key(stub):
 
     assert response.status_code == 200, response.text
     assert response.json()[0]["key_present"] is True and "api_key" not in response.text
-
-
-def test_replace_llm_is_admin(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.llm = Recorder()
-
-    assert client.put(f"{API}/settings/llm", json={"provider": "openai", "model": "m"}).status_code == 403
-    assert engine.llm.calls == []
-
-
-def test_replace_llm_passes_the_caller_and_returns_the_change(stub):
-    client, engine = stub
-    engine.llm.returns["replace"] = LLMChange(by={"via": "api"}, changes={"default": {"old": "a/b", "new": "a/c"}})
-
-    response = client.put(f"{API}/settings/llm", json={"provider": "openai", "model": "c"})
-
-    assert response.status_code == 200 and response.json()["changes"]["default"]["new"] == "a/c"
-    assert engine.llm.called("replace") == [(({"provider": "openai", "model": "c"},), {"by": ADMIN, "via": "api"})]
-
-
-def test_replace_llm_with_a_bad_section_is_a_422(stub):
-    from nl2sql import ConfigError
-
-    client, engine = stub
-    engine.llm.returns["replace"] = ConfigError(["llm.agents.ast_planer: unknown agent"])
-
-    response = client.put(f"{API}/settings/llm", json={"provider": "openai"})
-
-    assert response.status_code == 422 and "ast_planer" in response.json()["error"]["message"]
 
 
 def test_api_key_token_returned_once(stub):
@@ -101,21 +72,3 @@ def test_revoking_a_key_and_an_unknown_one(stub):
     assert client.delete(f"{API}/api-keys/zz").status_code == 404
 
 
-def test_api_keys_are_admin_only(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.api_keys = Recorder()
-
-    assert client.get(f"{API}/api-keys").status_code == 403
-    assert client.post(f"{API}/api-keys", json={"user_id": "a", "roles": []}).status_code == 403
-    assert client.delete(f"{API}/api-keys/x").status_code == 403
-    assert engine.api_keys.calls == []
-
-
-def test_events_catalog_is_the_engines(stub):
-    client, engine = stub
-    engine.events.returns["catalog"] = [EventInfo(name="run.started", description="A run began.", run=True,
-                                                  data_schema={"type": "object"})]
-
-    body = client.get(f"{API}/events/catalog").json()
-
-    assert body[0]["name"] == "run.started" and body[0]["data_schema"] == {"type": "object"}

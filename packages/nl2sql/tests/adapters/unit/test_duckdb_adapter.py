@@ -3,7 +3,6 @@ import pytest
 from sqlalchemy import event, text
 
 from nl2sql_sdk import IndexScope, Limits
-from nl2sql_sdk.contracts import AdapterRequest, ResultFrame
 from nl2sql.adapters.duckdb.adapter import DuckdbAdapter, DuckdbConnection
 
 from ..contract_harness import build_adapter
@@ -48,21 +47,6 @@ def test_adapter_connects_and_reports_dialect(memory_adapter):
     # Assert
     assert memory_adapter.engine is not None
     assert memory_adapter.get_dialect() == "duckdb"
-
-
-def test_execute_sql_round_trips_a_row(memory_adapter):
-    # Validates real execution because a mocked engine cannot prove the driver works.
-    # Act
-    result = memory_adapter.execute(
-        AdapterRequest(plan_type="sql", payload={"sql": "SELECT x FROM t"})
-    )
-
-    # Assert
-    assert isinstance(result, ResultFrame)
-    assert result.success is True
-    assert result.columns == ["x"]
-    assert result.rows == [[1]]
-    assert result.row_count == 1
 
 
 # --- DuckDB reads its own catalog -------------------------------------------

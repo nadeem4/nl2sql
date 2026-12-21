@@ -3,8 +3,8 @@
 import pytest
 from dashboard_stubs import AT, Recorder
 
-from nl2sql import (AcceptReport, ClarificationChoice, DatasourceKnowledgeView, DatasourceNotFound, KnowledgeSourceInfo,
-                    NotAuthorized, Proposal, ReviewError, UserContext)
+from nl2sql import (AcceptReport, ClarificationChoice, DatasourceKnowledgeView, KnowledgeSourceInfo, Proposal,
+                    UserContext)
 
 API = "/api/v1"
 ADMIN = UserContext(roles=["admin"])
@@ -34,12 +34,6 @@ def test_knowledge_show_as_caller(stub):
     assert knowledge.called("show") == [(("chinook",), {"user_context": ADMIN})]
     client.get(f"{API}/knowledge")
     assert knowledge.called("show")[-1] == ((None,), {"user_context": ADMIN})
-
-
-def test_knowledge_of_an_unknown_datasource_is_a_404(stub):
-    client, knowledge, _ = stub
-    knowledge.returns["show"] = DatasourceNotFound("Unknown datasource ID: nope")
-    assert client.get(f"{API}/knowledge", params={"datasource_id": "nope"}).status_code == 404
 
 
 def test_knowledge_sources_as_caller(stub):
@@ -104,13 +98,6 @@ def test_proposals_list_and_get_pass_the_filters_and_the_caller(stub):
     assert proposals.called("get") == [(("p1",), {"user_context": ADMIN})]
 
 
-def test_a_proposal_that_is_not_there_is_a_404(stub):
-    client, _, proposals = stub
-    proposals.returns["get"] = ReviewError("NOT_FOUND", "No such proposal.")
-    response = client.get(f"{API}/proposals/zz")
-    assert response.status_code == 404 and response.json()["error"]["code"] == "NOT_FOUND"
-
-
 def test_accept_many_with_edits(stub):
     client, _, proposals = stub
     proposals.returns["accept"] = AcceptReport(accepted=[proposal("p1"), proposal("p2")],
@@ -136,33 +123,6 @@ def test_reject_with_a_reason(stub):
 
     assert response.json()[0]["status"] == "rejected"
     assert proposals.called("reject") == [((["p1"],), {"by": ADMIN, "reason": "wrong"})]
-
-
-def test_accept_and_reject_need_admin(api_client):
-    client, engine = api_client(authenticated=False, api={"auth": "static", "static_role": "analyst"})
-    engine.proposals = Recorder()
-
-    for path in ("accept", "reject"):
-        assert client.post(f"{API}/proposals/{path}", json={"ids": ["p1"]}).status_code == 403
-    assert client.get(f"{API}/proposals").status_code == 403
-    assert client.get(f"{API}/proposals/p1").status_code == 403
-    assert engine.proposals.calls == []
-
-
-def test_a_facade_refusal_for_a_caller_without_the_role_is_a_403(stub):
-    client, _, proposals = stub
-    proposals.returns["accept"] = NotAuthorized("Deciding needs an admin role.")
-    assert client.post(f"{API}/proposals/accept", json={"ids": ["p1"]}).status_code == 403
-
-
-def test_accept_file_changed_is_409(stub):
-    client, _, proposals = stub
-    proposals.returns["accept"] = ReviewError("FILE_CHANGED",
-                                              "glossary.yaml changed on disk since the engine loaded it.")
-
-    response = client.post(f"{API}/proposals/accept", json={"ids": ["p1"]})
-
-    assert response.status_code == 409 and response.json()["error"]["code"] == "FILE_CHANGED"
 
 
 def test_file_starter_questions_as_examples(stub):

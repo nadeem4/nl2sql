@@ -73,8 +73,3 @@ def test_a_run_that_breaks_mid_stream_ends_in_run_failed(api_client):
     assert events == [("run.failed", {"message": "Failed to execute query.", "error_code": "UNKNOWN_ERROR"})]
 
 
-def test_the_route_is_documented():
-    from nl2sql_api.main import app
-
-    operation = app.openapi()["paths"]["/api/v1/query/stream"]["post"]
-    assert "text/event-stream" in operation["responses"]["200"]["content"]

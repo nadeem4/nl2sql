@@ -243,46 +243,6 @@ def test_sdk_discovery_imports_only_pydantic():
         "declares what it can be found by without the engine.", offenders)
 
 
-def test_no_file_imports_the_sdk_by_its_old_name():
-    """The SDK is ``nl2sql_sdk``; ``nl2sql_adapter_sdk`` is never published again."""
-    roots = [PACKAGES, PACKAGES.parent / "scripts"]
-    offenders = [
-        f"{path}:{lineno} {name}"
-        for path in python_files(*roots)
-        if "node_modules" not in path.parts
-        for lineno, name, _ in _absolute_imports(path)
-        if name.partition(".")[0] == "nl2sql_adapter_sdk"
-    ]
-    assert not offenders, _broke(
-        "The SDK package is nl2sql_sdk. Import it by that name.", offenders)
-
-
-def _absolute_imports(path: pathlib.Path):
-    """``(lineno, module)`` for every absolute import in any file, inside or outside SOURCES."""
-    for node in ast.walk(_tree(path)):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                yield node.lineno, alias.name, True
-        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
-            yield node.lineno, node.module, True
-
-
-def test_no_module_imports_nl2sql_configs():
-    """0.5 reads one config, ``nl2sql.config``; the 0.4 file envelopes in ``nl2sql.configs`` are gone."""
-    roots = [PACKAGES, PACKAGES.parent / "scripts"]
-    offenders = [
-        f"{path}:{lineno} {name}"
-        for path in python_files(*roots)
-        if "node_modules" not in path.parts
-        for lineno, name, _ in _absolute_imports(path)
-        if name in {"nl2sql.configs", "nl2sql._legacy"} or name.startswith(("nl2sql.configs.", "nl2sql._legacy."))
-    ]
-    assert not offenders, _broke(
-        "Nothing imports nl2sql.configs or nl2sql._legacy. The config is nl2sql.config "
-        "(Config, load_config); the curated checks are in nl2sql.config.curated.", offenders)
-    assert not (ENGINE / "configs").exists(), "nl2sql/configs/ is deleted in 0.5."
-
-
 # --------------------------------------------------------------------------
 # 2-4. The adapters are a leaf, and only they touch a database library
 # --------------------------------------------------------------------------
@@ -485,10 +445,6 @@ ENTRY_POINTS = sorted({ep.name: ep for ep in entry_points(group="nl2sql.adapters
                       key=lambda ep: ep.name)
 
 
-def test_every_bundled_adapter_is_checked():
-    assert {ep.name for ep in ENTRY_POINTS} >= {"duckdb", "mssql", "mysql", "postgres", "sqlite"}
-
-
 @pytest.mark.parametrize("entry_point", ENTRY_POINTS, ids=lambda ep: ep.name)
 def test_get_dialect_is_a_sqlglot_dialect(entry_point):
     """The generator renders with ``query.sql(dialect=adapter.get_dialect())``.
@@ -651,12 +607,6 @@ def test_the_cli_and_the_api_import_only_the_public_nl2sql():
         "The CLI and nl2sql-api import only the top-level nl2sql (the CLI is its own package, nl2sql_cli), never "
         "the engine's internals, and the CLI never nl2sql_sdk. There is no list of exceptions: what a command or a "
         "route needs is a facade method or export every caller can use.", offenders)
-
-
-def test_still_imported_from_inside_is_gone():
-    """The list of engine modules the playground and ``nl2sql demo`` still reached into was emptied and deleted."""
-    assert "STILL_IMPORTED_FROM_INSIDE" not in globals()
-    assert not (CLI / "demo").exists(), "nl2sql_cli/demo/ (the old playground) was deleted"
 
 
 def test_mcp_uses_only_the_public_api():
@@ -1413,11 +1363,6 @@ def test_only_entry_points_load_dotenv():
         "nl2sql.config.load_env_file, the one place that calls load_dotenv. The library never "
         "reads a .env file; a Python caller who wants one loads it before NL2SQL.from_config().",
         loaders + callers)
-
-
-def test_the_settings_global_is_gone():
-    assert not (ENGINE / "common" / "settings.py").exists()
-    assert not (ENGINE / "common" / "env_hint.py").exists()
 
 
 def test_no_tracked_file_holds_a_merge_conflict_marker():

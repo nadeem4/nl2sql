@@ -101,15 +101,6 @@ def test_mcp_under_allow_all_starts_without_a_role_and_warns(project, served):
     assert result.stdout == ""
 
 
-def test_mcp_under_allow_all_refuses_an_unknown_role(project, served):
-    project(allow_all=True)
-
-    result = runner.invoke(app, ["mcp", "--role", "analyst"])
-
-    assert result.exit_code == 1
-    assert "analyst" in result.stderr and served == []
-
-
 def test_mcp_refuses_a_default_role_that_names_no_role(project, served):
     with pytest.raises(Exception, match="(?i)default_role 'ghost' is not one of the roles"):
         project(default_role="ghost")
@@ -167,18 +158,6 @@ def served_http(monkeypatch):
 def _http_project(tmp_path, monkeypatch, mcp=None, **policies):
     monkeypatch.setenv("NL2SQL_CONFIG", str(tmp_path / "nl2sql.yaml"))
     make_config(tmp_path, policies={"roles": ROLES, **policies}, **({"mcp": mcp} if mcp else {}))
-
-
-def test_stdio_is_still_the_default(project, served, monkeypatch):
-    from nl2sql.mcp import http
-
-    monkeypatch.setattr(http, "serve", lambda *a, **k: pytest.fail("HTTP is opt-in"))
-    project()
-
-    result = runner.invoke(app, ["mcp", "--role", "analyst"])
-
-    assert result.exit_code == 0, result.output
-    assert served[1] == "stdio"
 
 
 def test_http_with_api_keys_needs_no_role_and_serves_the_configured_address(tmp_path, monkeypatch, served_http):

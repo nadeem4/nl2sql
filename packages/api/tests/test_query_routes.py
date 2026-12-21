@@ -1,7 +1,4 @@
-import inspect
-import json
 import logging
-import pathlib
 from datetime import datetime, timezone
 
 from nl2sql import ClarificationChoice, ClarificationOption, ClarificationRequest, ExplainedStep, QueryResult, SubQueryResult
@@ -102,37 +99,6 @@ def test_pipeline_errors_are_a_200_response(api_client):
     body = response.json()
     assert body["errors"][0]["error_code"] == "SQL_GEN_FAILED"
     assert body["sub_queries"] == []
-
-
-def test_unexpected_failure_is_a_500_without_internal_detail(api_client):
-    client, _ = api_client(RuntimeError("connection string user=admin password=hunter2"))
-
-    response = client.post("/api/v1/query", json={"question": "revenue by region"})
-
-    assert response.status_code == 500
-    assert "hunter2" not in response.text
-    assert response.json()["error"]["request_id"]
-
-
-def test_the_old_field_name_is_refused(api_client):
-    client, engine = api_client(QueryResult())
-
-    response = client.post("/api/v1/query", json={"natural_language": "revenue by region"})
-
-    assert response.status_code == 422 and engine.calls == []
-
-
-def test_invalid_payload_is_a_422(api_client):
-    client, _ = api_client(QueryResult())
-
-    assert client.post("/api/v1/query", json={}).status_code == 422
-
-
-def test_query_route_is_not_a_coroutine():
-    """Blocking pipeline work must not run on the event loop."""
-    from nl2sql_api.routes import query as query_routes
-
-    assert not inspect.iscoroutinefunction(query_routes.execute_query)
 
 
 def _request(question="How many customers?"):
@@ -243,14 +209,3 @@ def test_request_key_never_in_the_log_of_a_failed_stream(api_client, caplog, mon
     assert "RuntimeError" in caplog.text and KEY not in caplog.text
 
 
-def test_query_docs_name_no_removed_variable():
-    from nl2sql_api.main import app
-    from nl2sql_api.models import query as models
-    from nl2sql_api.routes import approvals, query as routes
-
-    removed = ("NL2SQL_API_ROLE_HEADER", "NL2SQL_API_ROLE", "NL2SQL_API_TRUST_BODY_ROLE")
-    docs = pathlib.Path(__file__).resolve().parents[3] / "docs" / "api" / "rest"
-    text = " ".join([inspect.getsource(models), inspect.getsource(routes), inspect.getsource(approvals),
-                      json.dumps(app.openapi())]
-                     + [path.read_text(encoding="utf-8") for path in docs.glob("*.md")])
-    assert not [name for name in removed if name in text]

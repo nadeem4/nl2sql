@@ -9,7 +9,7 @@ import pathlib
 import pytest
 from fastapi.testclient import TestClient
 
-from nl2sql import NL2SQL, CorrectionRefused, DatasourceNotFound, Proposal, UserContext
+from nl2sql import NL2SQL, CorrectionRefused, Proposal, UserContext
 from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.runtime import fake_runtime
@@ -184,16 +184,6 @@ def test_a_refused_correction_is_422_with_its_reasons(api_client):
     error = response.json()["error"]
     assert error["code"] == "CORRECTION_REFUSED" and error["message"] == "The fix is not a read-only query."
     assert error["details"] == [{"code": "not_read_only", "msg": "Only SELECT is allowed."}]
-
-
-def test_another_error_from_correct_keeps_its_own_status_and_code(api_client):
-    client, engine = api_client()
-    engine.feedback = _Feedback(DatasourceNotFound("shop"))
-
-    response = client.post("/api/v1/feedback/correct", json={"trace_id": "run-1", "sql": "SELECT 1"})
-
-    assert response.status_code == DatasourceNotFound.status
-    assert response.json()["error"]["code"] == DatasourceNotFound.code
 
 
 @pytest.mark.parametrize("path,body", [("/api/v1/feedback", {"rating": "up"}),

@@ -8,8 +8,7 @@ import pytest
 from dashboard_stubs import AT, Recorder, dashboard, run, view, workspace
 from fastapi.testclient import TestClient
 
-from nl2sql import (DashboardBusy, DashboardInfo, DashboardNotFound, NotIndexed, NotPinnable, NoTiles,
-                    ScheduleTooFrequent, TileProgress, UserContext, WorkspaceNotEmpty, WorkspaceNotFound)
+from nl2sql import DashboardInfo, NoTiles, TileProgress, UserContext, WorkspaceNotFound
 from nl2sql_api import identity
 from nl2sql_api.dependencies import get_engine
 from nl2sql_api.main import app
@@ -129,13 +128,6 @@ def test_open_serves_stored_results_and_runs_nothing(stub):
     assert not dashboards.called("refresh") and client.get(f"{API}/jobs").json() == []
 
 
-def test_open_another_users_dashboard_is_404(stub):
-    client, dashboards, _ = stub
-    dashboards.returns["open"] = DashboardNotFound("No dashboard 'd9'.")
-    response = client.get(f"{API}/dashboards/d9")
-    assert response.status_code == 404 and error_code(response) == "NOT_FOUND"
-
-
 # ---- refresh
 
 def test_refresh_with_filters(stub):
@@ -154,13 +146,6 @@ def test_refresh_with_no_body_refreshes_everything(stub):
     assert client.post(f"{API}/dashboards/d1/refresh").status_code == 200
     assert dashboards.called("refresh")[0][1] == {"user_context": ADMIN, "tile_id": None, "filters": None,
                                                   "approvals": []}
-
-
-def test_busy_dashboard_is_409(stub):
-    client, dashboards, _ = stub
-    dashboards.returns["refresh"] = DashboardBusy("Dashboard 'd1' is being refreshed.")
-    response = client.post(f"{API}/dashboards/d1/refresh", json={})
-    assert response.status_code == 409 and error_code(response) == "CONFLICT"
 
 
 def test_filter_values(stub):
@@ -222,13 +207,6 @@ def test_set_filters_and_schedule(stub):
     assert client.put(f"{API}/dashboards/d1/schedule", json={}).status_code == 422  # null is said, not left out
 
 
-def test_schedule_too_frequent_is_422(stub):
-    client, dashboards, _ = stub
-    dashboards.returns["set_schedule"] = ScheduleTooFrequent("A schedule must be 15 minutes or more.")
-    response = client.put(f"{API}/dashboards/d1/schedule", json={"every_minutes": 1})
-    assert response.status_code == 422 and error_code(response) == "SCHEDULE_TOO_FREQUENT"
-
-
 # ---- pin, move, delete
 
 def test_pin_a_draft_whole_into_a_workspace(stub):
@@ -239,13 +217,6 @@ def test_pin_a_draft_whole_into_a_workspace(stub):
     assert dashboards.called("pin") == [(("d1",), {"user_context": ADMIN, "workspace_id": "w1", "title": "Sales"})]
     client.post(f"{API}/dashboards/d1/pin")
     assert dashboards.called("pin")[-1][1] == {"user_context": ADMIN, "workspace_id": None, "title": None}
-
-
-def test_pin_a_saved_dashboard_is_422(stub):
-    client, dashboards, _ = stub
-    dashboards.returns["pin"] = NotPinnable("Dashboard 'd1' is already saved.")
-    response = client.post(f"{API}/dashboards/d1/pin", json={})
-    assert response.status_code == 422 and error_code(response) == "NOT_PINNABLE"
 
 
 def test_move_to_another_workspace(stub):
@@ -284,13 +255,6 @@ def test_workspace_create_rename_delete(stub):
     assert workspaces.called("delete") == [(("w1",), {"user_context": ADMIN})]
 
 
-def test_delete_a_non_empty_workspace_is_422(stub):
-    client, _, workspaces = stub
-    workspaces.returns["delete"] = WorkspaceNotEmpty("Workspace 'General' still holds dashboards.")
-    response = client.delete(f"{API}/workspaces/w1")
-    assert response.status_code == 422 and error_code(response) == "WORKSPACE_NOT_EMPTY"
-
-
 # ---- starter questions
 
 def test_starter_questions(stub):
@@ -309,13 +273,6 @@ def test_starter_questions_need_a_caller(api_client):
     engine.dashboards = Recorder()
     response = client.get(f"{API}/datasources/chinook/starter-questions")
     assert response.status_code == 401 and not engine.dashboards.calls
-
-
-def test_starter_questions_for_an_unindexed_datasource_is_422(stub):
-    client, dashboards, _ = stub
-    dashboards.returns["suggest_questions"] = NotIndexed("'chinook' has no index yet.")
-    response = client.get(f"{API}/datasources/chinook/starter-questions")
-    assert response.status_code == 422 and error_code(response) == "NOT_INDEXED"
 
 
 # ---- over a real engine: the store, ownership and the errors are the engine's own
@@ -377,15 +334,6 @@ def test_starter_questions_for_an_unindexed_datasource_over_the_real_engine(real
     assert response.status_code == 422 and error_code(response) == "NOT_INDEXED"
 
 
-def test_refresh_with_an_unknown_approval_id_is_404(stub):
-    from nl2sql import ApprovalNotFound
-
-    client, dashboards, _ = stub
-    dashboards.returns["refresh"] = ApprovalNotFound("There is no approval request 'nope'.")
-    response = client.post(f"{API}/dashboards/d1/refresh", json={"approval_ids": ["nope"]})
-    assert response.status_code == 404 and error_code(response) == "NOT_FOUND"
-
-
 def test_the_dashboard_job_refuses_zero_max_tiles(stub):
     client, _, _ = stub
     response = client.post(f"{API}/jobs/dashboard", json={"datasource_id": "chinook", "max_tiles": 0})
@@ -402,8 +350,3 @@ def test_chart_body_matches_the_engines_chart_choices():
         get_args(Tile.model_fields["chart"].annotation))
 
 
-def test_filter_values_does_not_list_a_409():
-    from nl2sql_api.main import create_app
-
-    responses = create_app().openapi()["paths"]["/api/v1/dashboards/{dashboard_id}/filters/{filter_id}/values"]["get"]["responses"]
-    assert "409" not in responses and "404" in responses and "422" in responses

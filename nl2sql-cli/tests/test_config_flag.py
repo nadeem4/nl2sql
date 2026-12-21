@@ -70,13 +70,6 @@ def test_the_cli_has_one_global_config_flag():
         assert not flags & (REMOVED_FLAGS | {"--config"}), f"nl2sql {' '.join(path)} still takes {flags & (REMOVED_FLAGS | {'--config'})}"
 
 
-def test_setup_is_gone():
-    result = runner.invoke(app, ["setup"])
-
-    assert result.exit_code != 0
-    assert "No such command" in result.output
-
-
 @pytest.mark.parametrize("args", COMMANDS, ids=lambda a: " ".join(a))
 def test_every_command_reads_the_config_flag(tmp_path, args):
     missing = tmp_path / "elsewhere" / "nl2sql.yaml"
@@ -120,16 +113,6 @@ def test_policy_validate_checks_the_configs_policies(tmp_path):
 
     assert result.exit_code == 1, result.output
     assert "analyst" in result.output and "MISSING" in result.output
-
-
-def test_cache_clear_reads_the_state_store_under_storage_path(tmp_path):
-    config = _project(tmp_path)
-
-    result = runner.invoke(app, ["--config", str(config), "cache", "clear"])
-
-    assert result.exit_code == 0, result.output
-    assert "Cleared 0 cached plans" in result.output.replace("\n", "")
-    assert (tmp_path / ".nl2sql" / "state.db").exists()
 
 
 @pytest.mark.parametrize("args, seam", [

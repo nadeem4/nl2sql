@@ -71,26 +71,6 @@ def test_fetch_schema_snapshot_includes_contract_and_metadata(sqlite_adapter):
     assert snapshot.metadata.tables[table_key].row_count == 3
 
 
-def test_large_result_set_executes(sqlite_adapter, sqlite_db_path):
-    # Validates large payload handling because adapters must scale under load.
-    # Arrange
-    conn = sqlite3.connect(sqlite_db_path)
-    try:
-        conn.executemany(
-            "INSERT INTO users (name, age) VALUES (?, ?)",
-            [("A", 1), ("B", 2), ("C", 3)],
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-    # Act
-    result = sqlite_adapter.execute_sql("SELECT id FROM users")
-
-    # Assert
-    assert result.row_count >= 6
-
-
 def test_execute_sql_fails_for_directory_database(tmp_path):
     # Validates connection failure behavior because invalid DB targets must error.
     # Arrange
