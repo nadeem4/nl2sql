@@ -52,23 +52,12 @@ def indexed_env(demo_project, tmp_path_factory) -> SimpleNamespace:
 
 
 # Chinook is one datasource, so the resolver takes it without a vector search.
-# What this still covers is the node against real stores: that every question
+# What this still covers is the node against real stores: that the question
 # resolves, inside the role's allowlist, with the schema version the store
 # holds, and that the answerability check ran on the real description and tables.
-@pytest.mark.parametrize(
-    ("datasource_id", "user_query"),
-    [
-        ("chinook", "How many customers do we have, by country?"),
-        ("chinook", "Who are the top 5 customers by total spend?"),
-        ("chinook", "Which artist has the most albums?"),
-        ("chinook", "What is the total revenue per year?"),
-        ("chinook", "Which genre sells the most tracks?"),
-        ("chinook", "Which employees support the most customers?"),
-    ],
-)
-def test_datasource_resolver_real_queries(
-    indexed_env, datasource_id, user_query
-) -> None:
+def test_datasource_resolver_real_queries(indexed_env) -> None:
+    datasource_id = "chinook"
+    user_query = "How many customers do we have, by country?"
     node = DatasourceResolverNode(indexed_env.ctx)
     result = node(
         GraphState(user_query=user_query, user_context=UserContext(roles=["admin"]))

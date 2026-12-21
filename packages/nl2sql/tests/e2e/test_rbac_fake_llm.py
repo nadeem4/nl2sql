@@ -137,7 +137,7 @@ def test_an_unknown_role_is_refused_cleanly(demo_project, tmp_path, monkeypatch)
     RBAC grants such a caller no datasource, so the resolver refuses before a
     plan exists; the validator-level refusal for the same callers is pinned in
     ``tests/unit/test_policy_refusal.py``. (The CLI cannot pass an empty
-    role list; through the REST API no role is a 401, see the test below.)
+    role list; through the REST API no role is a 401, covered in ``packages/api/tests/test_identity.py``.)
     """
     server, r = _ask(demo_project, tmp_path, monkeypatch, _top_customers_rules(), "ghost", "rbac-ghost.yaml")
     _text, doc = _only_trace(tmp_path)
@@ -149,11 +149,8 @@ def test_an_unknown_role_is_refused_cleanly(demo_project, tmp_path, monkeypatch)
 
 
 @pytest.mark.e2e
-@pytest.mark.parametrize("role", ["ghost", ""], ids=["unknown-role", "no-role"])
-def test_an_unknown_or_empty_role_list_is_refused_cleanly_through_the_api(demo_project, monkeypatch, role,
-                                                                         tmp_path):
-    """An unknown role reaches the engine and is refused; no role at all never
-    reaches it: the identity dependency answers 401 first."""
+def test_an_unknown_role_is_refused_cleanly_through_the_api(demo_project, monkeypatch, tmp_path):
+    """An unknown role reaches the engine and is refused."""
     from fastapi.testclient import TestClient
 
     pytest.importorskip("nl2sql_api")
@@ -166,15 +163,11 @@ def test_an_unknown_or_empty_role_list_is_refused_cleanly_through_the_api(demo_p
         monkeypatch.setenv(key, value)
     try:
         with TestClient(app, client=("127.0.0.1", 50000)) as client:
-            headers = {"X-Forwarded-User": "ann", "X-NL2SQL-Roles": role} if role else {}
+            headers = {"X-Forwarded-User": "ann", "X-NL2SQL-Roles": "ghost"}
             response = client.post("/api/v1/query", json={"question": QUESTION}, headers=headers)
     finally:
         server.stop()
 
-    if not role:
-        assert response.status_code == 401, response.text
-        assert server.calls == []
-        return
     assert response.status_code == 200, response.text
     body = response.json()
     codes = [e["error_code"] for e in body["errors"]]

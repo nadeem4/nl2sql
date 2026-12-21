@@ -107,7 +107,7 @@ def test_asking_twice_makes_no_second_planner_call_and_returns_the_same_sql_and_
 
 
 @pytest.mark.e2e
-def test_a_plan_cached_for_admin_is_refused_for_viewer(demo_project, tmp_path, store, monkeypatch):
+def test_a_cached_plan_is_rechecked_against_the_current_role_and_policy(demo_project, tmp_path, store, monkeypatch):
     calls, _doc, r = _ask(demo_project, tmp_path, store, 1, RULES_TOP_CUSTOMERS, TOP, monkeypatch, role="admin")
     assert r.status != "error", r.errors
     assert len(calls) == 1
@@ -122,20 +122,16 @@ def test_a_plan_cached_for_admin_is_refused_for_viewer(demo_project, tmp_path, s
     assert _sub(doc)["sql"] == ""
     assert "executor" not in {n["node"] for n in doc["nodes"]}
 
-
-@pytest.mark.e2e
-def test_a_policy_change_between_runs_takes_effect_on_a_cached_plan(demo_project, tmp_path, store, monkeypatch):
-    calls, _doc, r = _ask(demo_project, tmp_path, store, 1, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst")
+    calls, _doc, r = _ask(demo_project, tmp_path, store, 3, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst")
     assert r.status != "error", r.errors
     assert len(calls) == 1
 
     policies = yaml.safe_load((demo_project / "policies.yaml").read_text(encoding="utf-8"))
     analyst = policies["roles"]["analyst"]
     analyst["deny"] = [*analyst.get("deny", []), "chinook.main.Customer"]
-    narrowed = policies
 
-    calls, doc, _r = _ask(demo_project, tmp_path, store, 2, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst",
-                          policies=narrowed)
+    calls, doc, _r = _ask(demo_project, tmp_path, store, 4, RULES_COUNT_CUSTOMERS, COUNT, monkeypatch, role="analyst",
+                          policies=policies)
 
     assert calls == []
     assert _sub(doc)["plan_source"] == "cache"

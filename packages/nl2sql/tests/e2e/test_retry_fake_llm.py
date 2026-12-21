@@ -52,36 +52,12 @@ def test_an_unjoined_plan_is_retried_and_the_second_plan_answers(demo_project, t
     planner_calls = [c for c in server.calls if c["name"] == "PlannerAnswer"]
     assert len(planner_calls) == 2
     assert "never joined to the FROM table" in _prompt(planner_calls[1])
+    assert "Join Album to Artist on ArtistId." in _prompt(planner_calls[1])  # the refiner's wording
+    assert [c["name"] for c in server.calls] == [
+        "AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer", "plain", "PlannerAnswer", "AggregatedResponse",
+    ]
 
     # The failure the planner was asked to fix is reported as a retryable
     # structural error, never as a terminal generation failure.
     codes = [e["error_code"] for e in doc["result"]["errors"]]
     assert "SQL_GEN_FAILED" not in codes
-
-
-@pytest.mark.e2e
-def test_the_refiner_runs_once_between_the_two_planner_calls(demo_project, tmp_path, monkeypatch):
-    """What the refiner actually contributes on the loop's first real firing.
-
-    It makes one free-text LLM call and appends its answer to ``state.errors``
-    as a WARNING, which the planner reads as feedback -- alongside the
-    validator's own error, which reaches the planner through the same channel
-    whether the refiner ran or not.
-    """
-    # Arrange
-    server = _serve(demo_project, RULES_ALBUMS_PER_ARTIST_RETRY, "retry-refiner.yaml", store=tmp_path, mode="always")
-
-    # Act
-    try:
-        r = run_in_process(monkeypatch, demo_project, QUESTION, config="retry-refiner.yaml", key=KEY)
-    finally:
-        server.stop()
-
-    # Assert
-    assert r.status != "error", r.errors
-    assert [c["name"] for c in server.calls] == [
-        "AnswerabilityResponse", "DecomposerResponse", "PlannerAnswer", "plain", "PlannerAnswer", "AggregatedResponse",
-    ]
-    prompt = _prompt([c for c in server.calls if c["name"] == "PlannerAnswer"][1])
-    assert "Join Album to Artist on ArtistId." in prompt  # the refiner's wording
-    assert "never joined to the FROM table" in prompt  # and the validator's own
