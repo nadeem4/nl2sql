@@ -46,6 +46,7 @@ def test_registry_lists_chat_tools():
 
 NEVER_RETRIED = ["MODEL_STEP_INVALID", "CONVERSATION_TOO_LONG", "TILE_NEEDS_FIXING"]
 
+
 @pytest.mark.parametrize("code", NEVER_RETRIED)
 def test_conversation_codes_that_end_a_step_are_never_retried(code):
     error = PipelineError(node="n", message="m", severity=ErrorSeverity.ERROR, error_code=ErrorCode(code))

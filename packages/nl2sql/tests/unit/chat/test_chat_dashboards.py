@@ -12,7 +12,7 @@ from typing import Any, Callable, Dict, List
 
 import pytest
 
-from nl2sql import NL2SQL
+from nl2sql import NL2SQL, DashboardNotFound
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.chat.tools.dashboard_edit import DashboardEditArgs
 from nl2sql.chat.agent import step_view
@@ -113,6 +113,14 @@ def tool(engine: NL2SQL, cid: str, name: str, args: Dict[str, Any], user=ANA):
 
 def put_stored(engine: NL2SQL, run: TileRun, did: str = "d1") -> None:
     engine._runtime.state.put_tile_runs(did, [run.model_dump(mode="json")])
+
+
+@pytest.mark.parametrize("stranger", [BOB, ANA.model_copy(update={"tenant_id": "globex"})], ids=["user", "tenant"])
+def test_a_conversation_cannot_start_on_someone_elses_dashboard(engine, stranger):
+    seed(engine)
+
+    with pytest.raises(DashboardNotFound):
+        engine.conversations.start(user_context=stranger, dashboard_id="d1")
 
 
 # ---------------------------------------------------------------- the model builds a dashboard
