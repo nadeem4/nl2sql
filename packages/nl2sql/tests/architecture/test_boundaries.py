@@ -814,7 +814,7 @@ def test_engine_never_imports_the_api():
                  for lineno, name, _ in imports(path) if name.partition(".")[0] == "nl2sql_api"]
     assert not offenders, _broke(
         "Nothing in the engine or the SDK imports nl2sql_api: the dependency runs one way, API to engine. A command "
-        "that needs the server starts it as a child process (cli/commands/demo.py).", offenders)
+        "that needs the server starts it as a child process (cli/commands/serve.py).", offenders)
 
 
 # --------------------------------------------------------------------------

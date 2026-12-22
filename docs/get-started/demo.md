@@ -20,9 +20,10 @@ To see it before installing anything, the same web app runs at
 
 !!! note "`nl2sql demo` is a launcher"
     `nl2sql demo` starts `nl2sql-api serve --demo` in a child process, waits
-    until the server answers and opens http://127.0.0.1:8765/ in your browser
+    until the server answers and opens http://127.0.0.1:8000/ in your browser
     (Ctrl+C stops both). Its flags are `--dir`, `--host`, `--port` and
-    `--no-browser`. The command takes no key, recording or hosting options: put
+    `--no-browser`; it is the same as `nl2sql serve --demo`, and `nl2sql serve`
+    without `--demo` serves your own project. The command takes no key, recording or hosting options: put
     a key in the environment or the project's `.env`, or enter it in Settings,
     and run the public variant with `nl2sql-api serve --demo --hosted`. The web
     app guide is [Web app](../apps/web.md).

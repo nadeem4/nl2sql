@@ -2,7 +2,7 @@
 # Replace the datasource with your own (docs/deployment/compose.md), keeping `api.auth: api_keys`:
 # the server refuses to listen beyond loopback without one.
 version: 2
-mode: your_data   # NL2SQL_MODE in .env overrides this
+mode: demo        # your_data for your own database; NL2SQL_MODE in .env overrides this
 datasources:
   - id: chinook
     type: sqlite

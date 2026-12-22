@@ -11,3 +11,7 @@ docker compose run --rm api nl2sql index
 
 The service is not ready until the index exists. See [`docs/deployment/compose.md`](../../docs/deployment/compose.md)
 for your own data, API keys, TLS and upgrades.
+
+The stack runs in demo mode. To use your own database, change `mode: demo` to `mode: your_data` in
+`config/nl2sql.yaml`, then
+[replace the datasource](../../docs/deployment/compose.md#connect-your-database) and index again.

@@ -3,7 +3,8 @@
 NL2SQL can be deployed as a standalone HTTP service using the `nl2sql-api` package and Docker. You can also embed the core library in your own service.
 
 For a ready-made stack (one service, one volume, API keys on), see
-[Docker Compose](compose.md).
+[Docker Compose](compose.md). Without Docker, `nl2sql serve --config PATH`
+serves the same config and web app on the image's port, 8000.
 
 For the web app served as a public demo of the sample databases, where each
 visitor brings their own API key, see [Hosted demo](hosted-demo.md).

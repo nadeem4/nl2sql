@@ -64,11 +64,12 @@ nl2sql demo
 
 `nl2sql demo` writes a project folder (`./nl2sql-demo`) with three sample
 databases, indexes them on your machine, starts the web app on
-<http://127.0.0.1:8765/> and opens your browser. With a model key in the
+<http://127.0.0.1:8000/> and opens your browser. With a model key in the
 environment (`OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`) it
 answers live; without one it replays recorded answers and says so, and you can
 paste a key into Settings. The first run downloads a ~79 MB embedding model.
 Full guide: [Demo](https://nadeem4.github.io/nl2sql/latest/get-started/demo/).
+`nl2sql serve --config nl2sql.yaml` starts the same web app over your own project.
 
 From a clone: `pip install -e packages/sdk -e packages/nl2sql -e packages/api -e "nl2sql-cli[web]"`.
 

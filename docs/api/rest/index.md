@@ -62,6 +62,8 @@ server on a config:
 nl2sql-api serve --config nl2sql-demo/nl2sql.yaml --port 8000   # one worker, 127.0.0.1; then open http://localhost:8000/docs
 ```
 
+With `nl2sql-cli`, `nl2sql serve --config nl2sql-demo/nl2sql.yaml` starts the same server and opens the web app.
+
 ## API Index
 
 | API | Router Path | Purpose |

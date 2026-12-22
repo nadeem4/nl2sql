@@ -257,7 +257,7 @@ a visitor chose or changed, gets a new session, so no one can fix the token anot
 session may have one job (a start reserves the slot at once, so parallel starts cannot pass it) and two open streams
 at a time, besides the limits below; going over any of them
 is `429 LIMIT_REACHED` with a `Retry-After` header. `GET /api/v1/meta` tells a visitor the limits and how many
-questions the session has asked (`limits`). `nl2sql demo` is only a launcher for `nl2sql-api serve --demo` and takes `--dir`, `--host`, `--port` and `--no-browser`;
+questions the session has asked (`limits`). `nl2sql demo` (the same as `nl2sql serve --demo`) is only a launcher for `nl2sql-api serve --demo` and takes `--dir`, `--host`, `--port` and `--no-browser`;
 the public variant, with its limits, is `nl2sql-api serve --demo --hosted`.
 
 `nl2sql-api serve` loads the `.env` beside the config (before it looks at the environment for a model key), except
