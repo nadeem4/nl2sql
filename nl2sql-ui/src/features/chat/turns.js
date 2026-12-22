@@ -89,7 +89,7 @@ export function retryOf(turn, conversation) {
 function errorOf(turn) {
   const steps = turn.steps || [];
   if (turn.error) return { ...turn.error, nothingRan: !steps.length };
-  const failed = steps.find((s) => s.error || s.status === "stopped");
+  const failed = steps.find((s) => s.status === "stopped" || (turn.status !== "stopped" && s.error));
   const [recorded] = (failed && failed.result && failed.result.errors) || [];
   if (turn.status === "stopped") return recorded ? { ...recorded, code: recorded.error_code } : null;
   return failed ? { ...failed.error, provider: recorded && recorded.provider } : { message: "The turn failed." };

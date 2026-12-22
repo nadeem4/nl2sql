@@ -11,6 +11,7 @@ import Fault from "./Fault.jsx";
 import Starters from "./Starters.jsx";
 import Spine from "./Spine.jsx";
 import Turn from "./Turn.jsx";
+import { datasourceFor, mayTakeFocus } from "./composer.js";
 import { addressChange, withConversation, withTurn } from "./convstate.js";
 import { createDrafts } from "./draft.js";
 import { endedFault, faultOf, loadFault, thrownFault } from "./errors.js";
@@ -52,6 +53,9 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
   const [done, setDone] = useState(null);
   const boxRef = useRef(null);
   const runningRef = useRef(null);
+  const transcriptRef = useRef(null);
+  // The running turns this page already waits for.
+  const awaitedRef = useRef(new WeakSet());
   // The loads that failed, by name.
   const [failed, setFailed] = useState({});
   const abortRef = useRef(null);
@@ -102,10 +106,9 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     else if (kind === "refused") setNotice({ conversationId: id, fault: thrownFault(outcome.error, meta) });
   };
 
-  // The box takes focus back when a run ends, unless the asker has moved to another field.
-  const focusBox = () => {
-    const at = document.activeElement;
-    if (!at || !at.matches("input, textarea, select")) boxRef.current?.focus({ preventScroll: true });
+  // The box takes focus back when a run ends, unless the asker has moved on to something else.
+  const focusBox = (id) => {
+    if ((paramRef.current || null) === id && mayTakeFocus(document.activeElement)) boxRef.current?.focus({ preventScroll: true });
   };
 
   // The address names the conversation. One this page just started is already loaded, so the hash change it makes
@@ -121,24 +124,29 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     }
     if (!change) setConv(null);
     else if (change.load) openConversation(param);
-    const turn = param && runningTurn(param);
-    if (turn) {
-      const { body, label, controller, done } = turn;
-      if (!busy) {
-        abortRef.current = controller;
-        setLive({ conversationId: param, label, spine: EMPTY_SPINE, stoppable: true, done });
-      }
-      done.then((outcome) => {
-        setLive((l) => (l && l.done === done ? leftOver(outcome, label) : l));
-        setDone({ conversationId: param, kind: outcome.kind, turn: outcome.turn });
-        show(outcome, body);
-        focusBox();
-        // The first read may have been answered before the turn was stored.
-        if (paramRef.current === param) openConversation(param);
-        refreshList();
-      });
-    }
   }, [param]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A turn still running in the conversation the address names is shown, once no other turn holds the page.
+  useEffect(() => {
+    const turn = param && runningTurn(param);
+    if (!turn) return;
+    const { body, label, controller, done } = turn;
+    if (!busy) {
+      abortRef.current = controller;
+      setLive({ conversationId: param, label, spine: EMPTY_SPINE, stoppable: true, done });
+    }
+    if (awaitedRef.current.has(done)) return;
+    awaitedRef.current.add(done);
+    done.then((outcome) => {
+      setLive((l) => (l && l.done === done ? leftOver(outcome, label) : l));
+      setDone({ conversationId: param, kind: outcome.kind, turn: outcome.turn });
+      show(outcome, body);
+      focusBox(param);
+      // The first read may have been answered before the turn was stored.
+      if (paramRef.current === param) openConversation(param);
+      refreshList();
+    });
+  }, [param, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const retryLoads = () => {
     refreshList();
@@ -190,7 +198,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     setLive(leftOver(outcome, label));
     setDone({ conversationId: id, kind, turn: outcome.turn });
     show(outcome, body);
-    focusBox();
+    focusBox(id);
     refreshList();
   };
 
@@ -212,13 +220,13 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     try {
       const turn = await work(id);
       setConv((cur) => withTurn(cur, id, turn));
-      setDone({ conversationId: id, kind: "stored", turn });
+      setDone({ conversationId: id, kind: "stored", turn, added: true });
     } catch (e) {
       setNotice({ conversationId: id, fault: thrownFault(e, meta) });
       setDone({ conversationId: id, kind: "refused" });
     } finally {
       setLive(null);
-      focusBox();
+      focusBox(id);
     }
   };
 
@@ -244,7 +252,12 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
   useEffect(() => {
     if (running) runningRef.current?.scrollIntoView({ block: "start" });
   }, [running]);
-  const chosen = sources.find((d) => d.id === datasource) || sources[0];
+  useEffect(() => {
+    if (done && done.added && done.conversationId === shownId) {
+      transcriptRef.current.lastElementChild?.scrollIntoView({ block: "start" });
+    }
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chosen = datasourceFor(sources, conv, datasource);
   const loading = Boolean(param) && shownId !== param;
   const empty = !here && !loading && (!conv || conv.turns.length === 0);
   const ask = (text) => send({ text, execute: true }, text);
@@ -255,7 +268,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
       <section className="chat-main">
         {unloaded && <Fault fault={unloaded} onRetry={retryLoads} />}
         <p className="visually-hidden" role="status">{statusText(here && !here.ended ? { running: true } : liveFor(done, shownId))}</p>
-        <div className="chat-transcript">
+        <div ref={transcriptRef} className="chat-transcript">
           {conv && conv.turns.map((turn) => (
             <Turn key={turn.index} turn={turn} conversation={conv} tools={tools} busy={busy} meta={meta} calls={calls}
               pending={here && here.pending && here.pending.turn === turn.index ? here.pending.key : null}
@@ -277,7 +290,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
         </div>
         {fault && <Fault fault={fault} />}
         <Composer boxRef={boxRef} busy={busy} loading={loading} canStop={Boolean(busy && here && here.stoppable)}
-          waiting={Boolean(here && here.waiting)} fresh={!conv || conv.turns.length === 0} datasources={sources}
+          waiting={Boolean(here && here.waiting)} fresh={!conv} datasources={sources}
           chosen={chosen} onDatasource={setDatasource}
           text={draft} onText={(text) => drafts.write(draftId, text)}
           onSend={ask}

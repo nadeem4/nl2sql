@@ -337,8 +337,8 @@ button:disabled { cursor: default; }
 }
 
 /* ---------- the raised tier ----------
-   One step up from the paper, and only for the four things a reader works
-   with: the SQL and its rows. Everything else stays flat. */
+   One step up from the paper, and only for what a reader works with: the SQL,
+   its rows and the question box. Everything else stays flat. */
 .art {
   background: var(--raised); border: 1px solid var(--hair);
   border-radius: var(--r-raised); box-shadow: var(--shadow);
