@@ -29,6 +29,10 @@ const calls = {
   fetchTrace: getTrace,
 };
 
+// The turn that stays on the page after a send that stored none.
+const leftOver = ({ id, spine, unfinished }, label) =>
+  (unfinished ? { conversationId: id, label, spine: spine || EMPTY_SPINE, ended: true } : null);
+
 // The conversation page: a list of the caller's conversations and one transcript. A turn streams its steps while it
 // runs and is then replaced by the stored turn the server sends last, so what stays is exactly what was saved.
 // `starter` is a question another page wants asked (Home's sample question); `onStarter` says it was taken.
@@ -82,6 +86,16 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     };
   }, []);
 
+  // The asker may have opened another conversation while a turn ran; its outcome belongs to the one it was sent for.
+  const show = (outcome, body) => {
+    const { kind, id } = outcome;
+    if (outcome.conversation) setConv((cur) => withConversation(cur, outcome.conversation));
+    else if (outcome.turn) setConv((cur) => withTurn(cur, id, outcome.turn));
+    if (kind === "ended") setNotice({ conversationId: id, ended: body });
+    else if (kind === "failed") setNotice({ conversationId: id, fault: faultOf(outcome.failed, meta) });
+    else if (kind === "refused") setNotice({ conversationId: id, fault: thrownFault(outcome.error, meta) });
+  };
+
   // The address names the conversation. One this page just started is already loaded, so the hash change it makes
   // must not read it again over the stream.
   useEffect(() => {
@@ -96,11 +110,11 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     else if (change.load) openConversation(param);
     const turn = param && runningTurn(param);
     if (turn) {
-      const { label, done } = turn;
+      const { body, label, done } = turn;
       setLive((l) => (l && !l.ended ? l : { conversationId: param, label, spine: EMPTY_SPINE, done }));
-      done.then(() => {
-        setLive((l) => (l && l.done === done ? null : l));
-        openConversation(param);
+      done.then((outcome) => {
+        setLive((l) => (l && l.done === done ? leftOver(outcome, label) : l));
+        show(outcome, body);
       });
     }
   }, [param]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,13 +165,8 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     waitingRef.current = false;
     if (kind === "stopped" || kind === "ended") held.add(id);
     else held.delete(id);
-    setLive(outcome.unfinished ? { conversationId: id, label, spine: outcome.spine || EMPTY_SPINE, ended: true } : null);
-    // The asker may have opened another conversation while this one ran; the result belongs to the one it was sent for.
-    if (outcome.conversation) setConv((cur) => withConversation(cur, outcome.conversation));
-    else if (outcome.turn) setConv((cur) => withTurn(cur, id, outcome.turn));
-    if (kind === "ended") setNotice({ conversationId: id, ended: body });
-    else if (kind === "failed") setNotice({ conversationId: id, fault: faultOf(outcome.failed, meta) });
-    else if (kind === "refused") setNotice({ conversationId: id, fault: thrownFault(outcome.error, meta) });
+    setLive(leftOver(outcome, label));
+    show(outcome, body);
     refreshList();
   };
 

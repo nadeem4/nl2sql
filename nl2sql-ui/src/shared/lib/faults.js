@@ -1,4 +1,5 @@
-// What a failure with an engine error code says. An entry is `{error_code, message, provider, nothingRan}`. Pure, so `npm test` covers it with node's own test runner.
+// What a failure with an engine error code says. An entry is `{error_code, message, provider, nothingRan}`.
+// Pure, so `npm test` covers it with node's own test runner.
 //
 // The engine classifies a provider's refusal (`nl2sql.llm.failures`) into a
 // `PROVIDER_*` code and names the provider; this only picks the words and the

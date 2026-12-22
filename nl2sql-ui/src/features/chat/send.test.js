@@ -164,7 +164,7 @@ test("an accepted turn is known to be running until it ends", async () => {
   const running = runningTurn("c1");
   assert.equal(running.label, QUESTION);
   finish();
-  await running.done;
+  assert.equal((await running.done).kind, "stored");
   assert.equal(runningTurn("c1"), undefined);
   await sent;
 });

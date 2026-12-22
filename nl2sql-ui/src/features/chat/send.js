@@ -7,7 +7,8 @@ const pause = (ms, signal) => new Promise((resolve) => {
   signal?.addEventListener("abort", resolve, { once: true });
 });
 
-// Accepted turns by conversation id. The server runs them on after the page that sent them is left.
+// Accepted turns by conversation id, each with what was sent and, in `done`, its outcome. The server runs them on after
+// the page that sent them is left.
 const running = new Map();
 export const runningTurn = (id) => running.get(id);
 
@@ -44,7 +45,7 @@ export async function sendTurn({
         spine = spineOf(spine, frame);
         onSpine(spine);
       }, signal, () => {
-        running.set(id, { label, done });
+        running.set(id, { body, label, done });
         onAccepted();
       });
     } catch (e) {
@@ -58,16 +59,19 @@ export async function sendTurn({
     }
     break;
   }
-  running.delete(id);
-  finish();
   if (spine.turn && body.text) drafts.sent(id, body.text);
   const conversation = await reload(id).catch(() => null);
-  if (spine.turn) return { kind: "stored", id, turn: spine.turn, conversation, unfinished: false };
+  const settle = (outcome) => {
+    running.delete(id);
+    finish(outcome);
+    return outcome;
+  };
+  if (spine.turn) return settle({ kind: "stored", id, turn: spine.turn, conversation, unfinished: false });
   let kind = "ended";
   if (spine.failed) kind = "failed";
   else if (error && error.name === "AbortError") kind = "stopped";
   // A NETWORK error with a status is a response that was cut; with 0 the server was never reached.
   else if (error && !(error.code === "NETWORK" && error.status)) kind = "refused";
   const unfinished = kind === "ended" || lost(id);
-  return { kind, id, error, failed: spine.failed, spine, conversation, unfinished };
+  return settle({ kind, id, error, failed: spine.failed, spine, conversation, unfinished });
 }
