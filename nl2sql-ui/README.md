@@ -36,7 +36,7 @@ The dev server serves the page only. To exercise the real API, run `npm run buil
 | `src/evals/` | Reading an eval report. |
 | `src/components/` | Pieces shared by pages (`JobProgress`, `PageStub`). |
 | `src/lib/` | Pure helpers: settings, hosted keys and models, the caller. |
-| `src/styles/` | The stylesheet, split by area and listed in cascade order in `index.css`. |
+| `src/styles/` | The stylesheets of everything not in `features/` or `shared/`, and `index.css`, which lists every sheet in cascade order. |
 
 Logic lives in plain `.js` files next to the `.jsx` that uses it, and most have a `*.test.js` beside them, so tests run under Node without a browser.
 
