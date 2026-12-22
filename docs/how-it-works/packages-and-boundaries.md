@@ -49,7 +49,7 @@ The engine reaches adapters only through the `nl2sql.adapters` entry point group
 
 ## Inside the engine and the web app
 
-The engine is laid out one package per feature, with calls running facade, service, store and one feature reaching another only through its `__init__`. The web app keeps a feature in `nl2sql-ui/src/features/<name>/` and what several features use in `src/shared/`, and only an API client calls the network; Chat is in `src/features/chat/`. Much of the code predates these rules and is listed as an exception in the tests. See [Features are layered and self-contained](invariants.md#features-are-layered-and-self-contained).
+The engine is laid out one package per feature, with calls running facade, service, store and one feature reaching another only through its `__init__`. The web app keeps a feature in `nl2sql-ui/src/features/<name>/` and what several features use in `src/shared/`, and only an API client calls the network; Chat is in `nl2sql/chat/` in the engine and `src/features/chat/` in the web app. Much of the code predates these rules and is listed as an exception in the tests. See [Features are layered and self-contained](invariants.md#features-are-layered-and-self-contained).
 
 ## Why one-way
 

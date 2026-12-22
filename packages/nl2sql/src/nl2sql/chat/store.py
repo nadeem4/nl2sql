@@ -8,6 +8,7 @@ from nl2sql.common.errors import ConversationNotFound
 from nl2sql.chat.models import Conversation, ConversationInfo, ToolStep
 from nl2sql.ownership import Owner, owned_by
 
+
 def strip_rows(result: QueryResult) -> QueryResult:
     """``result`` as a stored step keeps it: everything but the rows of its sub-queries."""
     return result.model_copy(update={"sub_queries": [sq.model_copy(update={"rows": None})
