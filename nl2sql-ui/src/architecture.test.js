@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const SRC = dirname(fileURLToPath(import.meta.url));
 const RULES = "docs/how-it-works/invariants.md";
 const SHELL = ["App.jsx", "main.jsx"];
+const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
 // Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
@@ -103,10 +104,12 @@ const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
 
 const source = new Map(files.map((file) => [file, readFileSync(join(SRC, file), "utf-8")]));
 
-function imports(file) {
-  const found = source.get(file).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.[^"']+)["']/g);
-  return [...found].map((match) => posix.join(posix.dirname(file), match[1]));
+function targets(file, pattern) {
+  return [...source.get(file).matchAll(pattern)].map((match) => posix.join(posix.dirname(file), match[1]));
 }
+
+const imports = (file) => targets(file, /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.[^"']+)["']/g);
+const reExports = (file) => targets(file, /\bexport\s*(?:\*(?:\s*as\s+\w+)?|\{[^}]*\})\s*from\s*["'](\.[^"']+)["']/g);
 
 function homeOf(file) {
   const [top, name] = file.split("/");
@@ -117,7 +120,9 @@ function homeOf(file) {
 }
 
 const isClient = (file) => /^(api\/|shared\/api\/|features\/[^/]+\/api\.js$)/.test(file);
-const pages = new Set(imports("App.jsx"));
+const routed = imports("App.jsx");
+const featureIndexes = routed.filter((file) => /^features\/[^/]+\/index\.js$/.test(file) && source.has(file));
+const pages = new Set([...routed, ...featureIndexes.flatMap(reExports)]);
 
 function onlyShrinks(rule, found, allowed) {
   const broke = found.filter((item) => !allowed.includes(item));
@@ -135,6 +140,11 @@ test("a feature's code lives in features/<name>/ or shared/", () => {
 });
 
 test("shared/ imports no feature and a feature imports no other feature", () => {
+  const unresolved = files.flatMap((file) => imports(file)
+    .filter((target) => !source.has(target) && !ASSET.test(target))
+    .map((target) => `${file} -> ${target}`));
+  assert.deepEqual(unresolved, [], "UI rule 2 is checked on resolved files: import a module by its file name, "
+    + `with its extension.\n  ${unresolved.join("\n  ")}`);
   const found = files.flatMap((file) => {
     const from = homeOf(file);
     return imports(file)

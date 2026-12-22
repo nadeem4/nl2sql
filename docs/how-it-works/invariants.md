@@ -450,20 +450,20 @@ The schema view, the retrieval inspector, index health, feedback, traces, the pi
 ### Definition
 Engine code is laid out by feature, and the web app's code by folder. Where the code does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
 
-In the engine (`FEATURE_PACKAGES` names the feature packages):
+In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PACKAGES` the rest; a package in neither fails):
 
 - One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class. The test checks the facade's location only: a module in `nl2sql/api/` that defines a class is listed in `FACADES_OUTSIDE_THEIR_FEATURE`.
-- A feature that keeps state has a `store.py`, and calls run facade, service, store. Only a store calls the state layer (`.state.<method>`); `nl2sql/storage/`, which is the state layer, is exempt. The rest are in `STATE_CALLS_OUTSIDE_STORES`.
+- A feature that keeps state has a `store.py`, and calls run facade, service, store. Only a store calls the state layer (`.state.<method>`); `nl2sql/storage/`, which is the state layer, is exempt. The rest are in `STATE_CALLS_OUTSIDE_STORES`. `pipeline/plan_cache.py` is the pipeline's store: it holds the state store as `_store` and is not listed. The test does not see a state store held under another name.
 - A feature imports another feature only through that feature's `__init__`. The deep imports that remain are in `DEEP_FEATURE_IMPORTS`; `nl2sql/api/`, which holds facades that are not in their feature, is checked the same way.
-- Shared code lives in a module named for what it is, never `utils`, `helpers` or `misc`, and only once a second feature uses it. `common/` and `services/` take no new files (`COMMON_AND_SERVICES_FILES`).
+- Shared code lives in a module named for what it is, never `util`, `utils`, `helper`, `helpers` or `misc`, and only once a second feature uses it. `common/` and `services/` take no new files (`COMMON_AND_SERVICES_FILES`). The names and the two folders are tested; the second-feature condition is left to review.
 - Production code never imports `nl2sql.testing` (`TESTING_IMPORTS_IN_PRODUCTION`).
 - REST routes, CLI commands and MCP tools import only the top-level `nl2sql` (see [Package boundaries](#package-boundaries-are-one-way)) and hold no logic: parse, one facade call, shape the answer. Only the import half is tested; review holds the rest.
 
 In the web app (`nl2sql-ui/src/`):
 
-- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code outside `features/` and `shared/` has its feature named in `LEGACY_FOLDERS`, so a file in no named place fails.
-- `shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature (`LEGACY_UI_IMPORTS`). `App.jsx` and `main.jsx` are the shell and may import anything.
-- Only an API client (`src/api/`, `src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that `App.jsx` does not import, takes data and callbacks (`COMPONENTS_CALLING_A_CLIENT`).
+- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code outside `features/` and `shared/` has its feature named in `LEGACY_FOLDERS`, so a file in no named place fails. The test reads `.js` and `.jsx` only, so CSS is not checked, and a new file inside a folder that `LEGACY_FOLDERS` names passes.
+- `shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature (`LEGACY_UI_IMPORTS`). `App.jsx`, `main.jsx`, `pages/status.js` and `pages/Trace.jsx` are the app shell and may import anything. A relative import of a module names a scanned file, extension included.
+- Only an API client (`src/api/`, `src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks (`COMPONENTS_CALLING_A_CLIENT`).
 
 ### Enforcement Points
 - `test_a_facade_lives_in_its_feature_package`, `test_only_a_store_calls_the_state_layer`, `test_a_feature_imports_another_only_through_its_surface`, `test_shared_code_is_named_for_what_it_is` and `test_production_code_does_not_import_the_test_doubles` in `packages/nl2sql/tests/architecture/test_boundaries.py`
@@ -476,7 +476,7 @@ A failing test that states the rule and names each file or import that broke it,
 A feature spread over folders cannot be changed or removed as one piece. Rules kept in a service can be tested without storage, and a change of storage touches one file per feature. An import of another feature's internals turns an internal rename into a change in two features. A folder named for nothing grows without an owner, test doubles in shipped code blur what runs for users, and a component that fetches cannot be tested without a server.
 
 ### Example
-`from nl2sql.dashboards import X` in another feature passes; `from nl2sql.dashboards.store import DashboardStore` fails unless that pair is already listed. A new `ctx.state.get_proposal(...)` in a facade fails: the call belongs in the feature's `store.py`.
+`from nl2sql.dashboards import X` in another feature passes; `from nl2sql.dashboards.store import DashboardStore` fails unless that pair is already listed. A `ctx.state.get_proposal(...)` in a module that is not already listed fails: the call belongs in the feature's `store.py`.
 
 ---
 

@@ -75,13 +75,14 @@ name the rule.
 How code is laid out. Each rule is enforced by `packages/nl2sql/tests/architecture/test_boundaries.py` (engine)
 or `nl2sql-ui/src/architecture.test.js` (UI). Where the repo still breaks a rule, the test holds a named allow-list
 that may only shrink; fix the entry when you touch the code, never add one.
+[`docs/how-it-works/invariants.md`](docs/how-it-works/invariants.md) says which part of each rule is tested.
 
 ### Engine
 
 1. **One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class.** A feature spread over folders cannot be changed or removed as one piece. (`FACADES_OUTSIDE_THEIR_FEATURE` lists the facades still in `nl2sql/api/`.)
 2. **A feature that keeps state has a `store.py`; calls run facade, service, store; only a store calls the state layer (`.state.<method>`).** Rules in the service stay testable without storage, and a change of storage touches one file per feature. (`STATE_CALLS_OUTSIDE_STORES` lists the modules that still call it.)
 3. **A feature imports another feature only through that feature's `__init__`.** An import of another feature's internals makes every internal rename a cross-feature change. (`DEEP_FEATURE_IMPORTS` lists the rest.)
-4. **Shared code lives in a module named for what it is (`errors`, `events`, `ownership`), never `utils`, `helpers` or `misc`, and only once a second feature uses it. No new files in `common/` or `services/`.** A grab-bag folder grows without an owner; the files there move out as they are touched. (`COMMON_AND_SERVICES_FILES` lists them.)
+4. **Shared code lives in a module named for what it is (`errors`, `events`, `ownership`), never `util`, `utils`, `helper`, `helpers` or `misc`, and only once a second feature uses it. No new files in `common/` or `services/`.** A grab-bag folder grows without an owner; the files there move out as they are touched. (`COMMON_AND_SERVICES_FILES` lists them.)
 5. **Production code never imports `nl2sql.testing`.** Test doubles in the shipped engine blur what runs for users. (`TESTING_IMPORTS_IN_PRODUCTION` lists the three sites.)
 6. **REST routes, CLI commands and MCP tools import only the top-level `nl2sql` and hold no logic: parse, one facade call, shape the answer.** Whatever a second caller would need is an engine method. Only the import half is machine-tested; the no-logic half is a review rule.
 
@@ -91,7 +92,7 @@ that may only shrink; fix the entry when you touch the code, never add one.
 2. **`nl2sql-ui/src/shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature.** The dependency graph stays a tree, so no feature breaks another by changing. (`LEGACY_UI_IMPORTS` lists the pairs not yet fixed.)
 3. **Only an API client calls the network (`shared/api` for http and sse); components take data and callbacks.** A component that fetches cannot be tested without a server. (`COMPONENTS_CALLING_A_CLIENT` lists the rest.)
 
-Terms the tests use. A feature package, for engine rules 1 and 3, is one of `conversations`, `chat_tools`, `clarify`, `approvals`, `dashboards`, `answers`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`; the test holds this list as `FEATURE_PACKAGES`, with `api` added so the facades not yet moved are checked too. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.
+Terms the tests use. A feature package, for engine rules 1 and 3, is one of `conversations`, `chat_tools`, `clarify`, `approvals`, `dashboards`, `answers`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`; the test holds this list as `FEATURE_PACKAGES`, with `api` added so the facades not yet moved are checked too. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.
 
 ## The plan, the adapter, and SQL
 

@@ -1463,6 +1463,10 @@ FEATURE_PACKAGES = (
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
     "feedback", "explain", "api",
 )
+NON_FEATURE_PACKAGES = (
+    "adapters", "aggregation", "common", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
+    "observers", "pipeline", "secrets", "services", "storage", "testing",
+)
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
     "api/answers_api.py", "api/api_keys_api.py", "api/chat_tools_api.py", "api/conversations_api.py",
@@ -1602,7 +1606,8 @@ def test_only_a_store_calls_the_state_layer():
         for node in ast.walk(_tree(SDK / "stores.py")) if isinstance(node, ast.ClassDef) and node.name == "StateStore"
         for method in node.body if isinstance(method, ast.FunctionDef)
     }
-    # shortcut: a state store held under another name is not seen, match on its type when one is found.
+    # shortcut: a state store held under another name is not seen (pipeline/plan_cache.py, the pipeline's
+    # store, holds it as _store), match on its type when a module that is no store does the same.
     found = {
         _in_engine(path)
         for path in python_files(ENGINE) if path.name != "store.py" and not path.is_relative_to(STORAGE)
@@ -1617,8 +1622,11 @@ def test_only_a_store_calls_the_state_layer():
 
 def test_a_feature_imports_another_only_through_its_surface():
     modules = {_module_name(path, ENGINE) for path in python_files(ENGINE)}
-    missing = [name for name in FEATURE_PACKAGES if f"nl2sql.{name}" not in modules]
-    assert not missing, f"FEATURE_PACKAGES names packages that do not exist: {missing}"
+    packages = {path.relative_to(ENGINE).parts[0] for path in python_files(ENGINE) if path.parent != ENGINE}
+    named = {*FEATURE_PACKAGES, *NON_FEATURE_PACKAGES}
+    assert packages == named, (
+        "Every engine package is in FEATURE_PACKAGES or NON_FEATURE_PACKAGES, so no feature goes unchecked.\n"
+        f"In neither: {sorted(packages - named)}. Named but gone: {sorted(named - packages)}.")
     found = set()
     for path in python_files(*(ENGINE / name for name in FEATURE_PACKAGES)):
         importer = _module_name(path, ENGINE).removeprefix("nl2sql.")
@@ -1635,10 +1643,10 @@ def test_a_feature_imports_another_only_through_its_surface():
 
 
 def test_shared_code_is_named_for_what_it_is():
-    rule = ("Shared code lives in a module named for what it is, never utils, helpers or misc; "
+    rule = ("Shared code lives in a module named for what it is, never util, utils, helper, helpers or misc; "
             "no new files in common/ or services/.")
     vague = [_where(path) for root in SOURCES for path in root.rglob("*")
-             if path.stem in ("utils", "helpers", "misc") and (path.suffix == ".py" or path.is_dir())]
+             if path.stem in ("util", "utils", "helper", "helpers", "misc") and (path.suffix == ".py" or path.is_dir())]
     assert not vague, _broke(rule, vague)
     _only_shrinks(rule, {_in_engine(path) for path in python_files(ENGINE / "common", ENGINE / "services")},
                   COMMON_AND_SERVICES_FILES)
