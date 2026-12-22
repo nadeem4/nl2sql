@@ -1,7 +1,7 @@
 // Dashboards and workspaces. Every call is thin over a route of
 // routes/dashboards.py or routes/workspaces.py; none makes a model call. The pure parts (the refresh body, the layout)
 // are in src/dashboards/.
-import { request } from "./http.js";
+import { request } from "../shared/api/http.js";
 
 const enc = encodeURIComponent;
 

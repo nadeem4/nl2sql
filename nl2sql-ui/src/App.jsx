@@ -7,21 +7,21 @@ import Home from "./pages/Home.jsx";
 import { sampleQuestion } from "./pages/home.js";
 import { onReplay } from "./pages/pipeline.js";
 import { retrievalOptions } from "./pages/retrieval.js";
-import { listApprovals } from "./api/chat.js";
+import { listApprovals } from "./shared/api/approvals.js";
 import { getAbout, getInspectDefaults, getMeta } from "./api/meta.js";
 import { callerOf, isAdmin } from "./lib/caller.js";
-import { toDecide } from "./chat/approval.js";
-import { needsKey } from "./pages/firstRun.js";
+import { toDecide } from "./shared/lib/approval.js";
+import { needsKey } from "./shared/lib/firstRun.js";
 import { modeStatus } from "./pages/status.js";
 import { readKeys, writeKeyFor } from "./lib/hostedKey.js";
 import { readModels, writeModel } from "./lib/hostedModels.js";
 import {
   createRouter, hashFor, indicatorTransform, navItems, pageFor, routeFromHash, swapView,
-} from "./router.js";
+} from "./shared/lib/router.js";
 
 // pages, each its own chunk. Chat and Approvals are real; the others are stubs until their rows fill them
 //.
-const Chat = lazy(() => import("./pages/Chat.jsx"));
+const Chat = lazy(() => import("./features/chat/index.js"));
 const Approvals = lazy(() => import("./pages/Approvals.jsx"));
 
 const STUB_PAGES = {

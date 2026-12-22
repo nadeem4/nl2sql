@@ -6,7 +6,7 @@ The source of the NL2SQL web app: React and Vite, plain JSX and plain CSS, with 
 
 `npm run build` writes `index.html` and hashed chunks into `packages/api/src/nl2sql_api/web/static/` (see `vite.config.js`). That folder is not committed. `nl2sql-api` serves the build and the API wheel and image carry it, so users need no Node toolchain.
 
-The page calls the REST API under `/api/v1` and nothing else, through `src/api/http.js` (JSON and Server-Sent Events). Pages are hash routes (`#/chat`, `#/dashboards`, ...) defined in `src/router.js`.
+The page calls the REST API under `/api/v1` and nothing else, through `src/shared/api/http.js` (JSON and Server-Sent Events). Pages are hash routes (`#/chat`, `#/dashboards`, ...) defined in `src/shared/lib/router.js`.
 
 ## Commands
 
@@ -25,17 +25,17 @@ The dev server serves the page only. To exercise the real API, run `npm run buil
 
 | Folder | What is in it |
 | --- | --- |
-| `src/api/` | One client file per API area, with `http.js` underneath. `fixtures/` holds sample responses for tests. |
-| `src/pages/` | One file per route, plus the small helpers each page needs. |
-| `src/chat/` | The conversation: turns, the run spine, clarification, approval, feedback, the why panel. |
+| `src/features/chat/` | Chat: its page, API client, turns, run spine, clarification, approval, feedback, the why and trace panels, CSS and sample responses. Other code imports only `index.js`. |
+| `src/shared/` | What two or more features use: `api/` (`http.js`, Server-Sent Events, approvals, datasources, results), `lib/` (pure helpers) and `ui/` (the SQL card, the retrieval record, `outputs/` for tables, charts, reports and diagrams). |
+| `src/api/` | One client file per API area outside Chat. `fixtures/` holds sample responses for tests. |
+| `src/pages/` | One file per route outside Chat, plus the small helpers each page needs. |
 | `src/answers/` | My answers. |
 | `src/dashboards/` | Workspaces, the builder, generate, schedule, filters and tiles. |
-| `src/outputs/` | What a result or tool output renders as: tables, charts, reports, diagrams. |
 | `src/knowledge/` | Glossary, proposals and drift. |
 | `src/connect/` | The Connect page's steps and schema form. |
 | `src/evals/` | Reading an eval report. |
-| `src/components/` | Pieces shared by pages (`JobProgress`, `SqlCard`, `Ledger`, `NodeInspector`). |
-| `src/lib/` | Pure helpers: settings, hosted keys, run state, SQL highlighting. |
+| `src/components/` | Pieces shared by pages (`JobProgress`, `PageStub`). |
+| `src/lib/` | Pure helpers: settings, hosted keys and models, the caller. |
 | `src/styles/` | The stylesheet, split by area and listed in cascade order in `index.css`. |
 
 Logic lives in plain `.js` files next to the `.jsx` that uses it, and most have a `*.test.js` beside them, so tests run under Node without a browser.

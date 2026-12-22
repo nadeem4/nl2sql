@@ -7,11 +7,11 @@
 @import "./retrieval.css";
 @import "./responsive.css";
 @import "./pages.css";
-@import "./artifacts.css";
+@import "../shared/ui/outputs/artifacts.css";
 @import "./ask-page.css";
 @import "./home.css";
-@import "./chat.css";
-@import "./outputs.css";
+@import "../features/chat/chat.css";
+@import "../shared/ui/outputs/outputs.css";
 @import "./connect.css";
 @import "./knowledge.css";
 @import "./dashboards.css";

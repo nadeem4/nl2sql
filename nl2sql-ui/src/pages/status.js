@@ -9,7 +9,7 @@
 // `tone` is "ok" when a question can be answered live and "warn" when it
 // cannot (no key yet, or replay answering only from recordings).
 
-import { NO_KEY_REASON, hostedNote, recordedQuestions } from "./firstRun.js";
+import { NO_KEY_REASON, hostedNote, recordedQuestions } from "../shared/lib/firstRun.js";
 import { guidedGroups } from "./questions.js";
 import { providerName } from "../lib/settings.js";
 

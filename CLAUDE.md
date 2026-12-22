@@ -39,7 +39,7 @@ All five release together when the release-please PR merges; the steps are in `d
 - `packages/sdk/`: adapter SDK `nl2sql_sdk` (pydantic and stdlib only); start at `src/nl2sql_sdk/`
 - `packages/api/`: FastAPI REST app `nl2sql_api`; start at `src/nl2sql_api/main.py`
 - `nl2sql-cli/`: the `nl2sql` command; start at `src/nl2sql_cli/main.py`
-- `nl2sql-ui/`: React/Vite web app, built into the API wheel; start at `src/main.jsx`, then `src/App.jsx`
+- `nl2sql-ui/`: React/Vite web app, built into the API wheel; start at `src/main.jsx`, then `src/App.jsx`; features in `src/features/`, shared code in `src/shared/`
 - `docs/`: MkDocs site, built with `--strict`; start at `docs/index.md` and the `mkdocs.yml` nav
 - `benchmarks/`: recorded eval baselines (`plans/`, `retrieval/`, `tier2/`); start at `benchmarks/README.md`
 - `packages/nl2sql/src/nl2sql/evaluation/suites/`: eval suite YAML; start at `suite.py`

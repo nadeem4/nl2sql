@@ -1,6 +1,6 @@
 // A background job, whatever started it (index, profile, eval, dashboard): the calls every page that shows a
 // JobProgress shares. The call that starts a job belongs to the page for its kind.
-import { request, stream } from "./http.js";
+import { request, stream } from "../shared/api/http.js";
 
 // The caller's jobs, newest first.
 export const listJobs = () => request("GET", "/jobs");

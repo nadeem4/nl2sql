@@ -2,7 +2,7 @@
 
 The web app is the browser front end of NL2SQL. It lives in `nl2sql-ui/` at the
 repository root, is built into the API package, and talks to nothing but the
-[REST API](../api/index.md) through `nl2sql-ui/src/api/http.js`. Anything the
+[REST API](../api/index.md) through `nl2sql-ui/src/shared/api/http.js`. Anything the
 page can do, an SDK or REST caller can do the same way.
 
 Pages are reached by hash route: `#/chat`, `#/approvals`, `#/settings`,
@@ -86,7 +86,7 @@ server refuses a decision that is not yours, with its reason shown.
 ## Charts, diagrams, reports
 
 A chat answer can carry outputs. Each is drawn from data the API already holds, by the renderer for its kind
-(`src/outputs/Output.jsx` picks it from the `ToolOutput`). A body the page cannot read is shown as text, never dropped.
+(`src/shared/ui/outputs/Output.jsx` picks it from the `ToolOutput`). A body the page cannot read is shown as text, never dropped.
 
 | Output | What you see |
 |---|---|
@@ -97,7 +97,7 @@ A chat answer can carry outputs. Each is drawn from data the API already holds, 
 
 Charts use up to four series colours and then a neutral grey; every chart with two or more series has a legend, and
 each mark has a hover title with its full value. The series colours keep 3:1 contrast against the card in both themes
-(`src/outputs/palette.test.js`). Downloads are fetched with the page's own request headers, so they work with the
+(`src/shared/ui/outputs/palette.test.js`). Downloads are fetched with the page's own request headers, so they work with the
 same keys and identity as every other call.
 
 ## Dashboards and workspaces
@@ -204,10 +204,11 @@ recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings 
 
 | Path | What it holds |
 | --- | --- |
-| `src/api/chat.js` | Every conversation, approval, feedback and trace call |
-| `src/chat/spine.js` | Folds stream events into the live run spine |
-| `src/chat/turns.js` | Reads a stored turn: answer, steps, pending questions, tool buttons |
-| `src/pages/Chat.jsx` | The page: list, transcript, composer, streaming |
+| `src/features/chat/api.js` | Every conversation, feedback and trace call |
+| `src/features/chat/spine.js` | Folds stream events into the live run spine |
+| `src/features/chat/turns.js` | Reads a stored turn: answer, steps, pending questions, tool buttons |
+| `src/features/chat/ChatPage.jsx` | The page: list, transcript, composer, streaming |
+| `src/shared/api/approvals.js` | The approval calls |
 | `src/pages/Approvals.jsx` | The approvals queue |
 | `src/api/evals.js`, `src/pages/Evals.jsx`, `src/evals/report.js` | Run a suite and read the report |
 | `src/api/settings.js`, `src/pages/Settings.jsx`, `src/lib/settings.js` | The tab's keys and models, the server's model, API keys |

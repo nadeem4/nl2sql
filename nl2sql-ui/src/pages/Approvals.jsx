@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { denyApproval, grantApproval, listApprovals } from "../api/chat.js";
-import SqlCard from "../components/SqlCard.jsx";
-import { planSections } from "../lib/plan.js";
-import { ownRequest } from "../chat/approval.js";
+import { denyApproval, grantApproval, listApprovals } from "../shared/api/approvals.js";
+import SqlCard from "../shared/ui/SqlCard.jsx";
+import { planSections } from "../shared/lib/plan.js";
+import { ownRequest } from "../shared/lib/approval.js";
 
 // One request waiting for a decision: who asked, what the plan reads, the SQL it would run and why it stopped.
 function Request({ record, busy, own, onGrant, onDeny }) {

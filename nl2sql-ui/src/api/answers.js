@@ -1,11 +1,8 @@
 // A person's saved answers. Every call is thin over a route of routes/answers.py; saving and
 // listing call no model, and a run is a normal run as the viewer. Another person's answer is a 404.
-import { request } from "./http.js";
+import { request } from "../shared/api/http.js";
 
 const enc = encodeURIComponent;
-
-// `{trace_id, conversation_id, step: {turn?, step}, note?}` (chat/answers.js `saveBody`). Answers a SaveReport.
-export const saveAnswer = (body) => request("POST", "/answers", body);
 
 export function listAnswers(datasourceId) {
   return datasourceId ? request("GET", `/answers?datasource_id=${enc(datasourceId)}`) : request("GET", "/answers");

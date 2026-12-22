@@ -1,10 +1,10 @@
-// Every server path a client file in src/api names must be a route of the API's committed OpenAPI contract, with the
+// Every server path a client file (src/api, shared/api, a feature's api.js) names must be a route of the API's committed OpenAPI contract, with the
 // method it uses. A route renamed or removed in packages/api fails here, not in a browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const folder = new URL("./", import.meta.url);
+const src = new URL("../", import.meta.url);
 const contract = JSON.parse(readFileSync(new URL("../../../packages/api/openapi.json", import.meta.url), "utf8"));
 const BASE = "/api/v1";
 
@@ -46,11 +46,17 @@ test("callCount sees a call callsIn cannot read", () => {
   assert.equal(callsIn(source).length, 0);
 });
 
-const clients = readdirSync(folder).filter((f) => f.endsWith(".js") && !f.endsWith(".test.js") && f !== "http.js");
+const jsIn = (dir) => readdirSync(new URL(dir, src))
+  .filter((f) => f.endsWith(".js") && !f.endsWith(".test.js") && f !== "http.js")
+  .map((f) => `${dir}${f}`);
+const featureClients = readdirSync(new URL("features/", src), { recursive: true })
+  .map((f) => `features/${f.replaceAll("\\", "/")}`)
+  .filter((f) => /^features\/[^/]+\/api\.js$/.test(f));
+const clients = [...jsIn("api/"), ...jsIn("shared/api/"), ...featureClients];
 
 for (const file of clients) {
   test(`${file}: every request( and stream( call is checked`, () => {
-    const source = readFileSync(new URL(file, folder), "utf8");
+    const source = readFileSync(new URL(file, src), "utf8");
     assert.equal(
       callsIn(source).length, callCount(source),
       `${file} has a request( or stream( call with a non-literal path, or a stream( with no // GET or // POST comment`,
@@ -59,7 +65,7 @@ for (const file of clients) {
 }
 
 for (const file of clients) {
-  for (const [method, path] of callsIn(readFileSync(new URL(file, folder), "utf8"))) {
+  for (const [method, path] of callsIn(readFileSync(new URL(file, src), "utf8"))) {
     test(`${file}: ${method} ${path} is a route of the API`, () => {
       const operations = contractPaths.get(`${BASE}${path}`);
       assert.ok(operations, `${BASE}${path} is not in packages/api/openapi.json`);

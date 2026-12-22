@@ -3,7 +3,8 @@
 an eval ``Job`` (its result an ``EvalReport``) and ``/meta`` for a signed-in caller.
 
 Each is a real response of this API, so a route change that makes one stale fails here, as ``openapi.json``'s test does.
-Rewrite them with ``python packages/api/tests/test_web_fixtures.py``. They live in ``nl2sql-ui/src/api/fixtures/``.
+Rewrite them with ``python packages/api/tests/test_web_fixtures.py``. The ``Turn*`` files live in
+``nl2sql-ui/src/features/chat/fixtures/``, the rest in ``nl2sql-ui/src/api/fixtures/``.
 """
 import json
 import pathlib
@@ -28,7 +29,7 @@ from nl2sql_api.dependencies import get_engine
 from nl2sql_api.jobs import EvalJob, IndexJob, IndexResult, Jobs
 from nl2sql_api.main import create_app
 
-FIXTURES = pathlib.Path(__file__).resolve().parents[3] / "nl2sql-ui" / "src" / "api" / "fixtures"
+SRC = pathlib.Path(__file__).resolve().parents[3] / "nl2sql-ui" / "src"
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
@@ -201,15 +202,21 @@ def _text(data: dict) -> str:
     return json.dumps(data, indent=2, sort_keys=True) + "\n"
 
 
+def _path(name: str) -> pathlib.Path:
+    folder = "features/chat" if name.startswith("Turn") else "api"
+    return SRC / folder / "fixtures" / name
+
+
 def test_web_fixtures_are_current():
     for name, data in build().items():
-        path = FIXTURES / name
+        path = _path(name)
         assert path.exists() and path.read_text(encoding="utf-8") == _text(data), (
             f"{path} is stale. Rewrite it with: python packages/api/tests/test_web_fixtures.py")
 
 
 if __name__ == "__main__":
-    FIXTURES.mkdir(parents=True, exist_ok=True)
     for name, data in build().items():
-        (FIXTURES / name).write_text(_text(data), encoding="utf-8", newline="\n")
-        print(f"wrote {FIXTURES / name}", file=sys.stderr)
+        path = _path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_text(data), encoding="utf-8", newline="\n")
+        print(f"wrote {path}", file=sys.stderr)
