@@ -1,4 +1,4 @@
-"""The CLI reads one config: the global ``--config``.
+"""The CLI reads one config: the global ``--config``, which ``serve`` also takes after its name.
 
 ``nl2sql --config prod/nl2sql.yaml <command>``. Without it, ``NL2SQL_CONFIG``,
 then ``./nl2sql.yaml``. The ``.env`` next to that file is loaded without
@@ -58,13 +58,12 @@ def _project(tmp_path: Path, **sections) -> Path:
     return tmp_path / "nl2sql.yaml"
 
 
-def test_the_cli_has_one_global_config_flag():
+def test_only_serve_takes_a_config_flag_of_its_own():
     root = typer.main.get_command(app)
 
     assert "--config" in {opt for param in root.params for opt in param.opts}
-    for path, command in _commands(root):
-        flags = {opt for param in command.params for opt in param.opts}
-        assert "--config" not in flags, f"nl2sql {' '.join(path)} takes its own --config"
+    assert [path for path, command in _commands(root)
+            if "--config" in {opt for param in command.params for opt in param.opts}] == [("serve",)]
 
 
 @pytest.mark.parametrize("args", COMMANDS, ids=lambda a: " ".join(a))
