@@ -196,7 +196,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
           {!conv && !here && <p className="page-note chat-empty">Ask a question to start a conversation. The model picks the steps, and each answer shows how it was made.</p>}
         </div>
         {said && <Fault fault={said.fault} />}
-        <Composer busy={busy} canStop={Boolean(busy && here && here.stoppable && !here.waiting)}
+        <Composer busy={busy} canStop={Boolean(busy && here && here.stoppable)}
           waiting={Boolean(here && here.waiting)} fresh={!conv || conv.turns.length === 0} datasources={sources}
           datasource={datasource} onDatasource={setDatasource}
           text={draft} onText={(text) => drafts.write(draftId, text)}

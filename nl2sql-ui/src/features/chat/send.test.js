@@ -80,6 +80,13 @@ test("after a stop, a busy conversation is waited for and the question then runs
   assert.equal(drafts.read("c1"), "");
 });
 
+test("cancelling the wait for a stopped turn keeps the question unsent", async () => {
+  const aborted = Object.assign(new Error("aborted"), { name: "AbortError" });
+  const { drafts, run } = harness([fails(busy()), fails(aborted)], { stopped: true });
+  assert.equal((await run()).kind, "stopped");
+  assert.equal(drafts.read("c1"), QUESTION);
+});
+
 test("a stopped stream keeps the question and reads the stored turns again", async () => {
   const abort = Object.assign(new Error("aborted"), { name: "AbortError" });
   const { drafts, calls, run } = harness([fails(abort)]);

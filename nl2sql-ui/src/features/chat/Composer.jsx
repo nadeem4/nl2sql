@@ -13,8 +13,7 @@ export default function Composer({
   const questions = fresh && chosen ? (chosen.sample_questions || []).slice(0, 4) : [];
 
   let button = <button type="button" className="ask" disabled={!text.trim()} onClick={submit}>Ask</button>;
-  if (waiting) button = <button type="button" className="ask" disabled>Ask</button>;
-  else if (canStop) button = <button type="button" className="ask" onClick={onStop}>Stop</button>;
+  if (canStop) button = <button type="button" className="ask" onClick={onStop}>{waiting ? "Cancel" : "Stop"}</button>;
   else if (busy) button = <button type="button" className="ask" disabled>Working</button>;
 
   return (
