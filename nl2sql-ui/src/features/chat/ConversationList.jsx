@@ -11,7 +11,7 @@ export default function ConversationList({ list, currentId, failed, onDelete }) 
       <ul>
         {list.map((c) => (
           <li key={c.id} className="chat-list-item">
-            <a href={hashFor("chat", c.id)} aria-current={currentId === c.id ? "page" : undefined}>{c.title || "Untitled"}</a>
+            <a href={hashFor("chat", c.id)} aria-current={currentId === c.id ? "page" : undefined}><span>{c.title || "Untitled"}</span></a>
             {asked === c.id ? (
               <span className="chat-confirm" role="group" aria-label="Delete this conversation?">
                 <span>Delete this conversation?</span>

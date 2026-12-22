@@ -20,7 +20,6 @@ textarea::placeholder { color: var(--ink-3); }
 textarea:focus-visible { outline-offset: 0; border-color: var(--focus); }
 textarea:disabled { background: var(--well); color: var(--ink-3); border-color: var(--rule); cursor: default; }
 
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); margin-top: var(--sp-3); }
 .field { display: flex; align-items: center; gap: var(--sp-2); }
 .field label, .check { font-size: var(--fs-2); color: var(--ink-2); }
 select {

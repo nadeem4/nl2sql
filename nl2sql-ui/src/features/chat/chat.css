@@ -5,7 +5,7 @@
 }
 .chat-main { min-width: 0; max-width: 78ch; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
 /* The composer sticks over the foot of the page; a focused control must not end up under it. */
-.chat-main :is(a, button, summary, input) { scroll-margin-bottom: 200px; }
+.chat-transcript :is(a, button, summary, input, textarea, select, pre) { scroll-margin-bottom: 200px; }
 
 /* ---------- conversation list ---------- */
 
@@ -14,7 +14,9 @@
 .chat-new { width: 100%; }
 .chat-list-item { display: flex; flex-wrap: wrap; align-items: center; border-radius: var(--r-control); padding: 0 var(--sp-3); }
 .chat-list-item a {
-  flex: 1; min-width: 0; margin: var(--sp-2) 0; color: var(--ink-2); text-decoration: none; font-size: var(--fs-2); line-height: 1.35;
+  flex: 1; min-width: 0; padding: var(--sp-2) 0; color: var(--ink-2); text-decoration: none; font-size: var(--fs-2); line-height: 1.35;
+}
+.chat-list-item a span {
   overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .chat-list-item:has([aria-current="page"]) { background: var(--well); }
@@ -212,6 +214,8 @@
   .chat-keys { display: none; }
 }
 @media (pointer: coarse) {
-  .chat-btn, .chat-send, .chat-link, .chat-starters button, .rate-choice { min-height: 44px; }
+  .chat-btn, .chat-send, .chat-link, .chat-starters button, .rate-choice, .chat-datasource select { min-height: 44px; }
+  .chat-how > summary { padding-block: var(--sp-3); }
+  .chat-list-item a { padding-block: 13px; }
   .chat-btn.chat-delete { width: auto; padding: 0 var(--sp-2); opacity: 1; }
 }

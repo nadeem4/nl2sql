@@ -61,7 +61,7 @@ export default function Feedback({ result, conversationId = null, stepRef = null
   const id = result.trace_id;
 
   return (
-    <section className="rate chat-rate" aria-label="Rate this answer">
+    <section aria-label="Rate this answer">
       <div className="rate-head">
         <h4>Did this answer it?</h4>
         <div className="rate-buttons" role="group" aria-label="Rating">

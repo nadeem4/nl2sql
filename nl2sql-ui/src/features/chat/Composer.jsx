@@ -26,7 +26,7 @@ export default function Composer({
           submit();
         }} />
       <div className="chat-composer-bar">
-        {fresh && datasources.length > 1 && (
+        {fresh && !loading && datasources.length > 1 && (
           <div className="chat-datasource">
             <label htmlFor="chat-datasource">Datasource</label>
             <select id="chat-datasource" value={chosen ? chosen.id : ""} onChange={(e) => onDatasource(e.target.value)}>

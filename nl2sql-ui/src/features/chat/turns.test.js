@@ -2,8 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { askSteps, errorLine, outputsOf, pendingApprovals, pendingClarification, statusLine, toolArgs, toolButtons, toolLabel, waitsOf } from "./turns.js";
-import { retryOf, statusText } from "./turns.js";
+import {
+  askSteps, errorLine, outputsOf, pendingApprovals, pendingClarification, retryOf, statusLine, statusText, toolArgs, toolButtons,
+  toolLabel, waitsOf,
+} from "./turns.js";
 
 const turn = (patch = {}) => ({ ...JSON.parse(readFileSync(new URL("./fixtures/Turn.json", import.meta.url), "utf8")), ...patch });
 const step = (name, patch = {}) => ({ call: { name, args: {} }, status: "ok", question: null, trace_id: null, result: null, output: null, error: null, ...patch });
@@ -124,6 +126,8 @@ test("a stopped turn that stored why says it", () => {
   const limit = { error_code: "RUN_LIMIT_REACHED", message: "The question reached its limit of 5 model calls." };
   const stopped = step("ask", { status: "stopped", result: { errors: [limit] } });
   assert.equal(errorLine(turn({ status: "stopped", error: null, steps: [stopped] }), null).body, limit.message);
+  const failed = step("chart", { status: "error", error: { code: "X", message: "No chart." } });
+  assert.equal(errorLine(turn({ status: "stopped", error: null, steps: [failed, stopped] }), null).body, limit.message);
 });
 
 test("the status line says whether a turn is running, answered, failed or stopped", () => {

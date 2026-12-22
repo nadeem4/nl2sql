@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { formatSql, sqlLines } from "./sqlHighlight.js";
 
-// The generated SQL as a card: a header strip with a
-// Copy button, numbered lines and a keyword tint. Every token is rendered as a
-// text child, never as HTML, because the SQL can contain anything.
+// The generated SQL as a card: a header strip with a Copy button, numbered lines and a keyword tint.
+// Every token is rendered as a text child, never as HTML, because the SQL can contain anything.
 
 export function CopyIcon() {
   return (
