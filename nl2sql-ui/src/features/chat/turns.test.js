@@ -32,13 +32,11 @@ test("tool buttons: only the tools the server lists, pin only inside a dashboard
   assert.deepEqual(toolButtons(turn({ status: "error" }), {}, tools), []);
 });
 
-test("status and error lines say what stopped the turn", () => {
+test("status lines say what stopped the turn", () => {
   assert.equal(statusLine(turn()), null);
   assert.match(statusLine(turn({ status: "needs_clarification" })), /meaning/i);
   assert.match(statusLine(turn({ status: "needs_approval" })), /approval/i);
   assert.match(statusLine(turn({ status: "stopped" })), /stopped/i);
-  assert.equal(errorLine(turn({ status: "error", error: { message: "boom" } })), "boom");
-  assert.equal(errorLine(turn()), null);
 });
 
 test("a tool button runs on this turn's first answer; a report covers the conversation", () => {
@@ -68,4 +66,39 @@ test("a real approval turn lists its requests, only on the last turn", () => {
   assert.deepEqual(waitsOf(t, { turns: [t, { ...t, index: 2, status: "answered" }] }).approvals, []);
   assert.equal(statusLine(t, false), null);
   assert.match(statusLine(t, true), /approval/);
+});
+
+const errored = (code, patch = {}) => turn({ status: "error", error: { code, message: "The engine's words." }, ...patch });
+const HOSTED = { mode: "hosted" };
+const SETTINGS = "#/settings";
+
+test("an error turn says its code's sentence and, on the hosted demo, links to Settings", () => {
+  const miss = errorLine(errored("REPLAY_MISS"), HOSTED);
+  assert.equal(miss.headline, "No recorded answer for this question.");
+  assert.equal(miss.action.label, "Add your API key in Settings");
+  const refused = errorLine(errored("PROVIDER_AUTH_FAILED", { error: { code: "PROVIDER_AUTH_FAILED", provider: "Anthropic" }, steps: [] }), HOSTED);
+  assert.equal(refused.headline, "Anthropic rejected this key.");
+  assert.equal(refused.body, "Nothing was planned or run, and nothing was charged.");
+  assert.deepEqual(refused.action, { label: "Replace the key", route: SETTINGS });
+  const limited = errorLine(errored("PROVIDER_RATE_LIMITED"), HOSTED);
+  assert.equal(limited.headline, "Rate limited.");
+  assert.deepEqual(limited.action, { label: "Add a key in Settings", route: SETTINGS });
+  assert.equal(errorLine(errored("PROVIDER_RATE_LIMITED"), { mode: "demo" }).action, null);
+});
+
+test("an error with no sentence of its own shows the engine's message", () => {
+  const fault = errorLine(errored("MODEL_STEP_INVALID"), HOSTED);
+  assert.equal(fault.body, "The engine's words.");
+  assert.equal(fault.action, null);
+  assert.equal(errorLine(turn(), HOSTED), null);
+});
+
+test("a turn whose step failed takes that step's error", () => {
+  const refused = { error_code: "PROVIDER_AUTH_FAILED", message: "m", provider: "OpenAI", node: "answer_synthesizer" };
+  const asked = step("ask", { status: "error", error: { code: refused.error_code, message: "m" }, result: { errors: [refused] } });
+  const fault = errorLine(turn({ status: "error", error: null, steps: [asked] }), HOSTED);
+  assert.equal(fault.headline, "OpenAI rejected this key.");
+  assert.match(fault.body, /stopped at this step/);
+  const tool = step("chart", { status: "error", error: { code: "TOOL_FAILED", message: "No chart for one value." } });
+  assert.equal(errorLine(turn({ status: "error", error: null, steps: [tool] }), null).body, "No chart for one value.");
 });

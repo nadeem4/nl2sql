@@ -32,16 +32,18 @@ export function recordedQuestions(meta) {
 }
 
 // What a replay miss says (an error with the code `REPLAY_MISS`). Hosted, it points at Settings, where the key goes;
-// elsewhere there is no tab-held key, so it only says what happened.
+// elsewhere there is no tab-held key, so it only says where one can go.
 export function missPrompt(error, meta) {
   if (!error || error.code !== "REPLAY_MISS") return null;
+  const headline = "No recorded answer for this question.";
   if (meta && meta.mode === "hosted") {
     return {
-      text: "This question has no recorded answer. Add your own API key to ask it live; it stays in this browser tab.",
-      action: { route: "#/settings", label: "Add a key in Settings" },
+      headline,
+      body: "The demo answers its starter questions from recorded runs. Your own question needs a key.",
+      action: { route: "#/settings", label: "Add your API key in Settings" },
     };
   }
-  return { text: "No recorded answer for this question. Add an API key to ask it live.", action: null };
+  return { headline, body: "To ask it live, add an API key in Settings or in the project's .env.", action: null };
 }
 
 // The label a replayed answer carries, so nobody mistakes it for a live run. The replay provider reports no token

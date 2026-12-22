@@ -12,8 +12,8 @@ export const chatTools = () => request("GET", "/chat-tools");
 
 // One turn, stored whole when it ends, as a stream. `body` is `{text, execute}` or `{choice, execute}`;
 // `onEvent({event, data})` per frame, ending with `conversation.turn` or `run.failed`.
-export const streamTurn = (id, body, onEvent, signal) =>
-  stream(`/conversations/${enc(id)}/turns/stream`, body, onEvent, signal); // POST
+export const streamTurn = (id, body, onEvent, signal, onOpen) =>
+  stream(`/conversations/${enc(id)}/turns/stream`, body, onEvent, signal, onOpen); // POST
 
 // Re-run the turn that waited, now the approvals in `approval_ids` (request ids) are granted.
 export const retryTurn = (id, approvalIds) => request("POST", `/conversations/${enc(id)}/retry`, { approval_ids: approvalIds });

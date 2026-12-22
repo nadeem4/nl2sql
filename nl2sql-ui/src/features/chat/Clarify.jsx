@@ -1,10 +1,11 @@
 import React, { useId, useState } from "react";
 import { rememberBody } from "./clarify.js";
-import { saveChoice } from "./api.js";
+import Fault from "./Fault.jsx";
+import { describe } from "./errors.js";
 
 // The model could not tell which meaning the question has. Each reading shows what it would do; picking one runs the
 // turn again with it, and "Remember this meaning" also files it as a term proposal for review.
-export default function Clarify({ clarification, disabled, onPick }) {
+export default function Clarify({ clarification, disabled, onPick, onSaveChoice }) {
   const termId = useId();
   const [term, setTerm] = useState("");
   const [filed, setFiled] = useState(null);
@@ -13,10 +14,10 @@ export default function Clarify({ clarification, disabled, onPick }) {
   const remember = async (option) => {
     setError(null);
     try {
-      await saveChoice(rememberBody(clarification, option, term));
+      await onSaveChoice(rememberBody(clarification, option, term));
       setFiled(option.id);
     } catch (e) {
-      setError(e.message);
+      setError(describe(e));
     }
   };
 
@@ -38,7 +39,7 @@ export default function Clarify({ clarification, disabled, onPick }) {
       </ul>
       <label htmlFor={termId}>Term to remember (optional)</label>
       <input id={termId} type="text" value={term} onChange={(e) => setTerm(e.target.value)} />
-      {error && <p className="fault" role="alert">{error}</p>}
+      {error && <Fault fault={{ body: error }} />}
     </section>
   );
 }

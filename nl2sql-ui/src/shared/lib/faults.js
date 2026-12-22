@@ -1,5 +1,5 @@
-// What the fault box says about one `errors[]` entry from `/api/ask`. Pure, so
-// `npm test` covers it with node's own test runner.
+// What a failure with an engine error code says. An entry is `{error_code, message, provider, node}`, as in a run's
+// `errors[]`. Pure, so `npm test` covers it with node's own test runner.
 //
 // The engine classifies a provider's refusal (`nl2sql.llm.failures`) into a
 // `PROVIDER_*` code and names the provider; this only picks the words and the

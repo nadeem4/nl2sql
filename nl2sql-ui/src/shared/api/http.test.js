@@ -202,3 +202,18 @@ test("download of a refused file is an ApiError", async () => {
   const { http } = client({ answer: () => reply(404, ENVELOPE) });
   await assert.rejects(() => http.download("/results/t/r.csv"), (e) => e instanceof ApiError && e.status === 404);
 });
+
+test("a stream says when the server has accepted it, before any event", async () => {
+  const seen = [];
+  const { http } = client({ answer: () => reply(200, "", { chunks: ["event: a\ndata: 1\n\n"] }) });
+  await http.stream("/x/stream", {}, () => seen.push("event"), undefined, () => seen.push("open"));
+  assert.deepEqual(seen, ["open", "event"]);
+});
+
+test("a stream whose connection is cut is an ApiError with code NETWORK and a fix", async () => {
+  const cut = reply(200, "");
+  cut.body = { getReader: () => ({ read: async () => { throw new TypeError("network error"); } }) };
+  const { http } = client({ answer: () => cut });
+  await assert.rejects(http.stream("/x/stream", {}, () => {}),
+    (e) => e instanceof ApiError && e.code === "NETWORK" && e.status === 200 && Boolean(e.fix));
+});

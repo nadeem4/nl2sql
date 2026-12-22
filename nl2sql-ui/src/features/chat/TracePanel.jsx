@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import Ledger, { Totals } from "./Ledger.jsx";
 import NodeInspector from "./NodeInspector.jsx";
 import { nodeLedger } from "./run.js";
-import { getTrace } from "./api.js";
+import { describe } from "./errors.js";
 
 // Cost and time of one answer, node by node; selecting a node opens what it read and returned. Read from
 // GET /traces/{id}, which gives the caller their own view of it.
-export default function TracePanel({ result }) {
+export default function TracePanel({ result, fetchTrace }) {
   const [trace, setTrace] = useState(null);
   const [error, setError] = useState(null);
   const [picked, setPicked] = useState(null);
@@ -17,7 +17,7 @@ export default function TracePanel({ result }) {
   useEffect(() => {
     if (!wanted || !id || trace) return undefined;
     let current = true;
-    getTrace(id).then((t) => current && setTrace(t)).catch((e) => current && setError(e.message));
+    fetchTrace(id).then((t) => current && setTrace(t)).catch((e) => current && setError(describe(e)));
     return () => { current = false; };
   }, [id, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 

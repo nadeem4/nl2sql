@@ -1,4 +1,5 @@
 // What the transcript reads off a stored `Turn` (nl2sql/chat/models.py). Plain data in, plain data out.
+import { faultOf } from "./errors.js";
 
 const LABELS = { chart: "Chart", diagram: "Diagram", report: "Report", dashboard_pin: "Pin to dashboard", dashboard_edit: "Edit dashboard" };
 
@@ -59,7 +60,17 @@ export function statusLine(turn, open = true) {
   }
 }
 
-export const errorLine = (turn) => (turn.status === "error" ? (turn.error && turn.error.message) || "The turn failed." : null);
+// The turn's own error, else its first failed step's with the provider and node the run recorded.
+function errorOf(turn) {
+  const steps = turn.steps || [];
+  if (turn.error) return { ...turn.error, node: steps.length ? "conversation" : null };
+  const failed = steps.find((s) => s.error);
+  if (!failed) return { message: "The turn failed." };
+  const recorded = (failed.result && (failed.result.errors || [])[0]) || {};
+  return { ...failed.error, provider: recorded.provider, node: recorded.node };
+}
+
+export const errorLine = (turn, meta) => (turn.status === "error" ? faultOf(errorOf(turn), meta) : null);
 
 // The arguments a tool button sends: turns and steps count from 1, and a step is one of the turn's answers.
 export function toolArgs(name, turn) {

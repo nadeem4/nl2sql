@@ -1,11 +1,14 @@
 /* The Chat and Approvals pages. They reuse the shared pieces (.composer, .spine, .station, .answer-text, .fold,
-   .notice, .fault, .rate-*) and add only the layout of a transcript. */
+   .notice, .fault, .rate-*) and add the layout of a transcript and its failure states. */
 .chat { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
 .chat-list ul { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
 .chat-list-item { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) 0; border-top: 1px solid var(--rule); }
 .chat-list-item a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .chat-list-item a[aria-current="page"] { font-weight: var(--fw-medium); }
 .chat-list-item button { font-size: var(--fs-1); }
+.chat-list-item:has(.chat-confirm) { flex-wrap: wrap; }
+.chat-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font-size: var(--fs-2); }
+.chat-confirm .chat-danger { border-color: var(--fault); color: var(--fault); }
 .chat-new { display: inline-block; text-decoration: none; }
 .chat-main { min-width: 0; display: grid; gap: var(--sp-5); }
 .chat-transcript { display: grid; gap: var(--sp-6); }
@@ -17,7 +20,12 @@
 .chat-step-q { font-size: var(--fs-3); color: var(--ink-2); }
 .chat-spine { list-style: none; margin: 0; }
 .chat-empty { max-width: 60ch; }
-.chat-starters { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: 0 0 var(--sp-3); padding: 0; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: 0 0 var(--sp-3); padding: 0; }
+.fault.chat-fault { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0; color: var(--ink); font-size: var(--fs-2); }
+.chat-fault .chat-why { color: var(--ink-2); }
+.chat-fault a { color: var(--accent); }
+.notice.chat-waiting { margin: 0; background: var(--warn-soft); font-size: var(--fs-2); }
+.chat-hint { font-size: var(--fs-1); color: var(--ink-3); }
 .chat-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .chat-warnings { list-style: none; }
 .chat-rate .rate-note { display: grid; gap: var(--sp-2); max-width: 60ch; }

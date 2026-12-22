@@ -50,6 +50,9 @@ mode uses) and, for a question that carries no key:
 - **anything else** never runs. It answers `200` with `"replay_miss": true` and
   the sentence "No recorded answer for this question. Add an API key to ask it
   live."; the page shows that with an **Add a key in Settings** button.
+  In **Chat** the turn reads "No recorded answer for this question. The demo answers its starter questions from
+  recorded runs. Your own question needs a key." with an **Add your API key in Settings** link. A turn the model
+  provider failed (a refused key, a rate limit, a timeout) says what happened and links to Settings.
 
 With a key, every question -- guided or not -- runs live on that key, exactly as
 before. `/api/v1/meta` lists the questions that replay as `recorded`, and the page

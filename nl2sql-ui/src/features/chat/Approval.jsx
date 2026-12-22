@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { listApprovals } from "../../shared/api/approvals.js";
 import { approvalState } from "../../shared/lib/approval.js";
+import Fault from "./Fault.jsx";
+import { describe } from "./errors.js";
 
 // The question needs someone to approve it first. "Check again" reads the approvals; once every request is granted,
 // "Run it now" runs the question again with them.
-export default function Approval({ needed, disabled, onRetry }) {
+export default function Approval({ needed, disabled, onRetry, listApprovals }) {
   const [state, setState] = useState({ state: "waiting", ids: [] });
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState(null);
@@ -16,7 +17,7 @@ export default function Approval({ needed, disabled, onRetry }) {
       const [granted, denied] = await Promise.all([listApprovals("granted"), listApprovals("denied")]);
       setState(approvalState(needed, [...granted, ...denied]));
     } catch (e) {
-      setError(e.message);
+      setError(describe(e));
     } finally {
       setChecking(false);
     }
@@ -33,7 +34,7 @@ export default function Approval({ needed, disabled, onRetry }) {
           ? <button type="button" className="ask" disabled={disabled} onClick={() => onRetry(state.ids)}>Run it now</button>
           : <button type="button" className="rate-btn" disabled={checking || state.state === "denied"} onClick={check}>Check again</button>}
       </div>
-      {error && <p className="fault" role="alert">{error}</p>}
+      {error && <Fault fault={{ body: error }} />}
     </section>
   );
 }
