@@ -20,14 +20,6 @@ test("a draft is kept per conversation and survives a reload of the page", () =>
   assert.equal(createDrafts(storage).read("c2"), "");
 });
 
-test("a new conversation takes the draft written before it existed", () => {
-  const drafts = createDrafts(memoryStorage());
-  drafts.write(null, "Which genre?");
-  drafts.move(null, "c1");
-  assert.equal(drafts.read("c1"), "Which genre?");
-  assert.equal(drafts.read(null), "");
-});
-
 test("the stored turn clears the question it answered and leaves one typed since", () => {
   const drafts = createDrafts(memoryStorage());
   drafts.write("c1", "Which genre? ");

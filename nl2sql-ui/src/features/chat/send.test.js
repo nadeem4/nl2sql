@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../../shared/api/http.js";
 import { createDrafts } from "./draft.js";
-import { liveFor, sendTurn } from "./send.js";
+import { liveFor, runningTurn, sendTurn } from "./send.js";
 
 const QUESTION = "Which genre?";
 const TURN = { index: 1, status: "answered" };
@@ -16,6 +16,7 @@ function harness(streams, patch = {}) {
   const drafts = createDrafts(emptyStorage);
   const options = {
     body: { text: QUESTION },
+    label: QUESTION,
     conversationId: "c1",
     drafts,
     start: async () => { calls.started += 1; return { id: "c9", turns: [] }; },
@@ -36,13 +37,15 @@ test("a stored turn clears the draft", async () => {
   assert.equal(outcome.kind, "stored");
   assert.deepEqual(outcome.turn, TURN);
   assert.equal(drafts.read("c1"), "");
-  assert.deepEqual(calls.reloaded, []);
+  assert.deepEqual(calls.reloaded, ["c1"]);
+  assert.deepEqual(outcome.conversation, { id: "c1", turns: [] });
+  assert.equal(outcome.unfinished, false);
 });
 
 test("a failed start keeps the question", async () => {
   const error = new Error("down");
   const { drafts, run } = harness([], { conversationId: null, start: fails(error) });
-  assert.deepEqual(await run(), { kind: "refused", id: null, error, conversation: null });
+  assert.deepEqual(await run(), { kind: "refused", id: null, error, conversation: null, unfinished: false });
   assert.equal(drafts.read(null), QUESTION);
 });
 
@@ -53,7 +56,7 @@ test("a new conversation takes the draft with it", async () => {
   assert.equal(drafts.read(null), "");
 });
 
-test("a 409 keeps the question and says why", async () => {
+test("without a stop, a 409 refuses at once and the question stays in the box", async () => {
   const { drafts, calls, run } = harness([fails(busy())]);
   const outcome = await run();
   assert.equal(outcome.kind, "refused");
@@ -69,10 +72,9 @@ test("after a stop, a busy conversation is waited for and the question then runs
     onFrame(frame("conversation.turn", { stored: TURN }));
   };
   const { drafts, calls, run } = harness([fails(busy()), fails(busy()), accepted],
-    { stopped: true, onWaiting: () => seen.push("waiting"), onAccepted: () => seen.push("accepted") });
+    { held: true, onWaiting: () => seen.push("waiting"), onAccepted: () => seen.push("accepted") });
   const outcome = await run();
   assert.equal(outcome.kind, "stored");
-  // The stopped turn may have been stored meanwhile, so the conversation is read again.
   assert.deepEqual(calls.reloaded, ["c1"]);
   assert.ok(outcome.conversation);
   assert.equal(calls.waited, 2);
@@ -82,7 +84,7 @@ test("after a stop, a busy conversation is waited for and the question then runs
 
 test("cancelling the wait for a stopped turn keeps the question unsent", async () => {
   const aborted = Object.assign(new Error("aborted"), { name: "AbortError" });
-  const { drafts, run } = harness([fails(busy()), fails(aborted)], { stopped: true });
+  const { drafts, run } = harness([fails(busy()), fails(aborted)], { held: true });
   assert.equal((await run()).kind, "stopped");
   assert.equal(drafts.read("c1"), QUESTION);
 });
@@ -122,6 +124,49 @@ test("run.failed keeps the question and gives the failure's code and message", a
   assert.deepEqual(outcome.failed, { message: "No key.", code: "MISSING_LLM" });
   assert.equal(outcome.conversation, null);
   assert.equal(drafts.read("c1"), QUESTION);
+});
+
+test("the wait for a busy conversation ends as soon as it is cancelled", async () => {
+  const controller = new AbortController();
+  const aborted = Object.assign(new Error("aborted"), { name: "AbortError" });
+  const { run } = harness([fails(busy()), fails(aborted)],
+    { held: true, signal: controller.signal, wait: undefined, onWaiting: () => setTimeout(() => controller.abort(), 5) });
+  const before = Date.now();
+  assert.equal((await run()).kind, "stopped");
+  assert.ok(Date.now() - before < 500);
+});
+
+test("a question sent past other text in the box leaves that text, and stays visible if it fails", async () => {
+  const { drafts, run } = harness([fails(busy())]);
+  drafts.write("c1", "half a ques");
+  const outcome = await run();
+  assert.equal(drafts.read("c1"), "half a ques");
+  assert.equal(outcome.unfinished, true);
+});
+
+test("a stored turn leaves other text in the box", async () => {
+  const { drafts, run } = harness([answers(frame("conversation.turn", { stored: TURN }))]);
+  drafts.write("c1", "half a ques");
+  assert.equal((await run()).unfinished, false);
+  assert.equal(drafts.read("c1"), "half a ques");
+});
+
+test("an accepted turn is known to be running until it ends", async () => {
+  let finish;
+  const open = async (onFrame, onOpen) => {
+    onOpen();
+    await new Promise((resolve) => { finish = resolve; });
+    onFrame(frame("conversation.turn", { stored: TURN }));
+  };
+  const { run } = harness([open]);
+  const sent = run();
+  await new Promise((resolve) => setImmediate(resolve));
+  const running = runningTurn("c1");
+  assert.equal(running.label, QUESTION);
+  finish();
+  await running.done;
+  assert.equal(runningTurn("c1"), undefined);
+  await sent;
 });
 
 test("a choice leaves the box alone", async () => {

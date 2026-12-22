@@ -27,10 +27,11 @@ export function thrownFault(e, meta) {
   return plain(describe(e));
 }
 
-export const endedFault = (sent) => plain(
-  sent.text ? "Your question is still in the box. Ask again." : "Try again.",
-  "The connection ended before the answer arrived.",
-);
+export function endedFault(sent, inBox) {
+  let next = "Try again.";
+  if (sent.text) next = inBox ? "Your question is still in the box. Ask again." : "Ask the question above again.";
+  return plain(next, "The connection ended before the answer arrived.");
+}
 
 const LOADS = [
   ["list", "Could not load your conversations."],

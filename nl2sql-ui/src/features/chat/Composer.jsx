@@ -3,16 +3,16 @@ import React from "react";
 // The question box. In a new conversation it offers the datasources' sample questions and, with more than one
 // datasource, a choice of which to ask; once a conversation exists the datasource is fixed.
 export default function Composer({
-  busy, canStop, waiting, fresh, datasources, datasource, onDatasource, text, onText, onSend, onStop,
+  busy, loading, canStop, waiting, fresh, datasources, datasource, onDatasource, text, onText, onSend, onStop,
 }) {
   const submit = () => {
     const q = text.trim();
-    if (q && !busy) onSend(q);
+    if (q && !busy && !loading) onSend(q);
   };
   const chosen = datasources.find((d) => d.id === datasource) || datasources[0];
   const questions = fresh && chosen ? (chosen.sample_questions || []).slice(0, 4) : [];
 
-  let button = <button type="button" className="ask" disabled={!text.trim()} onClick={submit}>Ask</button>;
+  let button = <button type="button" className="ask" disabled={loading || !text.trim()} onClick={submit}>Ask</button>;
   if (canStop) button = <button type="button" className="ask" onClick={onStop}>{waiting ? "Cancel" : "Stop"}</button>;
   else if (busy) button = <button type="button" className="ask" disabled>Working</button>;
 
@@ -21,7 +21,7 @@ export default function Composer({
       {questions.length > 0 && (
         <ul className="chat-suggestions" aria-label="Sample questions">
           {questions.map((q) => (
-            <li key={q}><button type="button" className="rate-choice" disabled={busy} onClick={() => onSend(q)}>{q}</button></li>
+            <li key={q}><button type="button" className="rate-choice" disabled={busy || loading} onClick={() => onSend(q)}>{q}</button></li>
           ))}
         </ul>
       )}

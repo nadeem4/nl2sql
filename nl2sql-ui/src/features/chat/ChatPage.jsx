@@ -13,13 +13,15 @@ import Turn from "./Turn.jsx";
 import { addressChange, withConversation, withTurn } from "./convstate.js";
 import { createDrafts } from "./draft.js";
 import { endedFault, faultOf, loadFault, thrownFault } from "./errors.js";
-import { liveFor, sendTurn } from "./send.js";
+import { liveFor, runningTurn, sendTurn } from "./send.js";
 import { EMPTY_SPINE } from "./spine.js";
 import { hashFor } from "../../shared/lib/router.js";
 
 // Where storage is blocked, the drafts last only while the page is open.
 const storage = () => { try { return window.sessionStorage; } catch { return undefined; } };
 const drafts = createDrafts(storage());
+// Conversations the server may still be running a turn this app stopped or lost; a send there waits for it.
+const held = new Set();
 
 // What the transcript's parts may call.
 const calls = {
@@ -44,13 +46,17 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
   const [failed, setFailed] = useState({});
   const abortRef = useRef(null);
   const createdRef = useRef(null);
-  // Conversations whose turn this page stopped: the server holds each until the step in flight returns.
-  const stoppedRef = useRef(new Set());
+  // A send still waiting for the previous turn is given up when the page is left; an accepted one runs on.
+  const waitingRef = useRef(false);
+  const goneRef = useRef(false);
+  // The conversation the address names now; a load that answers for another one is dropped.
+  const paramRef = useRef(param);
+  paramRef.current = param;
   const busy = live !== null && !live.ended;
 
-  const load = useCallback((name, call, apply) => call()
-    .then((value) => { apply(value); setFailed((f) => ({ ...f, [name]: null })); })
-    .catch((e) => setFailed((f) => ({ ...f, [name]: e }))), []);
+  const load = useCallback((name, call, apply, isCurrent = () => true) => call()
+    .then((value) => { if (isCurrent()) { apply(value); setFailed((f) => ({ ...f, [name]: null })); } })
+    .catch((e) => { if (isCurrent()) setFailed((f) => ({ ...f, [name]: e })); }), []);
   const refreshList = useCallback(() => load("list", listConversations, setList), [load]);
   const loadOthers = useCallback(() => {
     load("tools", chatTools, setTools);
@@ -62,14 +68,23 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     loadOthers();
   }, [refreshList, loadOthers]);
 
-  const openConversation = (id, isCurrent = () => true) => load("conversation",
-    () => getConversation(id).catch((e) => { if (isCurrent()) setConv(null); throw e; }),
-    (c) => { if (isCurrent()) setConv(c); });
+  const openConversation = (id) => {
+    const isCurrent = () => paramRef.current === id;
+    return load("conversation",
+      () => getConversation(id).catch((e) => { if (isCurrent()) setConv(null); throw e; }), setConv, isCurrent);
+  };
+
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      if (waitingRef.current) abortRef.current.abort();
+    };
+  }, []);
 
   // The address names the conversation. One this page just started is already loaded, so the hash change it makes
   // must not read it again over the stream.
   useEffect(() => {
-    let current = true;
     const change = param ? addressChange(param, createdRef.current) : null;
     if (change) createdRef.current = change.created;
     if (!change || change.load) {
@@ -78,8 +93,16 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
       setFailed((f) => ({ ...f, conversation: null }));
     }
     if (!change) setConv(null);
-    else if (change.load) openConversation(param, () => current);
-    return () => { current = false; };
+    else if (change.load) openConversation(param);
+    const turn = param && runningTurn(param);
+    if (turn) {
+      const { label, done } = turn;
+      setLive((l) => (l && !l.ended ? l : { conversationId: param, label, spine: EMPTY_SPINE, done }));
+      done.then(() => {
+        setLive((l) => (l && l.done === done ? null : l));
+        openConversation(param);
+      });
+    }
   }, [param]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const retryLoads = () => {
@@ -98,36 +121,43 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     const patch = (change) => setLive((l) => ({ ...l, ...change }));
     const outcome = await sendTurn({
       body,
+      label,
       conversationId: shown,
       drafts,
       start: () => startConversation(datasource ? { datasource_id: datasource } : {}),
       stream: streamTurn,
       reload: getConversation,
       signal: controller.signal,
-      stopped: stoppedRef.current.has(shown),
+      held: held.has(shown),
       onStarted: (c) => {
         createdRef.current = c.id;
         setConv(c);
         patch({ conversationId: c.id });
-        window.location.hash = hashFor("chat", c.id);
+        if (!goneRef.current) window.location.hash = hashFor("chat", c.id);
       },
-      onSpine: (spine) => patch({ spine, waiting: false }),
-      onWaiting: () => patch({ waiting: true }),
-      onAccepted: () => patch({ waiting: false }),
+      onSpine: (spine) => patch({ spine }),
+      onWaiting: () => {
+        waitingRef.current = true;
+        if (goneRef.current) controller.abort();
+        patch({ waiting: true });
+      },
+      onAccepted: () => {
+        waitingRef.current = false;
+        patch({ waiting: false });
+      },
     });
     const { kind, id } = outcome;
     abortRef.current = null;
-    if (kind === "stopped") stoppedRef.current.add(id);
-    else stoppedRef.current.delete(id);
-    setLive(kind === "ended" ? { conversationId: id, label, spine: outcome.spine, ended: true } : null);
+    waitingRef.current = false;
+    if (kind === "stopped" || kind === "ended") held.add(id);
+    else held.delete(id);
+    setLive(outcome.unfinished ? { conversationId: id, label, spine: outcome.spine || EMPTY_SPINE, ended: true } : null);
     // The asker may have opened another conversation while this one ran; the result belongs to the one it was sent for.
     if (outcome.conversation) setConv((cur) => withConversation(cur, outcome.conversation));
     else if (outcome.turn) setConv((cur) => withTurn(cur, id, outcome.turn));
-    let fault = null;
-    if (kind === "ended") fault = endedFault(body);
-    else if (kind === "failed") fault = faultOf(outcome.failed, meta);
-    else if (kind === "refused") fault = thrownFault(outcome.error, meta);
-    if (fault) setNotice({ conversationId: id, fault });
+    if (kind === "ended") setNotice({ conversationId: id, ended: body });
+    else if (kind === "failed") setNotice({ conversationId: id, fault: faultOf(outcome.failed, meta) });
+    else if (kind === "refused") setNotice({ conversationId: id, fault: thrownFault(outcome.error, meta) });
     refreshList();
   };
 
@@ -172,6 +202,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
   const unloaded = loadFault(failed);
   const draftId = param || shownId;
   const draft = useSyncExternalStore(drafts.subscribe, () => drafts.read(draftId));
+  const fault = said && (said.ended ? endedFault(said.ended, drafts.holds(draftId, said.ended.text || "")) : said.fault);
   return (
     <div className="chat">
       <ConversationList list={list} currentId={shownId} failed={Boolean(failed.list)} onDelete={remove} />
@@ -189,14 +220,14 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
               <p className="chat-said">{here.label}</p>
               {here.spine.answer.summary && <p className="answer-text" data-live>{here.spine.answer.summary}</p>}
               {here.waiting
-                ? <p className="notice chat-waiting" role="status">Stopping the previous question. Yours is sent as soon as it has stopped.</p>
-                : <Spine spine={here.spine} ended={here.ended} />}
+                ? <p className="notice chat-waiting" role="status">The previous question is still running. Yours is sent as soon as it has finished.</p>
+                : !(here.ended && here.spine === EMPTY_SPINE) && <Spine spine={here.spine} ended={here.ended} />}
             </article>
           )}
           {!conv && !here && <p className="page-note chat-empty">Ask a question to start a conversation. The model picks the steps, and each answer shows how it was made.</p>}
         </div>
-        {said && <Fault fault={said.fault} />}
-        <Composer busy={busy} canStop={Boolean(busy && here && here.stoppable)}
+        {fault && <Fault fault={fault} />}
+        <Composer busy={busy} loading={Boolean(param) && shownId !== param} canStop={Boolean(busy && here && here.stoppable)}
           waiting={Boolean(here && here.waiting)} fresh={!conv || conv.turns.length === 0} datasources={sources}
           datasource={datasource} onDatasource={setDatasource}
           text={draft} onText={(text) => drafts.write(draftId, text)}

@@ -80,8 +80,10 @@ iterator early cancels the turn and stores nothing. The step in flight still has
 the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
 whose last step was in flight may still be stored.
 
-In the web app, a question stays in the box until its turn is stored, including over a reload. A connection that
-ends early says so, and a question asked right after **Stop** waits for the conversation and is then sent.
+In the web app, a question stays in the box until its turn is stored, including over a reload; a sample question
+picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
+**Stop** or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
+server has accepted: coming back to the conversation shows it as running.
 
 ## Ownership and retention
 

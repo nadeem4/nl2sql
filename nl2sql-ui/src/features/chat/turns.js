@@ -60,17 +60,19 @@ export function statusLine(turn, open = true) {
   }
 }
 
-// The turn's own error, else its first failed step's with the provider and node the run recorded.
+// The turn's own error, else its first failed step's with the provider the run recorded. Only a turn that reached no
+// step can say nothing ran.
 function errorOf(turn) {
   const steps = turn.steps || [];
-  if (turn.error) return { ...turn.error, node: steps.length ? "conversation" : null };
+  if (turn.error) return { ...turn.error, nothingRan: !steps.length };
   const failed = steps.find((s) => s.error);
   if (!failed) return { message: "The turn failed." };
   const recorded = (failed.result && (failed.result.errors || [])[0]) || {};
-  return { ...failed.error, provider: recorded.provider, node: recorded.node };
+  return { ...failed.error, provider: recorded.provider || failed.error.provider };
 }
 
-export const errorLine = (turn, meta) => (turn.status === "error" ? faultOf(errorOf(turn), meta) : null);
+export const errorLine = (turn, meta) =>
+  (turn.status === "error" || (turn.status === "stopped" && turn.error) ? faultOf(errorOf(turn), meta) : null);
 
 // The arguments a tool button sends: turns and steps count from 1, and a step is one of the turn's answers.
 export function toolArgs(name, turn) {

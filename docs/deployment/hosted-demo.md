@@ -47,9 +47,9 @@ mode uses) and, for a question that carries no key:
   badge beside the question, so nobody mistakes it for a live run. It is paced
   by the per-minute limit but not counted against the session cap, since it
   spends nothing.
-- **anything else** never runs. It answers `200` with `"replay_miss": true` and
-  the sentence "No recorded answer for this question. Add an API key to ask it
-  live."; the page shows that with an **Add a key in Settings** button.
+- **anything else** never runs. `POST /query` answers `200` with
+  `"status": "error"` and a `REPLAY_MISS` error, "No recorded answer for this
+  question. Add an API key to ask it live."
   In **Chat** the turn reads "No recorded answer for this question. The demo answers its starter questions from
   recorded runs. Your own question needs a key." with an **Add your API key in Settings** link. A turn the model
   provider failed (a refused key, a rate limit, a timeout) says what happened and links to Settings.

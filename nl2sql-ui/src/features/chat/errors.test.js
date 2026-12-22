@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../../shared/api/http.js";
-import { describe, loadFault, thrownFault } from "./errors.js";
+import { describe, endedFault, loadFault, thrownFault } from "./errors.js";
 
 const HOSTED = { mode: "hosted" };
 
@@ -17,7 +17,7 @@ test("a busy conversation says to wait", () => {
   assert.match(thrownFault(busy, null).body, /Wait for it to finish/);
 });
 
-test("a refused call with a provider's code reads like the same code on a turn", () => {
+test("a refused replay miss says no answer is recorded and links to Settings", () => {
   const error = new ApiError({ status: 422, code: "REPLAY_MISS", message: "No recording." });
   assert.equal(thrownFault(error, HOSTED).headline, "No recorded answer for this question.");
   assert.equal(thrownFault(error, HOSTED).action.route, "#/settings");
@@ -28,4 +28,10 @@ test("loads that failed make one notice, the conversation list first", () => {
   assert.equal(loadFault({ tools: new Error("a"), list: null }).headline, "Could not load the tool buttons.");
   const both = loadFault({ tools: new Error("a"), list: new Error("b") });
   assert.deepEqual(both, { headline: "Could not load your conversations.", body: "b", action: null });
+});
+
+test("a dropped connection points at the box only while it holds the question", () => {
+  assert.equal(endedFault({ text: "Which genre?" }, true).body, "Your question is still in the box. Ask again.");
+  assert.equal(endedFault({ text: "Which genre?" }, false).body, "Ask the question above again.");
+  assert.equal(endedFault({ choice: "a" }, false).body, "Try again.");
 });

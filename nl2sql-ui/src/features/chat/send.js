@@ -2,25 +2,33 @@
 import { EMPTY_SPINE, spineOf } from "./spine.js";
 
 const RETRY_MS = 1000;
+const pause = (ms, signal) => new Promise((resolve) => {
+  setTimeout(resolve, ms);
+  signal?.addEventListener("abort", resolve, { once: true });
+});
+
+// Accepted turns by conversation id. The server runs them on after the page that sent them is left.
+const running = new Map();
+export const runningTurn = (id) => running.get(id);
 
 export const liveFor = (live, conversationId) => (live && live.conversationId === conversationId ? live : null);
 
 // `kind` is `stored` (the turn is in `turn`), `failed` (`run.failed`), `ended` (the stream stopped short), `stopped`
-// (the asker's Stop) or `refused` (a call threw). `conversation` is the stored one read again, or null when it was not
-// needed (a turn that went straight through) or could not be read.
+// (the asker's Stop) or `refused` (a call threw). `conversation` is the stored one read again, or null when it could not
+// be. `unfinished` says the question has to stay on the page, as it is not in the box or may still be running.
 export async function sendTurn({
-  body, conversationId, drafts, start, stream, reload, signal, stopped = false,
-  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  body, label, conversationId, drafts, start, stream, reload, signal, held = false, wait = pause,
   onStarted = () => {}, onSpine = () => {}, onWaiting = () => {}, onAccepted = () => {},
 }) {
-  if (body.text) drafts.write(conversationId, body.text);
+  if (body.text && !drafts.read(conversationId).trim()) drafts.write(conversationId, body.text);
+  const lost = (id) => Boolean(body.text) && !drafts.holds(id, body.text);
   let id = conversationId;
   if (!id) {
     let conversation;
     try {
       conversation = await start();
     } catch (error) {
-      return { kind: "refused", id: null, error, conversation: null };
+      return { kind: "refused", id: null, error, conversation: null, unfinished: lost(null) };
     }
     id = conversation.id;
     drafts.move(null, id);
@@ -28,35 +36,38 @@ export async function sendTurn({
   }
   let spine = EMPTY_SPINE;
   let error = null;
-  let waited = false;
-  const read = () => reload(id).catch(() => null);
+  let finish;
+  const done = new Promise((resolve) => { finish = resolve; });
   for (;;) {
     try {
       await stream(id, body, (frame) => {
         spine = spineOf(spine, frame);
         onSpine(spine);
-      }, signal, onAccepted);
+      }, signal, () => {
+        running.set(id, { label, done });
+        onAccepted();
+      });
     } catch (e) {
-      // The step a Stop interrupted still holds the conversation; the question goes once it lets go.
-      if (stopped && e.status === 409) {
-        waited = true;
+      // A turn that was stopped or cut off still holds the conversation; the question goes once it lets go.
+      if (held && e.status === 409) {
         onWaiting();
-        await wait(RETRY_MS);
+        await wait(RETRY_MS, signal);
         continue;
       }
       error = e;
     }
     break;
   }
-  if (spine.turn) {
-    if (body.text) drafts.sent(id, body.text);
-    // A turn stopped just before this one may have been stored after all.
-    return { kind: "stored", id, turn: spine.turn, conversation: waited ? await read() : null };
-  }
+  running.delete(id);
+  finish();
+  if (spine.turn && body.text) drafts.sent(id, body.text);
+  const conversation = await reload(id).catch(() => null);
+  if (spine.turn) return { kind: "stored", id, turn: spine.turn, conversation, unfinished: false };
   let kind = "ended";
   if (spine.failed) kind = "failed";
   else if (error && error.name === "AbortError") kind = "stopped";
   // A NETWORK error with a status is a response that was cut; with 0 the server was never reached.
   else if (error && !(error.code === "NETWORK" && error.status)) kind = "refused";
-  return { kind, id, error, failed: spine.failed, spine, conversation: await read() };
+  const unfinished = kind === "ended" || lost(id);
+  return { kind, id, error, failed: spine.failed, spine, conversation, unfinished };
 }

@@ -25,16 +25,18 @@ export function createDrafts(storage) {
     } catch { /* kept only while the page is open */ }
     listeners.forEach((l) => l());
   };
+  const holds = (id, text) => read(id).trim() === text.trim();
   return {
     read,
     write,
+    holds,
     move(from, to) {
       write(to, read(from));
       write(from, "");
     },
     // The turn for `question` is stored; anything typed since stays.
     sent(id, question) {
-      if (read(id).trim() === question) write(id, "");
+      if (holds(id, question)) write(id, "");
     },
     subscribe(listener) {
       listeners.add(listener);
