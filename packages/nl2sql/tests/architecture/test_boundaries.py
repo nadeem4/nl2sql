@@ -1450,3 +1450,204 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
     for text in spared:
         match = _PLAN_ID_PROSE.search(text)
         assert not match or match.group(1) in _PLAN_ID_PROSE_OK, text
+
+
+# --------------------------------------------------------------------------
+# Architecture: feature packages, layering and shared code
+# --------------------------------------------------------------------------
+# Each allow-list holds the places that break a rule today. An entry leaves when the code is fixed; none is added.
+
+# ``api`` is not a feature: it holds the facades that have not moved into theirs, and is checked the same way.
+FEATURE_PACKAGES = (
+    "conversations", "chat_tools", "clarify", "approvals", "dashboards", "answers", "charts", "datasources",
+    "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
+    "feedback", "explain", "api",
+)
+
+FACADES_OUTSIDE_THEIR_FEATURE = {
+    "api/answers_api.py", "api/api_keys_api.py", "api/chat_tools_api.py", "api/conversations_api.py",
+    "api/curated_api.py", "api/dashboards_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
+    "api/feedback_api.py", "api/indexing_api.py", "api/knowledge_api.py", "api/llm_api.py", "api/policy_api.py",
+    "api/proposals_api.py", "api/query_api.py", "api/results_api.py", "api/storage_api.py", "api/traces_api.py",
+    "api/types.py", "api/workspaces_api.py",
+}
+
+STATE_CALLS_OUTSIDE_STORES = {
+    "answers/service.py", "api/api_keys_api.py", "api/feedback_api.py", "api/proposals_api.py", "api/storage_api.py",
+    "approvals/api.py", "conversations/api.py", "dashboards/api.py", "dashboards/run.py", "feedback/corrections.py",
+    "indexing/health.py", "indexing/orchestrator.py", "indexing/rebuild.py", "indexing/retrieval.py",
+    "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "public_api.py", "review/accept.py",
+    "review/queue.py", "runtime.py", "schema/drift.py",
+}
+
+DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
+    "answers.models": ("dashboards.models",),
+    "answers.service": (
+        "api.feedback_api", "api.query_api", "conversations.store", "dashboards.edits", "dashboards.filters",
+        "dashboards.models", "dashboards.run",
+    ),
+    "answers.store": ("conversations.store",),
+    "api.answers_api": ("answers.models", "answers.service", "dashboards.models"),
+    "api.api_keys_api": ("policies.keys",),
+    "api.chat_tools_api": ("conversations.tools",),
+    "api.conversations_api": ("conversations.api", "conversations.models"),
+    "api.dashboards_api": (
+        "approvals.api", "conversations.api", "conversations.models", "dashboards.api", "dashboards.builder",
+        "dashboards.models", "dashboards.roles",
+    ),
+    "api.datasource_api": (
+        "charts.diagram", "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
+        "review.curated_file", "review.models", "schema.view", "tracing.trace",
+    ),
+    "api.evals_api": (
+        "evaluation.gate", "evaluation.records", "evaluation.regenerate", "evaluation.report", "evaluation.run",
+        "evaluation.seed", "evaluation.suite",
+    ),
+    "api.feedback_api": (
+        "evaluation.suite", "feedback.corrections", "review.queue", "tracing.document", "tracing.trace",
+    ),
+    "api.indexing_api": (
+        "indexing.curated", "indexing.health", "indexing.rebuild", "indexing.retrieval", "knowledge.merge",
+        "knowledge.scope", "schema.drift",
+    ),
+    "api.knowledge_api": (
+        "clarify.choice", "clarify.models", "knowledge.merge", "knowledge.models", "knowledge.resolve",
+        "knowledge.scope", "knowledge.yaml_source", "profiler.models", "profiler.run", "review.models",
+        "review.queue",
+    ),
+    "api.proposals_api": ("review.accept", "review.models", "review.queue", "review.review_file"),
+    "api.query_api": (
+        "approvals.api", "clarify.choice", "clarify.models", "explain.models", "explain.render", "knowledge.models",
+        "knowledge.scope", "policies.scope",
+    ),
+    "api.results_api": ("charts.choose", "charts.spec"),
+    "api.traces_api": ("tracing.document", "tracing.replay"),
+    "api.workspaces_api": ("dashboards.models", "dashboards.store", "dashboards.workspaces"),
+    "charts.diagram": ("api.query_api",),
+    "chat_tools": ("conversations.models",),
+    "clarify.choice": ("review.queue",),
+    "clarify.models": ("explain.models",),
+    "conversations.agent": ("api.query_api", "clarify.models", "dashboards.models"),
+    "conversations.api": ("api.query_api", "api.results_api", "clarify.models", "dashboards.store"),
+    "conversations.models": ("api.query_api", "clarify.models"),
+    "conversations.store": ("api.query_api",),
+    "dashboards.api": (
+        "answers.service", "api.curated_api", "api.types", "conversations.models", "conversations.store",
+    ),
+    "dashboards.builder": ("answers.service", "api.curated_api", "api.types", "knowledge.resolve"),
+    "dashboards.edits": ("charts.choose", "charts.spec", "conversations.models"),
+    "dashboards.models": ("charts.spec",),
+    "dashboards.roles": ("knowledge.resolve", "profiler.roles"),
+    "dashboards.run": ("api.query_api", "api.results_api", "charts.spec"),
+    "dashboards.store": ("conversations.store",),
+    "dashboards.workspaces": ("conversations.store",),
+    "datasources.discovery": ("api.types",),
+    "evaluation.records": ("schema.fingerprint",),
+    "evaluation.run": ("api.query_api", "knowledge.scope"),
+    "evaluation.scorers": ("api.query_api",),
+    "evaluation.seed": ("api.query_api", "policies.scope"),
+    "explain.render": ("knowledge.models",),
+    "feedback.corrections": ("api.query_api", "api.traces_api", "review.queue", "tracing.document"),
+    "feedback.drafts": ("evaluation.suite",),
+    "feedback.stats": ("tracing.document",),
+    "indexing.chunk_builder": ("knowledge.resolve",),
+    "indexing.health": ("datasources.models", "knowledge.merge"),
+    "indexing.orchestrator": (
+        "datasources.protocols", "knowledge.merge", "schema.diff", "schema.drift", "tracing.trace",
+    ),
+    "indexing.rebuild": ("api.types", "tracing.trace"),
+    "knowledge.yaml_source": ("review.models",),
+    "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
+    "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
+    "review.queue": ("api.knowledge_api", "dashboards.templates", "policies.scope"),
+    "schema.drift": ("tracing.trace",),
+    "schema.impact": ("datasources.models", "knowledge.scope"),
+    "tracing.replay": ("api.query_api", "knowledge.scope"),
+    "tracing.trace": ("api.query_api", "knowledge.scope"),
+}
+
+COMMON_AND_SERVICES_FILES = {
+    "common/__init__.py", "common/cancellation.py", "common/context.py", "common/dates.py", "common/errors.py",
+    "common/exceptions.py", "common/logger.py", "common/resilience.py", "common/strict.py", "services/__init__.py",
+    "services/callbacks/__init__.py", "services/callbacks/node_context.py", "services/callbacks/node_metrics.py",
+    "services/callbacks/token_handler.py",
+}
+
+TESTING_IMPORTS_IN_PRODUCTION = {
+    "evaluation/gold_llm.py", "llm/replay.py", "tracing/replay.py",
+}
+
+
+def _only_shrinks(rule: str, found: set[str], allowed: set[str]) -> None:
+    broke, fixed = sorted(found - allowed), sorted(allowed - found)
+    assert not broke, _broke(rule, broke)
+    assert not fixed, f"{rule}\nNo longer broken, so remove from the allow-list:\n  " + "\n  ".join(fixed)
+
+
+def _in_engine(path: pathlib.Path) -> str:
+    return path.relative_to(ENGINE).as_posix()
+
+
+def test_a_facade_lives_in_its_feature_package():
+    found = {_in_engine(path) for path in python_files(ENGINE / "api")
+             if any(isinstance(node, ast.ClassDef) for node in ast.walk(_tree(path)))}
+    _only_shrinks(
+        "One package per feature: nl2sql/<feature>/ owns its facade class; none is added to nl2sql/api/.",
+        found, FACADES_OUTSIDE_THEIR_FEATURE)
+
+
+def test_only_a_store_calls_the_state_layer():
+    methods = {
+        method.name
+        for node in ast.walk(_tree(SDK / "stores.py")) if isinstance(node, ast.ClassDef) and node.name == "StateStore"
+        for method in node.body if isinstance(method, ast.FunctionDef)
+    }
+    # shortcut: a state store held under another name is not seen, match on its type when one is found.
+    found = {
+        _in_engine(path)
+        for path in python_files(ENGINE) if path.name != "store.py" and not path.is_relative_to(STORAGE)
+        for node in ast.walk(_tree(path))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in methods
+        and getattr(node.func.value, "attr", getattr(node.func.value, "id", None)) in ("state", "_state")
+    }
+    _only_shrinks(
+        "Only a feature's store.py calls the state layer (.state.<method>); calls run facade, service, store.",
+        found, STATE_CALLS_OUTSIDE_STORES)
+
+
+def test_a_feature_imports_another_only_through_its_surface():
+    modules = {_module_name(path, ENGINE) for path in python_files(ENGINE)}
+    missing = [name for name in FEATURE_PACKAGES if f"nl2sql.{name}" not in modules]
+    assert not missing, f"FEATURE_PACKAGES names packages that do not exist: {missing}"
+    found = set()
+    for path in python_files(*(ENGINE / name for name in FEATURE_PACKAGES)):
+        importer = _module_name(path, ENGINE).removeprefix("nl2sql.")
+        for _, name, _ in imports(path):
+            while name not in modules and "." in name:
+                name = name.rpartition(".")[0]
+            parts = name.split(".")
+            if (len(parts) > 2 and parts[0] == "nl2sql" and parts[1] in FEATURE_PACKAGES
+                    and parts[1] != importer.partition(".")[0]):
+                found.add(f"{importer} -> {name.removeprefix('nl2sql.')}")
+    _only_shrinks(
+        "A feature imports another feature only through that feature's __init__.",
+        found, {f"{importer} -> {name}" for importer, names in DEEP_FEATURE_IMPORTS.items() for name in names})
+
+
+def test_shared_code_is_named_for_what_it_is():
+    rule = ("Shared code lives in a module named for what it is, never utils, helpers or misc; "
+            "no new files in common/ or services/.")
+    vague = [_where(path) for root in SOURCES for path in root.rglob("*")
+             if path.stem in ("utils", "helpers", "misc") and (path.suffix == ".py" or path.is_dir())]
+    assert not vague, _broke(rule, vague)
+    _only_shrinks(rule, {_in_engine(path) for path in python_files(ENGINE / "common", ENGINE / "services")},
+                  COMMON_AND_SERVICES_FILES)
+
+
+def test_production_code_does_not_import_the_test_doubles():
+    found = {
+        _where(path).removeprefix("nl2sql/src/nl2sql/")
+        for path in python_files(*SOURCES) if not path.is_relative_to(ENGINE / "testing")
+        for _, name, _ in imports(path) if name == "nl2sql.testing" or name.startswith("nl2sql.testing.")
+    }
+    _only_shrinks("Production code never imports nl2sql.testing.", found, TESTING_IMPORTS_IN_PRODUCTION)
