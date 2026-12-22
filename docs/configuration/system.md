@@ -344,10 +344,10 @@ nl2sql --config prod/nl2sql.yaml index
 nl2sql --config prod/nl2sql.yaml run "Top 5 customers by revenue"
 NL2SQL_CONFIG=prod/nl2sql.yaml nl2sql curated validate
 nl2sql run "..."                       # ./nl2sql.yaml
-nl2sql --log-format json run "..."     # JSON log lines, for any command
+nl2sql --log-format json run "..."     # JSON log lines
 ```
 
-There are no per-command path flags. Commands that query or index build the
+Only `nl2sql serve` also takes `--config` after its name. Commands that query or index build the
 engine and call `engine.check()` first (see [Startup](#startup-check-and-required)).
 `nl2sql cache`, `nl2sql feedback` and `nl2sql trace show` only need the store
 paths under `storage.path`, and build no engine.
