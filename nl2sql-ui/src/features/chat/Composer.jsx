@@ -1,45 +1,45 @@
 import React from "react";
+import { keyAction } from "./composer.js";
 
-// The question box. In a new conversation it offers the datasources' sample questions and, with more than one
-// datasource, a choice of which to ask; once a conversation exists the datasource is fixed.
+// The question box. Once a conversation exists its datasource is fixed, so the choice shows only before that.
 export default function Composer({
-  busy, loading, canStop, waiting, fresh, datasources, datasource, onDatasource, text, onText, onSend, onStop,
+  boxRef, busy, loading, canStop, waiting, fresh, datasources, chosen, onDatasource, text, onText, onSend, onStop,
 }) {
   const submit = () => {
     const q = text.trim();
     if (q && !busy && !loading) onSend(q);
   };
-  const chosen = datasources.find((d) => d.id === datasource) || datasources[0];
-  const questions = fresh && chosen ? (chosen.sample_questions || []).slice(0, 4) : [];
 
-  let button = <button type="button" className="ask" disabled={loading || !text.trim()} onClick={submit}>Ask</button>;
-  if (canStop) button = <button type="button" className="ask" onClick={onStop}>{waiting ? "Cancel" : "Stop"}</button>;
-  else if (busy) button = <button type="button" className="ask" disabled>Working</button>;
+  let button = <button type="button" className="chat-send" disabled={loading || !text.trim()} onClick={submit}>Ask</button>;
+  if (canStop) button = <button type="button" className="chat-send" onClick={onStop}>{waiting ? "Cancel" : "Stop"}</button>;
+  else if (busy) button = <button type="button" className="chat-send" disabled>Working</button>;
 
   return (
-    <section className="composer chat-composer" aria-label="Ask">
-      {questions.length > 0 && (
-        <ul className="chat-suggestions" aria-label="Sample questions">
-          {questions.map((q) => (
-            <li key={q}><button type="button" className="rate-choice" disabled={busy || loading} onClick={() => onSend(q)}>{q}</button></li>
-          ))}
-        </ul>
-      )}
-      <label className="question-label" htmlFor="chat-question">Your question</label>
-      <textarea id="chat-question" rows={2} value={text} placeholder="Which genre sells the most tracks?"
+    <section className="chat-composer" aria-label="Ask">
+      <label className="visually-hidden" htmlFor="chat-question">Your question</label>
+      <textarea id="chat-question" ref={boxRef} rows={2} value={text}
+        placeholder={(chosen && (chosen.sample_questions || [])[0]) || "Ask about your data"}
         onChange={(e) => onText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(); }} />
-      <div className="controls">
+        onKeyDown={(e) => {
+          if (keyAction(e.nativeEvent) !== "send") return;
+          e.preventDefault();
+          submit();
+        }} />
+      <div className="chat-composer-bar">
         {fresh && datasources.length > 1 && (
-          <div className="field">
+          <div className="chat-datasource">
             <label htmlFor="chat-datasource">Datasource</label>
             <select id="chat-datasource" value={chosen ? chosen.id : ""} onChange={(e) => onDatasource(e.target.value)}>
               {datasources.map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}
             </select>
           </div>
         )}
-        {waiting && <span className="chat-hint">Your question stays in the box until it is answered.</span>}
-        {button}
+        <div className="chat-composer-end">
+          {waiting
+            ? <span className="chat-hint">Your question stays in the box until it is answered.</span>
+            : <span className="chat-hint chat-keys"><kbd>Enter</kbd> sends, <kbd>Shift</kbd> + <kbd>Enter</kbd> adds a line</span>}
+          {button}
+        </div>
       </div>
     </section>
   );

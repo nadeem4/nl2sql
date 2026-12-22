@@ -198,7 +198,7 @@ export default function App() {
       <header className="topbar">
         {/* The product mark, not the page heading: the page title is. */}
         <p className="wordmark">
-          <span className="mono">nl2sql</span> <span className="wordmark-sub">playground</span>
+          <span className="mono">nl2sql</span>
         </p>
         <nav className="nav" aria-label="Playground pages" ref={navRef}>
           <ul>

@@ -86,6 +86,18 @@
 .build-step-title:focus { outline: none; }
 .build-group { display: grid; gap: var(--sp-2); }
 .build-label { margin: 0; font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.chip {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--rule); background: var(--surface);
+  font-size: var(--fs-2); color: var(--ink); white-space: nowrap;
+  transition: border-color var(--dur-state) ease, background-color var(--dur-state) ease, transform var(--dur-press) var(--ease-out);
+}
+.chip:active:not(:disabled) { transform: scale(.98); }
+.chip:disabled { color: var(--ink-3); cursor: default; }
+@media (hover: hover) {
+  .chip:hover:not(:disabled) { border-color: var(--rule-strong); background: var(--raised); }
+}
+@media (max-width: 640px) { .chip { min-height: 44px; } }
 .dash-build .chip-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .dash-build .chip { white-space: normal; text-align: left; padding-top: 6px; padding-bottom: 6px; }
 .dash-build .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--raised); }

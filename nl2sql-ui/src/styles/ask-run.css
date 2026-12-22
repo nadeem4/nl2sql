@@ -1,7 +1,3 @@
-/* ---------- composer ---------- */
-
-.composer { padding: var(--sp-5); }
-
 /* The hosted demo before a key: the one thing a new visitor has to do, said
    above the question box rather than after a click that would fail. Quiet
    ground, one filled control, and nothing else competing. */
@@ -13,8 +9,6 @@
 .first-run h3 { font-size: var(--fs-4); letter-spacing: -0.012em; }
 .first-run p { font-size: var(--fs-2); color: var(--ink-2); text-wrap: pretty; }
 .first-run-go { margin-top: var(--sp-1); }
-
-.question-label { display: block; font-weight: var(--fw-bold); font-size: var(--fs-3); margin-bottom: var(--sp-2); }
 
 textarea {
   display: block; width: 100%; min-height: 64px; resize: vertical;
@@ -72,60 +66,10 @@ select {
 }
 .guided-q:disabled { color: var(--ink-3); }
 
-/* ---------- the run: one spine, six stations ---------- */
-
-.spine { position: relative; padding-left: 34px; }
-/* The rail the question travels down. */
-.spine::before {
-  content: ""; position: absolute; left: 9px; top: 14px; bottom: 18px;
-  width: 2px; background: var(--rule);
-}
-
-.station { position: relative; padding: var(--sp-4) 0 var(--sp-5); }
-.station + .station { border-top: 1px solid var(--rule); }
-.mark {
-  position: absolute; left: -30px; top: 21px; width: 12px; height: 12px;
-  background: var(--paper); border: 2px solid var(--rule-strong); border-radius: 2px;
-}
-.station[data-state="done"] .mark { background: var(--accent); border-color: var(--accent); }
-.station[data-state="held"] .mark { border-color: var(--accent); }
-.station[data-state="skipped"] .mark { border-style: dashed; }
-
-.station-head { display: flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; }
-.station h3 { font-size: var(--fs-3); min-width: 7.5rem; }
-.station-note { color: var(--ink-2); font-size: var(--fs-2); max-width: 70ch; }
-.station[data-state="idle"] h3, .station[data-state="skipped"] h3 { color: var(--ink-2); }
-.station-body { margin-top: var(--sp-3); }
-
-/* The gate: the checks station spans the spine with a heavier bar, and its
-   body is raised. */
-#pane-validation { border-top: 2px solid var(--ink); }
-#pane-validation .station-body { padding: var(--sp-4) var(--sp-5); }
-#pane-validation .mark { width: 20px; left: -34px; height: 8px; top: 23px; border-radius: 1px; }
-#pane-validation[data-state="idle"] .mark, #pane-validation[data-state="busy"] .mark { background: var(--ink); border-color: var(--ink); }
-#pane-validation[data-state="stopped"] .mark { background: var(--accent); border-color: var(--accent); }
-
-/* Past a refusal the spine goes dashed: nothing travelled down it. */
-.station[data-state="skipped"]::before {
-  content: ""; position: absolute; left: -25px; top: -1px; bottom: 0; width: 2px;
-  background: repeating-linear-gradient(to bottom, var(--paper) 0 4px, var(--rule-strong) 4px 8px);
-}
-
-.working { margin-left: var(--sp-3); color: var(--accent); font-weight: var(--fw-bold); }
-@media (prefers-reduced-motion: no-preference) {
-  .working::after { content: "\2026"; display: inline-block; margin-left: 2px; animation: breathe 1.2s var(--ease-in-out) infinite; }
-  .station[data-state="busy"] .mark { animation: breathe 1.4s var(--ease-in-out) infinite; }
-  @keyframes breathe { 50% { opacity: .35; } }
-}
-
 /* Question */
 .asked { font-size: var(--fs-4); line-height: 1.35; font-weight: var(--fw-medium); letter-spacing: -0.01em; max-width: 60ch; text-wrap: balance; }
 .asked-meta { margin-top: var(--sp-2); color: var(--ink-2); font-size: var(--fs-2); }
 .asked-meta strong { font-family: var(--mono); font-weight: var(--fw-regular); color: var(--ink); font-size: var(--fs-2); }
-
-.notice, .fault { margin: var(--sp-1) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-well); font-size: var(--fs-3); max-width: 80ch; }
-.notice { background: var(--well); color: var(--ink); }
-.fault { background: var(--fault-soft); color: var(--fault); overflow-wrap: anywhere; }
 
 /* Plan: the model's clauses, set like a query form */
 .plan { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--sp-5); row-gap: 6px; }
@@ -170,69 +114,9 @@ select {
 
 .footnote { margin-top: var(--sp-3); font-size: var(--fs-2); color: var(--ink-2); }
 
-/* Rating the answer: after the run, below the spine's last station, with no
-   mark of its own. It is the reader's verdict, not a pipeline step. A pressed
-   rating takes the accent. */
-.rate { margin-top: var(--sp-1); padding: var(--sp-4) 0 var(--sp-1); border-top: 1px solid var(--rule); }
-.rate-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); }
-.rate-head h3 { font-size: var(--fs-3); font-weight: var(--fw-bold); }
-.rate-buttons { display: inline-flex; gap: var(--sp-2); }
-.rate-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: var(--fw-bold); }
 .rate-btn:disabled { color: var(--ink-3); border-color: var(--rule); }
-.rate-saved { font-size: var(--fs-2); color: var(--ink-2); }
-.rate-note { margin-top: var(--sp-3); display: grid; gap: var(--sp-2); max-width: 60ch; }
-.rate-note label { font-size: var(--fs-2); color: var(--ink-2); }
-.rate-choices { display: flex; flex-wrap: wrap; gap: 6px; }
-.rate-choice {
-  padding: var(--sp-1) 10px; font-size: var(--fs-2); color: var(--ink); background: var(--well);
-  border: 1px solid transparent; border-radius: var(--r-control);
-  transition: border-color var(--dur-state) ease;
-}
-.rate-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.rate-entry { display: flex; gap: var(--sp-2); }
-.rate-entry input {
-  flex: 1; min-width: 0; padding: 6px 10px; font: inherit; font-size: var(--fs-2); color: var(--ink);
-  background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--r-control);
-}
-.rate-entry input::placeholder { color: var(--ink-3); }
-.rate-help, .rate-off { margin-top: var(--sp-3); font-size: var(--fs-1); color: var(--ink-3); max-width: 80ch; }
-.rate-help code { font-size: var(--fs-1); color: var(--ink-2); }
 
-/* Node drill-down: a node name in the ledger opens that node's record from the
-   run trace. The accent marks the node being read, as it marks the tables a
-   plan reads. */
-.trace-line { margin-top: var(--sp-4); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px var(--sp-4); font-size: var(--fs-2); color: var(--ink-2); max-width: 90ch; }
-.download { font-weight: var(--fw-bold); }
-.node-link {
-  background: none; border: 0; padding: 0; color: var(--ink); text-align: left;
-  text-decoration: underline dotted var(--rule-strong); text-underline-offset: 3px;
-}
-.node-link[aria-pressed="true"] { color: var(--accent); font-weight: var(--fw-bold); text-decoration: none; }
-
-.inspect { margin-top: var(--sp-4); padding: var(--sp-4) var(--sp-5) var(--sp-5); }
-.inspect-head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
-.inspect-head h4 { margin: 0; font-size: var(--fs-3); font-weight: var(--fw-bold); }
-.inspect-head .mono { font-size: var(--fs-3); }
-.inspect-sum { color: var(--ink-2); font-size: var(--fs-2); }
 .inspect-close { margin-left: auto; }
-.inspect-run { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--hair); display: grid; gap: var(--sp-2); min-width: 0; }
-.run-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-2); color: var(--ink-2); }
-.run-head strong { color: var(--ink); font-weight: var(--fw-bold); }
-.run-head code { color: var(--ink); font-size: var(--fs-1); }
-.run-status { font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(--ok); }
-.inspect-run[data-status="error"] .run-status, .inspect-run[data-status="unfinished"] .run-status { color: var(--fault); }
-.inspect-run[data-status="warning"] .run-status { color: var(--warn); }
-
-.problems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--sp-3); row-gap: var(--sp-1); font-size: var(--fs-2); }
-.problems li { display: contents; }
-.problem-kind { font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(--ink-2); }
-.problems li[data-kind="error"] .problem-kind, .problem-text[data-kind="error"] { color: var(--fault); }
-.problem-text { overflow-wrap: anywhere; }
-
-.llm-call { display: grid; gap: 6px; padding-left: var(--sp-3); border-left: 2px solid var(--accent-soft); }
-.llm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-2); font-weight: var(--fw-bold); }
-.llm-head span { font-weight: var(--fw-regular); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.llm-head .mono { font-size: var(--fs-1); }
 
 .fold summary { font-size: var(--fs-2); color: var(--ink); padding: 2px 0; }
 .fold-meta { margin-left: 10px; font-size: var(--fs-1); color: var(--ink-3); }

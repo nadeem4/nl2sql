@@ -7,7 +7,7 @@ export default function ConversationList({ list, currentId, failed, onDelete }) 
   const [kept, setKept] = useState(null);
   return (
     <aside className="chat-list" aria-label="Conversations">
-      <a className="rate-btn chat-new" href={hashFor("chat")}>New conversation</a>
+      <a className="chat-btn chat-new" href={hashFor("chat")}>New conversation</a>
       <ul>
         {list.map((c) => (
           <li key={c.id} className="chat-list-item">
@@ -15,11 +15,11 @@ export default function ConversationList({ list, currentId, failed, onDelete }) 
             {asked === c.id ? (
               <span className="chat-confirm" role="group" aria-label="Delete this conversation?">
                 <span>Delete this conversation?</span>
-                <button type="button" className="rate-btn chat-danger" onClick={() => onDelete(c.id)}>Delete</button>
-                <button type="button" className="rate-btn" autoFocus onClick={() => { setAsked(null); setKept(c.id); }}>Keep</button>
+                <button type="button" className="chat-btn chat-danger" onClick={() => onDelete(c.id)}>Delete</button>
+                <button type="button" className="chat-btn" autoFocus onClick={() => { setAsked(null); setKept(c.id); }}>Keep</button>
               </span>
             ) : (
-              <button type="button" className="inspect-close" autoFocus={kept === c.id}
+              <button type="button" className="chat-btn chat-quiet chat-delete" autoFocus={kept === c.id}
                 aria-label={`Delete ${c.title || "this conversation"}`} onClick={() => setAsked(c.id)}>Delete</button>
             )}
           </li>

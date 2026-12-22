@@ -148,7 +148,6 @@ ol.chips.picks li { border-color: color-mix(in srgb, var(--accent) 45%, var(--ru
 
 @media (prefers-reduced-motion: no-preference) {
   .bar i { animation: grow var(--dur-data) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
-  .inspect { animation: arrive var(--dur-enter) var(--ease-out) both; }
 }
 
 @media (max-width: 640px) {

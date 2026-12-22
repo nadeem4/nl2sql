@@ -15,11 +15,12 @@ with the model-led chat. The model decides which steps to take; the page shows
 what it did.
 
 **The list and the transcript.** The left column lists your conversations
-(`GET /conversations`), with **New conversation** and a delete button on each.
+(`GET /conversations`), with **New conversation** and, on hover or focus
+(always on a touch screen), **Delete** on each.
 The transcript shows one block per stored turn. A new conversation starts on the
 first question, so the address bar names it from then on and a reload comes back
-to the same place. A new conversation also offers the datasource's starter
-questions and, with more than one datasource, a choice of which one to ask.
+to the same place. A new conversation also offers the first four of the
+datasource's starter questions, with a button for the rest, and, with more than one datasource, a choice of which one to ask.
 
 **A turn streams.** A question is sent to `POST /conversations/{id}/turns/stream`.
 While it runs, the page shows the run spine (the pipeline stations lit as each
@@ -35,16 +36,17 @@ says so.
 them, in this order:
 
 - warnings about the result (truncated rows, withheld columns, and so on);
-- **Why this answer**, a fold with the sections of the explanation (how the
-  question was read, which tables and curated answers were used, what the
-  planner chose; the planner's note is marked as the model's own words);
-- **SQL** and **Plan**, the typed plan and the query it produced;
-- **Trace and cost**, the run's stations, timings and token use;
-- **Did this answer it?**, a light bar with **Yes** and **Not quite**. **Yes**
+- the tool buttons; a running one says what it is doing ("Charting"), and a
+  failed or stopped last turn offers **Retry**;
+- **How this answer was made**, one disclosure holding **Why this answer** (how
+  the question was read, which tables and curated answers were used, what the
+  planner chose; the planner's note is marked as the model's own words),
+  **Plan**, **SQL** and **Trace and cost** (stations, timings and token use);
+- **Did this answer it?**, a light bar with **Yes** and **No**. **Yes**
   keeps the answer in **My answers** (`POST /answers`; the server also rates the
   run up) and says so, adding "sent for review" only when a proposal was filed.
   A full **My answers** (100), a save racing another ("try again") and an answer
-  that cannot be kept are shown in place. **Not quite** rates the run down and
+  that cannot be kept are shown in place. **No** rates the run down and
   opens a note and a corrected SQL that **Send for review** files
   (`POST /feedback`, `POST /feedback/correct`). A one-line hint explains both
   until the first click; that it was seen is a browser-local flag only.

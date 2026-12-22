@@ -19,14 +19,12 @@
   .inspect-close:hover:not(:disabled) { color: var(--ink); background: var(--well); }
 
   .guided-q:hover:not(:disabled) { background: var(--well); }
-  .rate-choice:hover { border-color: var(--rule-strong); }
-  .node-link:hover { color: var(--accent); text-decoration-color: var(--accent); }
   .fold summary:hover { color: var(--accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ask, .first-run-go, .index-rebuild, .settings-save, .rate-btn, .inspect-close,
-  .nav-link, .guided-q, .rate-choice, summary::before { transition: none; }
+  .nav-link, .guided-q, summary::before { transition: none; }
 }
 
 /* ---------- narrow windows ---------- */
@@ -48,30 +46,20 @@
   .nav ul { gap: 0; justify-content: space-between; }
   .topbar { column-gap: var(--sp-3); }
   /* The mark and the status share the first row; the tabs take the second. */
-  .wordmark-sub { display: none; }
   .status { min-width: 0; }
   .page-head { padding-top: var(--sp-5); }
-  .composer { padding: var(--sp-4); }
   .ask { margin-left: 0; width: 100%; }
   .ask kbd { display: none; }
-  .spine { padding-left: 26px; }
-  .spine::before { left: 5px; }
-  .mark { left: -26px; }
-  .station[data-state="skipped"]::before { left: -21px; }
   .steps { padding-left: 26px; }
   .step[data-depth="1"] { padding-left: 14px; }
   .step[data-depth="1"]::before { left: -17px; width: 10px; }
   .step-kind { margin-left: 0; }
-  #pane-validation .mark { left: -30px; }
-  #pane-validation .station-body { padding: var(--sp-3) var(--sp-4); }
-  .station h3 { min-width: 0; }
   .checks { grid-template-columns: max-content minmax(0, 1fr); }
   .check-msg { grid-column: 2; margin-bottom: var(--sp-1); }
   .model-rows li { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
   .settings-foot { flex-wrap: wrap; }
   .knob input[type="range"] { width: 100%; }
   .knob-lambda { width: 100%; }
-  .rate-entry { flex-direction: column; }
 }
 
 @media (pointer: coarse) {

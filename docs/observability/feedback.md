@@ -13,8 +13,8 @@ too: see [the public facade](../api/core/public-facade.md#feedback).
 ## Rating an answer in the web app
 
 Below an answered turn the web app asks **Did this answer it?** with two
-buttons, **Yes** and **Not quite**. **Yes** keeps the answer in **My answers**
-and rates the run up. **Not quite** rates the run down and opens a note and a
+buttons, **Yes** and **No**. **Yes** keeps the answer in **My answers**
+and rates the run up. **No** rates the run down and opens a note and a
 corrected SQL, which **Send for review** files as a proposal. Rating the same
 run again replaces the earlier rating. See [Web app](../apps/web.md#chat).
 

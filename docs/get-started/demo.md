@@ -50,9 +50,10 @@ After `pip install "nl2sql-cli[web]"` and `nl2sql demo`:
    Anthropic or OpenRouter key. It stays in that browser tab and is sent with
    each question; nothing is written on the server.
 5. **Ask.** **Home** shows the guided questions the demo carries and **Chat**
-   answers them or your own. An answer shows the text and the rows first, then
-   the warnings, **Why this answer**, the **SQL** and **Plan**, and **Trace and
-   cost**; **Did this answer it?** keeps a good answer in **My answers**.
+   answers them or your own; Enter sends and Shift+Enter adds a line. An answer
+   shows the text and the rows first, then the warnings and **How this answer
+   was made** (why, plan, SQL, trace and cost); **Did this answer it?** keeps a
+   good answer in **My answers**.
    [The Pipeline page](../apps/web.md#home-pipeline-and-retrieval) lists every
    step and which a model decides.
 

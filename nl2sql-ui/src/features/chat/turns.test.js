@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { askSteps, errorLine, outputsOf, pendingApprovals, pendingClarification, statusLine, toolArgs, toolButtons, toolLabel, waitsOf } from "./turns.js";
+import { retryOf, statusText } from "./turns.js";
 
 const turn = (patch = {}) => ({ ...JSON.parse(readFileSync(new URL("./fixtures/Turn.json", import.meta.url), "utf8")), ...patch });
 const step = (name, patch = {}) => ({ call: { name, args: {} }, status: "ok", question: null, trace_id: null, result: null, output: null, error: null, ...patch });
@@ -123,4 +124,26 @@ test("a stopped turn that stored why says it", () => {
   const limit = { error_code: "RUN_LIMIT_REACHED", message: "The question reached its limit of 5 model calls." };
   const stopped = step("ask", { status: "stopped", result: { errors: [limit] } });
   assert.equal(errorLine(turn({ status: "stopped", error: null, steps: [stopped] }), null).body, limit.message);
+});
+
+test("the status line says whether a turn is running, answered, failed or stopped", () => {
+  assert.equal(statusText(null), "");
+  assert.equal(statusText({ running: true }), "Running");
+  assert.equal(statusText({ kind: "stored", turn: { status: "answered" } }), "Answer ready");
+  assert.equal(statusText({ kind: "stored", turn: { status: "error" } }), "The answer failed");
+  assert.equal(statusText({ kind: "ended" }), "The answer failed");
+  assert.equal(statusText({ kind: "stopped" }), "Stopped");
+  assert.equal(statusText({ kind: "stored", turn: { status: "stopped" } }), "Stopped");
+  assert.equal(statusText({ kind: "stored", turn: { status: "needs_approval" } }), "This answer is waiting for an approval.");
+});
+
+test("Retry re-runs the failed turn's own question, or sends its text again when nothing ran", () => {
+  const asked = { index: 2, kind: "message", text: "and by year?", status: "error", steps: [{ call: { name: "ask" }, question: "Sales by year?" }] };
+  const unasked = { ...asked, steps: [] };
+  const last = (turn) => ({ turns: [{ index: 1 }, turn] });
+  assert.deepEqual(retryOf(asked, last(asked)), { rerun: true });
+  assert.deepEqual(retryOf(unasked, last(unasked)), { text: "and by year?" });
+  assert.equal(retryOf(asked, { turns: [asked, { index: 3 }] }), null);
+  assert.equal(retryOf({ ...asked, status: "answered" }, last(asked)), null);
+  assert.equal(retryOf({ ...unasked, kind: "tool" }, last(unasked)), null);
 });

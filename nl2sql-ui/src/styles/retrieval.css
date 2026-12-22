@@ -54,29 +54,3 @@
 .retrieval-record h5 { margin: 0; font-size: var(--fs-2); font-weight: var(--fw-bold); }
 .search-block { display: grid; gap: var(--sp-1); margin-top: 6px; min-width: 0; }
 .search-block h6 { margin: 0; font-size: var(--fs-2); font-weight: var(--fw-bold); color: var(--ink-2); }
-
-/* A new answer arrives in order, top to bottom. */
-.spine .station:nth-child(2) { --n: 1; }
-.spine .station:nth-child(3) { --n: 2; }
-.spine .station:nth-child(4) { --n: 3; }
-.spine .station:nth-child(5) { --n: 4; }
-.spine .station:nth-child(6) { --n: 5; }
-@media (prefers-reduced-motion: no-preference) {
-  .spine[data-outcome="ran"] .station, .spine[data-outcome="refused"] .station {
-    animation: arrive var(--dur-enter) var(--ease-out) both;
-    animation-delay: calc(var(--n, 0) * 40ms);
-  }
-  @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
-  /* Each mark fills just after its station lands, so they light in order. */
-  .spine[data-outcome="ran"] .station .mark, .spine[data-outcome="refused"] .station .mark {
-    animation: mark-fill var(--dur-enter) var(--ease-out) both;
-    animation-delay: calc(var(--n, 0) * 40ms + 120ms);
-  }
-  @keyframes mark-fill { from { opacity: 0; transform: scale(.6); } }
-  .spine[data-outcome="ran"] .gate-tile, .spine[data-outcome="refused"] .gate-tile {
-    animation: settle var(--dur-enter) var(--ease-out) both;
-    animation-delay: 160ms;
-  }
-  @keyframes settle { from { opacity: 0; transform: scale(.98); } }
-}
-

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { formatSql, sqlLines } from "./sqlHighlight.js";
 
-// The generated SQL as a card: a header strip naming the plan it came from, a
+// The generated SQL as a card: a header strip with a
 // Copy button, numbered lines and a keyword tint. Every token is rendered as a
 // text child, never as HTML, because the SQL can contain anything.
 
@@ -35,7 +35,7 @@ async function copyText(text, node) {
   }
 }
 
-export default function SqlCard({ sql, plan, label = "Generated SQL", meta = null }) {
+export default function SqlCard({ sql, label = "Generated SQL", meta = null }) {
   const text = formatSql(sql);
   const code = useRef(null);
   const [copied, setCopied] = useState(null);
@@ -49,7 +49,6 @@ export default function SqlCard({ sql, plan, label = "Generated SQL", meta = nul
     <div className="art art-sql">
       <div className="art-head">
         <span className="art-label">{label}</span>
-        {plan && <span className="art-meta">from plan {plan}</span>}
         {meta && <span className="art-meta">{meta}</span>}
         <button type="button" className="inspect-close art-copy" onClick={copy} aria-live="polite">
           <CopyIcon />{copied || "Copy"}

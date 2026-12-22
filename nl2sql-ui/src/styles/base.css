@@ -1,6 +1,4 @@
-/* nl2sql playground.
-   One idea carries the page: the run is a single spine, question to cost, and
-   the checks sit across it like a gate. Everything else stays quiet.
+/* nl2sql web app.
 
    Type: Schibsted Grotesk (UI) and Fragment Mono (plans, SQL, names, numbers),
    both bundled into the page from @fontsource so it works offline. Latin only. */
@@ -183,6 +181,10 @@ details[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
 
 .quiet { color: var(--ink-2); }
 
+.notice, .fault { margin: var(--sp-1) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-well); font-size: var(--fs-3); max-width: 80ch; }
+.notice { background: var(--well); color: var(--ink); }
+.fault { background: var(--fault-soft); color: var(--fault); overflow-wrap: anywhere; }
+
 /* ---------- buttons: one family ----------
    Primary is filled with ink, secondary is an outline, ghost has neither.
    Hover changes colour only, and only where hover is real; a press scales. */
@@ -325,7 +327,6 @@ button:disabled { cursor: default; }
   column-gap: var(--sp-7);
   align-items: start;
 }
-.composer { grid-area: composer; min-width: 0; }
 .run { grid-area: run; min-width: 0; padding-top: var(--sp-4); }
 .run:focus { outline: none; }
 .rail {
@@ -337,9 +338,8 @@ button:disabled { cursor: default; }
 
 /* ---------- the raised tier ----------
    One step up from the paper, and only for the four things a reader works
-   with: the composer, the checks gate, the SQL and its rows, and the node
-   inspector. Everything else stays flat. */
-.composer, #pane-validation .station-body, .art, .inspect {
+   with: the SQL and its rows. Everything else stays flat. */
+.art {
   background: var(--raised); border: 1px solid var(--hair);
   border-radius: var(--r-raised); box-shadow: var(--shadow);
 }

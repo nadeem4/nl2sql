@@ -30,8 +30,11 @@ test("loads that failed make one notice, the conversation list first", () => {
   assert.deepEqual(both, { headline: "Could not load your conversations.", body: "b", action: null });
 });
 
-test("a dropped connection points at the box only while it holds the question", () => {
-  assert.equal(endedFault({ text: "Which genre?" }, true).body, "Your question is still in the box. Ask again.");
-  assert.equal(endedFault({ text: "Which genre?" }, false).body, "Ask the question above again.");
-  assert.equal(endedFault({ choice: "a" }, false).body, "Try again.");
+test("a dropped connection is one sentence that points at the box only while it holds the question", () => {
+  const body = (sent, inBox) => endedFault(sent, inBox).body;
+  const lead = "The connection ended before the answer arrived.";
+  assert.equal(endedFault({ text: "Which genre?" }, true).headline, null);
+  assert.equal(body({ text: "Which genre?" }, true), `${lead} Your question is still in the box below.`);
+  assert.equal(body({ text: "Which genre?" }, false), `${lead} Ask the question above again.`);
+  assert.equal(body({ choice: "a" }, false), `${lead} Try again.`);
 });

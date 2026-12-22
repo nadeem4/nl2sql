@@ -31,8 +31,8 @@ export default function Approval({ needed, disabled, onRetry, listApprovals }) {
       {state.state === "ready" && <p className="rate-saved" role="status">Approved. It can run now.</p>}
       <div className="clarify-actions">
         {state.state === "ready"
-          ? <button type="button" className="ask" disabled={disabled} onClick={() => onRetry(state.ids)}>Run it now</button>
-          : <button type="button" className="rate-btn" disabled={checking || state.state === "denied"} onClick={check}>Check again</button>}
+          ? <button type="button" className="chat-send" disabled={disabled} onClick={() => onRetry(state.ids)}>Run it now</button>
+          : <button type="button" className="chat-btn" disabled={checking || state.state === "denied"} onClick={check}>Check again</button>}
       </div>
       {error && <Fault fault={{ body: error }} />}
     </section>

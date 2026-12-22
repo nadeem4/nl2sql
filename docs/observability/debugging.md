@@ -344,7 +344,7 @@ served. It then compares the replayed `QueryResult` with the recorded one
 
 ## The web app
 
-Under an answered turn, **Trace and cost** shows the run's total cost and time and a table with one row per node:
+Under an answered turn, **Trace and cost**, inside **How this answer was made**, shows the run's total cost and time and a table with one row per node:
 its tokens, cost and time. Selecting a node reads the run's trace (`GET /api/v1/traces/{trace_id}`) and opens that
 node's record: what it read and returned, and for LLM nodes the prompt and the response. For the `datasource_resolver`
 and `schema_retriever` nodes it also shows the retrieval record as a table: the pool nearest first, picks marked
