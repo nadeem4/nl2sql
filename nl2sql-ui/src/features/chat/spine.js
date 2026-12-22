@@ -56,7 +56,8 @@ export function spineOf(spine, frame) {
 export const STATION_NODES = { plan: "ast_planner", checks: "logical_validator", sql: "generator", rows: "executor" };
 
 // While a question runs: a station whose step finished is done, the first one still waiting is live (`stopped` once
-// the stream has `ended`), the rest are queued. Cost & time is the whole run, so it is live once the rows are in and done only when the result is back.
+// the stream has `ended`), the rest are queued. Cost & time is the whole run, so it is live once the rows are in and
+// done only when the result is back.
 export function liveStations(spine, ended = false) {
   const states = {};
   let live = false;

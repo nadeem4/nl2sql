@@ -20,7 +20,8 @@ what it did.
 The transcript shows one block per stored turn. A new conversation starts on the
 first question, so the address bar names it from then on and a reload comes back
 to the same place. A new conversation also offers the first four of the
-datasource's starter questions, with a button for the rest, and, with more than one datasource, a choice of which one to ask.
+datasource's starter questions, with a button for the rest, and, with more than
+one datasource, a choice of which one to ask.
 
 **A turn streams.** A question is sent to `POST /conversations/{id}/turns/stream`.
 While it runs, the page shows the run spine (the pipeline stations lit as each

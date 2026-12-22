@@ -40,7 +40,7 @@ function Grid({ columns, rows, busy = false }) {
             <tr key={i}>
               {row.map((cell, j) => {
                 const shownCell = cell === null ? "NULL" : String(cell);
-                const cls = cell === null ? "null" : typeof cell === "number" ? "num" : undefined;
+                const cls = cell === null ? "null" : typeof cell === "number" ? "num" : shownCell.length > 24 ? "long" : undefined;
                 if (j === barCol) {
                   return (
                     <td key={j} className={`num barcell-td${cell === null ? " null" : ""}`}>

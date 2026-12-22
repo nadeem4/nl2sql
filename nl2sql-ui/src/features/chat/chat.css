@@ -206,7 +206,7 @@
 }
 @media (max-width: 760px) {
   .chat { grid-template-columns: minmax(0, 1fr); }
-  .chat-list { position: static; max-height: none; border-right: 0; padding: 0; }
+  .chat-list { position: static; max-height: 232px; border-right: 0; padding: 2px; }
   .chat-how > dl { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
   .why-step { grid-template-columns: minmax(0, 1fr); }
   .chat-keys { display: none; }
