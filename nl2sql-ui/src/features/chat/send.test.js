@@ -130,7 +130,7 @@ test("the wait for a busy conversation ends as soon as it is cancelled", async (
   const controller = new AbortController();
   const aborted = Object.assign(new Error("aborted"), { name: "AbortError" });
   const { run } = harness([fails(busy()), fails(aborted)],
-    { held: true, signal: controller.signal, wait: undefined, onWaiting: () => setTimeout(() => controller.abort(), 5) });
+    { held: true, controller, wait: undefined, onWaiting: () => setTimeout(() => controller.abort(), 5) });
   const before = Date.now();
   assert.equal((await run()).kind, "stopped");
   assert.ok(Date.now() - before < 500);
@@ -166,6 +166,20 @@ test("an accepted turn is known to be running until it ends", async () => {
   finish();
   assert.equal((await running.done).kind, "stored");
   assert.equal(runningTurn("c1"), undefined);
+  await sent;
+});
+
+test("a refused second send leaves the turn that is running known", async () => {
+  let finish;
+  const open = async (onFrame, onOpen) => {
+    onOpen();
+    await new Promise((resolve) => { finish = resolve; });
+  };
+  const sent = harness([open]).run();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal((await harness([fails(busy())]).run()).kind, "refused");
+  assert.equal(runningTurn("c1").label, QUESTION);
+  finish();
   await sent;
 });
 

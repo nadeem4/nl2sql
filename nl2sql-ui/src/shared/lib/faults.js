@@ -47,6 +47,6 @@ const COPY = {
 export function describeFault(entry) {
   if (!entry) return null;
   const copy = COPY[entry.error_code];
-  if (!copy) return { headline: null, body: entry.message || "", action: null };
+  if (!copy) return { headline: null, body: entry.message || "The turn failed.", action: null };
   return copy(entry.provider || "The model provider", Boolean(entry.nothingRan));
 }

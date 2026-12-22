@@ -110,11 +110,17 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
     else if (change.load) openConversation(param);
     const turn = param && runningTurn(param);
     if (turn) {
-      const { body, label, done } = turn;
-      setLive((l) => (l && !l.ended ? l : { conversationId: param, label, spine: EMPTY_SPINE, done }));
+      const { body, label, controller, done } = turn;
+      if (!busy) {
+        abortRef.current = controller;
+        setLive({ conversationId: param, label, spine: EMPTY_SPINE, stoppable: true, done });
+      }
       done.then((outcome) => {
         setLive((l) => (l && l.done === done ? leftOver(outcome, label) : l));
         show(outcome, body);
+        // The first read may have been answered before the turn was stored.
+        if (paramRef.current === param) openConversation(param);
+        refreshList();
       });
     }
   }, [param]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -141,7 +147,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
       start: () => startConversation(datasource ? { datasource_id: datasource } : {}),
       stream: streamTurn,
       reload: getConversation,
-      signal: controller.signal,
+      controller,
       held: held.has(shown),
       onStarted: (c) => {
         createdRef.current = c.id;

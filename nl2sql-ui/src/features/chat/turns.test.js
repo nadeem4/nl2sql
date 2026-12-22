@@ -107,8 +107,8 @@ test("a turn whose step failed takes that step's error", () => {
 
 test("a rejected key claims nothing ran only for a turn that reached no step", () => {
   const error = { code: "PROVIDER_AUTH_FAILED", message: "m", provider: "OpenAI" };
-  const unrecorded = step("ask", { status: "error", error });
-  for (const failed of [turn({ status: "error", error: null, steps: [unrecorded] }), turn({ status: "error", error, steps: [step("ask")] })]) {
+  const refused = step("ask", { status: "error", error: { code: error.code, message: "m" }, result: { errors: [{ provider: "OpenAI" }] } });
+  for (const failed of [turn({ status: "error", error: null, steps: [refused] }), turn({ status: "error", error, steps: [step("ask")] })]) {
     const fault = errorLine(failed, null);
     assert.equal(fault.headline, "OpenAI rejected this key.");
     assert.match(fault.body, /stopped at this step/);
@@ -120,4 +120,7 @@ test("a stopped turn that stored why says it", () => {
   const fault = errorLine(turn({ status: "stopped", error, steps: [] }), null);
   assert.deepEqual(fault, { headline: null, body: "The run reached its limit.", action: null });
   assert.equal(errorLine(turn({ status: "stopped", error: null }), null), null);
+  const limit = { error_code: "RUN_LIMIT_REACHED", message: "The question reached its limit of 5 model calls." };
+  const stopped = step("ask", { status: "stopped", result: { errors: [limit] } });
+  assert.equal(errorLine(turn({ status: "stopped", error: null, steps: [stopped] }), null).body, limit.message);
 });

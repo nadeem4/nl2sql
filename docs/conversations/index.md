@@ -83,7 +83,7 @@ whose last step was in flight may still be stored.
 In the web app, a question stays in the box until its turn is stored, including over a reload; a sample question
 picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
 **Stop** or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
-server has accepted: coming back to the conversation shows it as running.
+server has accepted: coming back to the conversation shows it as running, with **Stop**.
 
 ## Ownership and retention
 

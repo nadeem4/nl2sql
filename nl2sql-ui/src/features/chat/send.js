@@ -7,7 +7,7 @@ const pause = (ms, signal) => new Promise((resolve) => {
   signal?.addEventListener("abort", resolve, { once: true });
 });
 
-// Accepted turns by conversation id, each with what was sent and, in `done`, its outcome. The server runs them on after
+// Accepted turns by conversation id, each with what was sent, the controller that stops it and, in `done`, its outcome. The server runs them on after
 // the page that sent them is left.
 const running = new Map();
 export const runningTurn = (id) => running.get(id);
@@ -18,7 +18,7 @@ export const liveFor = (live, conversationId) => (live && live.conversationId ==
 // (the asker's Stop) or `refused` (a call threw). `conversation` is the stored one read again, or null when it could not
 // be. `unfinished` says the question has to stay on the page, as it is not in the box or may still be running.
 export async function sendTurn({
-  body, label, conversationId, drafts, start, stream, reload, signal, held = false, wait = pause,
+  body, label, conversationId, drafts, start, stream, reload, controller = new AbortController(), held = false, wait = pause,
   onStarted = () => {}, onSpine = () => {}, onWaiting = () => {}, onAccepted = () => {},
 }) {
   if (body.text && !drafts.read(conversationId).trim()) drafts.write(conversationId, body.text);
@@ -44,15 +44,15 @@ export async function sendTurn({
       await stream(id, body, (frame) => {
         spine = spineOf(spine, frame);
         onSpine(spine);
-      }, signal, () => {
-        running.set(id, { body, label, done });
+      }, controller.signal, () => {
+        running.set(id, { body, label, controller, done });
         onAccepted();
       });
     } catch (e) {
       // A turn that was stopped or cut off still holds the conversation; the question goes once it lets go.
       if (held && e.status === 409) {
         onWaiting();
-        await wait(RETRY_MS, signal);
+        await wait(RETRY_MS, controller.signal);
         continue;
       }
       error = e;
@@ -62,7 +62,7 @@ export async function sendTurn({
   if (spine.turn && body.text) drafts.sent(id, body.text);
   const conversation = await reload(id).catch(() => null);
   const settle = (outcome) => {
-    running.delete(id);
+    if (runningTurn(id)?.done === done) running.delete(id);
     finish(outcome);
     return outcome;
   };
