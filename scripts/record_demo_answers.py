@@ -15,7 +15,7 @@ flight, and ``--resume`` records just what is missing. The key is
 and is never printed. See "Making the recordings" in
 ``docs/deployment/hosted-demo.md``.
 
-Exit status: 0 when every guided question was recorded, 1 when some were not,
+Exit status: 0 when every message was recorded, 1 when some were not,
 the cap stopped the run or it failed, 2 when there is no key or
 ``langchain-anthropic`` is not installed.
 """
@@ -46,7 +46,7 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser.add_argument("--env-file", type=pathlib.Path, default=ROOT / ".env",
                         help="dotenv file to read the key from when it is not in the environment")
     parser.add_argument("--resume", action="store_true",
-                        help="keep the conversations --out already holds and record the rest")
+                        help="keep the conversations --out already replays and record the rest")
     parser.add_argument("--max-usd", type=float, default=5.0, help="the most the run may spend (default: 5)")
     return parser.parse_args(argv)
 
@@ -73,7 +73,11 @@ def masked_logs(key: str) -> Iterator[None]:
 
     def make(*args, **kwargs):
         record = factory(*args, **kwargs)
-        record.msg, record.args, record.exc_info = record.getMessage().replace(key, "[key]"), (), None
+        try:
+            message = record.getMessage().replace(key, "[key]")
+        except Exception:  # its arguments may hold the key, so none of the call is kept
+            message = "a log message could not be formatted"
+        record.msg, record.args, record.exc_info = message, (), None
         return record
 
     logging.setLogRecordFactory(make)
@@ -87,22 +91,24 @@ def record_answers(engine, recorder, questions: List[str], *, user_context=None)
     """Asks ``questions`` through ``engine``, whose models are ``recorder``'s; returns those that were recorded.
 
     A question counts as recorded only when its run succeeded -- rows, an answer,
-    no error. A failed run's recordings are dropped (a run that died in the
-    aggregator still left its decomposer and planner calls behind), so the
-    store never answers a question the live engine could not.
+    no error. A failed run leaves the store as it was (a run that died in the
+    aggregator still made its decomposer and planner calls), so the store never
+    answers a question the live engine could not.
     """
     recorded = []
     for question in questions:
+        before = recorder.store.snapshot()
         try:
             result = engine.run_query(question, user_context=user_context)
-            ok = result.status == "success" and bool(result.final_answer) and not result.errors
+            ok = (result.status == "success" and bool(result.final_answer) and not result.errors
+                  and any(saved.row_count for saved in result.result_manifest))
         except Exception as exc:  # one question failing must not lose the others
             print(f"  failed: {question} ({type(exc).__name__})", file=sys.stderr)
             ok = False
         if ok:
             recorded.append(question)
         else:
-            recorder.store.discard(question)
+            recorder.store.restore(before)
     return recorded
 
 
@@ -120,48 +126,67 @@ def save_recordings(new, old, drop, out: pathlib.Path) -> None:
     partial.replace(out)
 
 
-# The conversations recorded for Chat: each guided Chinook question on its own, the scripted follow-ups
-# (a second turn that leans on the first) and one question that is ambiguous on purpose.
+# The conversations recorded for Chat: each guided question, some with a follow-up that leans on it.
 FOLLOW_UPS = [
     ("Who are the top 5 customers by total spend?", "And the top 10?"),
     ("Which genre sells the most tracks?", "Show that by year instead."),
     ("Which artist has the most albums?", "And which has the fewest?"),
 ]
-CLARIFICATION_QUESTION = "Which customers are our best?"
-KEPT = ("answered", "needs_clarification")
 
 
 def chat_scripts(questions: List[str]) -> List[List[str]]:
     """Each script is the messages of one conversation, in order; a follow-up shares its question's."""
     follow_ups = dict(FOLLOW_UPS)
-    return [*[[q, follow_ups[q]] if q in follow_ups else [q] for q in questions], [CLARIFICATION_QUESTION]]
+    return [[q, follow_ups[q]] if q in follow_ups else [q] for q in questions]
 
 
-def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None) -> Dict[str, str]:
-    """Plays each script as a conversation; returns the status of each message whose turn ended answered or asking
-    which reading.
+def _outcome(engine, turn, user_context) -> Optional[list]:
+    """The status and rows of each step of a turn answered with rows from the data, else None."""
+    if turn.status != "answered":
+        return None
+    steps = [(step.status,
+              [engine.results.page(step.trace_id, saved.node_id, user_context=user_context).rows
+               for saved in step.result.result_manifest] if step.call.name == "ask" and step.status == "ok" else [])
+             for step in turn.steps]
+    return steps if any(any(rows) for _, rows in steps) else None
 
-    A message whose turn failed (or stopped) loses its model steps and every pipeline run it asked for, as a
-    failed ``run_query`` does, and ends that conversation: its later messages would lean on a turn that is gone.
+
+def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None) -> Dict[str, list]:
+    """Plays each script as a conversation; returns the outcome of each message answered with rows.
+
+    Any other turn leaves the store as it was, and ends that conversation: its later messages would lean on a
+    turn that is gone.
     """
     kept = {}
     for script in scripts:
         conversation = engine.conversations.start(user_context=user_context)
         for message in script:
+            before = recorder.store.snapshot()
             try:
                 turn = engine.conversations.ask(conversation.id, message, user_context=user_context)
+                outcome = _outcome(engine, turn, user_context)
             except Exception as exc:  # one conversation failing must not lose the others
                 print(f"  failed: {message} ({type(exc).__name__})", file=sys.stderr)
-                recorder.store.discard(message)
+                outcome = None
+            if outcome is None:
+                recorder.store.restore(before)
                 break
-            if turn.status in KEPT:
-                kept[message] = turn.status
-                continue
-            recorder.store.discard(message)
-            for step in turn.steps:
-                recorder.store.discard(getattr(step, "question", None) or message)
-            break
+            kept[message] = outcome
     return kept
+
+
+def replay(engine, shelf, store, script: List[str], user_context) -> Dict[str, list]:
+    """The outcomes of ``script`` asked of ``engine``, whose model replays ``shelf``, holding ``store``."""
+    shelf.restore(store.snapshot())
+    conversation = engine.conversations.start(user_context=user_context)
+    outcomes = {}
+    for message in script:
+        turn = engine.conversations.ask(conversation.id, message, user_context=user_context)
+        outcome = _outcome(engine, turn, user_context)
+        if outcome is None:
+            break
+        outcomes[message] = outcome
+    return outcomes
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -183,7 +208,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     from nl2sql.datasets.demo import DEMO_POLICIES, DEMO_QUESTIONS
     from nl2sql.limits import Budget
     from nl2sql.llm.providers import DEFAULT_MODELS, default_temperature_for
-    from nl2sql.llm.replay import Recorder, ReplayStore
+    from nl2sql.llm.replay import Recorder, ReplayProvider, ReplayStore
     from nl2sql.registry import Registry
 
     scratch = budget = None
@@ -198,40 +223,67 @@ def main(argv: Optional[List[str]] = None) -> int:
         budget = Budget(max_cost_usd=args.max_usd - CALL_RESERVE_USD, setting="--max-usd")
         recorder = Recorder(registry.load("llm", "anthropic"), provider="anthropic", callbacks=budget.callbacks())
         registry.add_llm("record", recorder)
-        config = load_config(config_path).model_copy(update={"llm": LLM(
+        loaded = load_config(config_path)
+        # A cached plan answers without a model call, which would leave that question's plan unrecorded.
+        settings = loaded.settings.model_copy(update={
+            "pipeline": loaded.settings.pipeline.model_copy(update={"plan_cache": False})})
+        config = loaded.model_copy(update={"settings": settings, "llm": LLM(
             provider="record", model=DEFAULT_MODELS["anthropic"], api_key=key,
             temperature=default_temperature_for("anthropic"))})
-        with masked_logs(key), NL2SQL(config, registry=registry) as engine:
+        shelf = ReplayStore()
+        registry.add_llm("replayed", ReplayProvider(shelf))
+        keyless = config.model_copy(update={"llm": LLM(provider="replayed", model="replayed")})
+        with masked_logs(key), NL2SQL(config, registry=registry) as engine, \
+                NL2SQL(keyless, registry=registry) as visitor:
             engine.check()
             old = ReplayStore.load(args.out) if args.out.is_file() else ReplayStore()
             viewer = DEMO_POLICIES["viewer"]["sample_questions"]
-            done, attempted, chatted, skipped, stopped = set(), [], 0, 0, False
+
+            def caller(script):
+                return UserContext(user_id="recorder", roles=["viewer" if script[0] in viewer else "admin"])
+
+            attempted, played, chatted, skipped, stopped = [], {}, 0, 0, False
             # The viewer's questions first: the hosted demo depends on them if the cap stops the run.
-            for script in sorted(chat_scripts(list(DEMO_QUESTIONS)), key=lambda s: s[0] not in viewer):
-                if args.resume and old.stepped(script) == script:
-                    done.update(script)
+            scripts = sorted(chat_scripts(list(DEMO_QUESTIONS)), key=lambda s: s[0] not in viewer)
+            for script in scripts:
+                if (args.resume and old.covered(script[:1])
+                        and list(replay(visitor, shelf, old, script, caller(script))) == script):
                     skipped += 1
                     continue
                 if budget.stop or budget.usage.spent() + QUESTION_RESERVE_USD > args.max_usd:
                     stopped = True
                     break
                 question = script[0]
-                role = "viewer" if question in viewer else "admin"
-                caller = UserContext(user_id="recorder", roles=[role])
-                answers = record_conversations(engine, recorder, [script], user_context=caller)
-                chatted += len(answers)
+                turns = record_conversations(engine, recorder, [script], user_context=caller(script))
+                chatted += len(turns)
                 attempted += script
-                if question in DEMO_QUESTIONS:
-                    if answers.get(question) != "answered":
-                        recorder.store.discard(question)
-                    elif not recorder.store.covered([question]):
-                        record_answers(engine, recorder, [question], user_context=caller)
-                recorded = recorder.store.stepped(script)
-                done.update(recorded)
-                save_recordings(recorder.store, old, recorded, args.out)
+                if question in turns and not recorder.store.covered([question]):
+                    record_answers(engine, recorder, [question], user_context=caller(script))
+                again = replay(visitor, shelf, recorder.store, list(turns), caller(script))
+                for message, outcome in turns.items():
+                    if again.get(message) == outcome:
+                        played[message] = outcome
+                    else:
+                        recorder.store.discard(message)
+                save_recordings(recorder.store, old, [m for m in turns if m in played], args.out)
 
             if not stopped:  # a finished run keeps nothing stale: only what --resume skipped is left of the old file
                 save_recordings(recorder.store, old if args.resume else ReplayStore(), attempted, args.out)
+            # Every conversation again, from the file as written: a later recording can take an earlier one's key.
+            saved = ReplayStore.load(args.out) if args.out.is_file() else ReplayStore()
+            done, lost = set(), []
+            for script in scripts:
+                again = replay(visitor, shelf, saved, script, caller(script))
+                for message in script:
+                    if (message in again and again[message] == played.get(message, again[message])
+                            and (message != script[0] or saved.covered([message]))):
+                        done.add(message)
+                    else:
+                        lost.append(message)
+                        if message in played:
+                            saved.discard(message)
+            if args.out.is_file():
+                save_recordings(saved, ReplayStore(), [], args.out)
     except Exception as exc:  # a traceback would carry the provider's error text, and with it the key
         print(f"Recording failed: {type(exc).__name__}: {str(exc).replace(key, '[key]')}", file=sys.stderr)
         return 1
@@ -241,11 +293,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         if budget:
             print(f"Spent ${budget.usage.spent():.2f}")
 
-    missing = [q for q in DEMO_QUESTIONS if q not in done]
-    print(f"Recorded {len(DEMO_QUESTIONS) - len(missing)} of {len(DEMO_QUESTIONS)} guided questions to {args.out} "
+    missing = [message for script in scripts for message in script if message in lost]
+    print(f"Recorded {len(done & set(DEMO_QUESTIONS))} of {len(DEMO_QUESTIONS)} guided questions to {args.out} "
           f"({chatted} chat messages this run, {skipped} conversations kept)")
-    for question in missing:
-        print(f"  not recorded: {question}")
+    for message in missing:
+        print(f"  not recorded: {message}")
     if stopped:
         print(f"Stopped at the spend cap of ${args.max_usd:.2f}; --resume records the rest.")
     return 1 if missing or stopped else 0

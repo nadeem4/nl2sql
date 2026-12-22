@@ -202,3 +202,41 @@ def test_a_verified_hit_is_covered_without_a_decomposer_recording():
 def test_none_of_these_still_needs_a_decomposer_recording():
     store = ReplayStore([_choice_recording("q1", "none_of_these"), _choice_recording("q2", "none_of_these"), _decomposer_recording("q2")])
     assert store.covered(["q1", "q2"]) == ["q2"]
+
+
+def test_two_planner_answers_to_one_intent_with_different_limits_both_replay():
+    """"top 5" and "top 10" can reach the planner as one intent; only its semantic context tells them apart."""
+    from pydantic import BaseModel
+
+    from nl2sql.llm.providers import ResolvedAgent
+    from nl2sql.llm.replay import Recorder, ReplayProvider
+    from nl2sql.llm.wires import structured
+    from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_PROMPT
+
+    class PlannerAnswer(BaseModel):
+        limit: int
+
+    def prompt(limit):
+        return PLANNER_PROMPT.format_messages(
+            examples="", relevant_tables="", allowed_joins="", today="2026-01-01", expected_schema=[],
+            semantic_context=f'{{"limit": {limit}}}', business_context="", feedback="",
+            user_query="top customers by spend")
+
+    agent = ResolvedAgent(name="default", model="claude-opus-5", temperature=None)
+    recorder = Recorder(ReplayProvider(ReplayStore([Recording("PlannerAnswer", None, {"limit": 5})])))
+    structured(recorder.create(agent), PlannerAnswer).invoke(prompt(5))
+    other = Recorder(ReplayProvider(ReplayStore([Recording("PlannerAnswer", None, {"limit": 10})])), recorder.store)
+    structured(other.create(agent), PlannerAnswer).invoke(prompt(10))
+
+    client = ReplayProvider(ReplayStore.from_json(_saved(recorder.store))).create(agent)
+
+    assert [structured(client, PlannerAnswer).invoke(prompt(n)).limit for n in (5, 10)] == [5, 10]
+
+
+def _saved(store):
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as folder:
+        store.save(Path(folder) / "store.json")
+        return (Path(folder) / "store.json").read_text(encoding="utf-8")

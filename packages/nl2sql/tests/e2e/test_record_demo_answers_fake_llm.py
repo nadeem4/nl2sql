@@ -20,30 +20,38 @@ FAKE_KEY = "-".join(["sk", "ant", "api03", "recordrun" + "g" * 24 + "4d2e"])
 ARTIST = "Which artist has the most albums?"
 CUSTOMERS = "How many customers do we have, by country?"
 TRACKS = "What is the longest track in each genre?"
+FEWEST = "And which has the fewest?"
 ASKED = []
+PLANS = []  # when set, the planner's next answers, in order
 
-def _answers(question):
+def _plan(column="AlbumId", table="Album"):
+    return {"plan": {
+        "reasoning": "Count the rows.", "tables": [{"name": table, "alias": "t1"}], "joins": [],
+        "select_items": [{"alias": "album_count", "expr": {
+            "kind": "func", "func_name": "COUNT", "is_aggregate": True,
+            "args": [{"kind": "column", "alias": "t1", "column_name": column}]}}]}}
+
+
+def _answers(question, intent):
     return [
         Recording("VerifiedQueryChoice", question, {"query_id": "none_of_these", "reason": "none fits"}),
         Recording("AnswerabilityResponse", question, {"answerable_datasource_ids": ["chinook"], "reason": "music"}),
         Recording("DecomposerResponse", question, {
-            "sub_queries": [{"id": "sq_1", "datasource_id": "chinook", "intent": "albums per artist",
+            "sub_queries": [{"id": "sq_1", "datasource_id": "chinook", "intent": intent,
                              "metrics": [{"name": "album_count", "aggregation": "count"}], "filters": [],
                              "group_by": [], "expected_schema": [{"name": "album_count", "dtype": "int"}]}],
             "combine_groups": [{"group_id": "g1", "operation": "standalone", "inputs": [{"subquery_id": "sq_1"}],
                                 "join_keys": []}],
             "post_combine_ops": [], "unmapped_subqueries": []}),
-        Recording("PlannerAnswer", "albums per artist", {"plan": {
-            "reasoning": "Count the albums.", "tables": [{"name": "Album", "alias": "t1"}], "joins": [],
-            "select_items": [{"alias": "album_count", "expr": {
-                "kind": "func", "func_name": "COUNT", "is_aggregate": True,
-                "args": [{"kind": "column", "alias": "t1", "column_name": "AlbumId"}]}}]}}),
+        Recording("PlannerAnswer", intent, _plan()),
         Recording("AggregatedResponse", question, {"summary": "There are 347 albums.", "format_type": "text",
-                                                 "content": "There are 347 albums."}),
+                                                   "content": "There are 347 albums."}),
     ]
 
 
-_PIPELINE = [*_answers(ARTIST), *_answers(TRACKS)]
+# The first two intents differ only in what the plan cache ignores.
+_PIPELINE = [*_answers(ARTIST, "albums per artist"), *_answers(TRACKS, "Albums per artist."),
+             *_answers(FEWEST, "fewest albums")]
 
 
 class _Claude(ReplayChatModel):
@@ -60,6 +68,8 @@ class _Claude(ReplayChatModel):
         except Exception as exc:
             raise RuntimeError(f"401 for key {FAKE_KEY}") from exc
         message = result.generations[0].message
+        if schema_name == "PlannerAnswer" and PLANS:
+            message.tool_calls[0]["args"] = PLANS.pop(0)
         message.response_metadata = {"model_name": "claude-opus-5", "model_provider": "anthropic"}
         message.usage_metadata = {"input_tokens": 10_000, "output_tokens": 0, "total_tokens": 10_000}
         return result
@@ -87,7 +97,17 @@ def script(monkeypatch):
     monkeypatch.setattr(module, "FOLLOW_UPS", [])
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
     ASKED.clear()
+    PLANS.clear()
     return module
+
+
+def _visitor(tmp_path, out):
+    """A keyless engine over the recorded file, with the project's own settings (the plan cache on)."""
+    registry = Registry.default()
+    registry.add_llm("recorded", ReplayProvider(ReplayStore.load(out)))
+    config = load_config(tmp_path / "demo" / "nl2sql.yaml").model_copy(
+        update={"llm": LLM(provider="recorded", model="recorded")})
+    return NL2SQL(config, registry=registry)
 
 
 def test_a_recorded_chat_turn_replays_for_the_viewer_and_the_admin_with_no_key(script, demo_project, tmp_path,
@@ -101,11 +121,7 @@ def test_a_recorded_chat_turn_replays_for_the_viewer_and_the_admin_with_no_key(s
     assert "Spent $" in printed.out
     assert FAKE_KEY not in printed.out + printed.err + caplog.text + out.read_text(encoding="utf-8")
 
-    registry = Registry.default()
-    registry.add_llm("recorded", ReplayProvider(ReplayStore.load(out)))
-    config = load_config(tmp_path / "demo" / "nl2sql.yaml").model_copy(
-        update={"llm": LLM(provider="recorded", model="recorded")})
-    with NL2SQL(config, registry=registry) as engine:
+    with _visitor(tmp_path, out) as engine:
         for role in ("viewer", "admin"):
             user = UserContext(user_id=role, roles=[role])
             conversation = engine.conversations.start(user_context=user, datasource_id="chinook")
@@ -144,7 +160,7 @@ def test_an_interrupted_run_keeps_what_it_finished_and_resume_records_only_the_r
         script.main(args)
 
     store = ReplayStore.load(out)
-    assert store.stepped([ARTIST, TRACKS, CUSTOMERS]) == [ARTIST, TRACKS]
+    assert store.opening([ARTIST, TRACKS, CUSTOMERS]) == [ARTIST, TRACKS]
     assert store.covered([CUSTOMERS]) == [CUSTOMERS]
 
     monkeypatch.setattr(script, "record_conversations", play)
@@ -153,7 +169,7 @@ def test_an_interrupted_run_keeps_what_it_finished_and_resume_records_only_the_r
 
     assert ASKED and not [q for q in ASKED if ARTIST in q or TRACKS in q]
     store = ReplayStore.load(out)
-    assert store.stepped([ARTIST, TRACKS]) == [ARTIST, TRACKS]
+    assert store.opening([ARTIST, TRACKS]) == [ARTIST, TRACKS]
     assert store.covered([CUSTOMERS, ARTIST, TRACKS]) == [ARTIST, TRACKS]
 
 
@@ -171,3 +187,33 @@ def test_a_failure_before_the_first_question_does_not_print_the_key(script, demo
     assert status == 1
     assert "RuntimeError" in printed.err
     assert FAKE_KEY not in printed.out + printed.err + caplog.text
+
+
+def test_near_identical_questions_and_a_follow_up_all_replay(script, demo_project, tmp_path, monkeypatch):
+    monkeypatch.setattr("nl2sql.datasets.demo.DEMO_QUESTIONS", [ARTIST, TRACKS])
+    monkeypatch.setattr(script, "FOLLOW_UPS", [(ARTIST, FEWEST)])
+    out = tmp_path / "out.json"
+
+    assert script.main(["--out", str(out), "--dir", str(tmp_path / "demo")]) == 0
+
+    with _visitor(tmp_path, out) as engine:
+        user = UserContext(user_id="visitor", roles=["viewer"])
+        for messages in ([TRACKS], [ARTIST, FEWEST]):  # the near-twin first, its plan cache cold
+            conversation = engine.conversations.start(user_context=user)
+            for message in messages:
+                turn = engine.conversations.ask(conversation.id, message, user_context=user)
+                assert (turn.status, [s.status for s in turn.steps]) == ("answered", ["ok"]), message
+
+
+def test_a_question_whose_replay_returns_other_rows_is_not_recorded(script, demo_project, tmp_path, monkeypatch,
+                                                                   capsys):
+    monkeypatch.setattr("nl2sql.datasets.demo.DEMO_QUESTIONS", [ARTIST, TRACKS])
+    monkeypatch.setattr(f"{__name__}._PIPELINE", [*_answers(ARTIST, "same"), *_answers(TRACKS, "same")])
+    PLANS.extend([_plan(), _plan("TrackId", "Track")])  # one key, two plans: the second replaces the first
+    out = tmp_path / "out.json"
+
+    status = script.main(["--out", str(out), "--dir", str(tmp_path / "demo")])
+
+    assert status == 1
+    assert f"not recorded: {ARTIST}" in capsys.readouterr().out
+    assert ReplayStore.load(out).opening([ARTIST, TRACKS]) == [TRACKS]

@@ -66,11 +66,14 @@ class LLMAPI:
     def recorded(self, questions: Sequence[str]) -> List[str]:
         """The ``questions`` the ``replay`` provider can answer, in the order asked.
 
-        A question is covered when the recordings hold a first answer for it, so a
-        keyless run of it succeeds; one that is not ends in ``REPLAY_MISS``. The
-        demo's start screen reads this to say which questions work with no key.
+        A question is covered when the recordings hold both a first answer for a
+        run of it and the first step of a conversation that opens with it, so a
+        keyless run or chat turn of it succeeds; one that is not ends in
+        ``REPLAY_MISS``. The demo's start screen reads this to say which
+        questions work with no key.
         """
-        return self._ctx.registry.load("llm", "replay").store.covered(questions)
+        store = self._ctx.registry.load("llm", "replay").store
+        return store.opening(store.covered(questions))
 
     def recorded_with(self) -> Optional[Dict[str, Optional[str]]]:
         """``{"provider", "model"}`` the ``replay`` provider's recordings were made with, or None when unknown.

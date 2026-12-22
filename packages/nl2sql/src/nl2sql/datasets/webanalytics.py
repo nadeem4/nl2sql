@@ -33,12 +33,12 @@ WEBANALYTICS_ROLES = {
     # customer email, so the viewer sees neither.
     "viewer": {
         "allow": [f"webanalytics.main.{t}" for t in ("devices", "page_views", "referrers")],
-        "sample_questions": ["Which pages were viewed the most last year?"],
+        "sample_questions": ["Which pages were viewed the most in 2013?"],
     },
 }
 
 WEBANALYTICS_QUESTIONS = [
-    "Which pages were viewed the most last year?",
+    "Which pages were viewed the most in 2013?",
     "How many sessions came from each marketing channel?",
     "What is the bounce rate by device type?",
     "How many purchases were there per month in 2013?",

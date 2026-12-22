@@ -421,9 +421,9 @@ not changed), so every planner
 answer is captured. It also stops with exit `1`, recording nothing, when the
 demo's indexing fails: a plain `nl2sql demo` keeps going,
 but answers recorded against no index would be the wrong ones. Only a
-question whose run succeeded (rows, an answer, no error) keeps its recordings;
-a failed run's are dropped, the question is listed as not recorded, and the
-command exits `1` after writing the recordings file with the rest. The file names
+message whose turn was answered with rows, and replays with the same status and
+rows with no model, keeps its recordings; any other is listed as not recorded,
+and the command exits `1` after writing the recordings file with the rest. The file names
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
@@ -467,7 +467,7 @@ Then four on `support`:
 
 And four on `webanalytics`:
 
-- Which pages were viewed the most last year?
+- Which pages were viewed the most in 2013?
 - How many sessions came from each marketing channel?
 - What is the bounce rate by device type?
 - How many purchases were there per month in 2013?

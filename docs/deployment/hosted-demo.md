@@ -40,7 +40,8 @@ at `nl2sql/datasets/recordings/chinook.json`. The hosted server configures the
 which answers in process from these recordings, for a question that carries no
 key:
 
-- **a guided question with a recording** runs the whole pipeline -- retrieval,
+- **a guided question with a recording**, asked as the first message of a
+  conversation or through `POST /query`, runs the whole pipeline -- retrieval,
   the checks, SQL generation and the query against the sample database are all
   real and run now -- with each model step answered from the recording. The
   response carries `"recorded": true`, and the page puts a **Recorded run**
@@ -115,12 +116,16 @@ deliberate act, never part of CI. Either:
   offered it, and those first, else as `admin`. The recordings then replay for
   the hosted visitor and for the local demo's admin.
 
-  A question counts as recorded only when its run succeeded (rows, an answer,
-  no error) and its Chat turn was answered. A failed run's recordings are
-  dropped, because every model call is recorded as it passes and a run that
-  failed in the aggregator would otherwise still count. The file is written
-  with the runs that succeeded, and every question that was not recorded is
-  listed.
+  The plan cache is off while recording, so every plan is a model call. A
+  question counts as recorded only when its Chat turn was answered with rows
+  from the data, the turn replays from the recordings with no model and
+  returns the same status and rows, and `POST /query` has a recording to start
+  from. A turn or run that fails leaves the recordings as they were, because
+  every model call is recorded as it passes and a run that failed in the
+  aggregator would otherwise still count. Each conversation is replayed right
+  after it is recorded, and all of them again from the written file at the
+  end. The file is written with what passed, and every message that did not,
+  follow-ups included, is listed as not recorded.
 
   A run spends at most `--max-usd` (5 dollars by default) and prints what it
   spent. No question starts with less than 0.50 dollars left and no model call
@@ -131,10 +136,10 @@ deliberate act, never part of CI. Either:
   The file is saved after every conversation, with the old recordings of the
   questions not yet reached, so a crash, Ctrl+C or the cap loses at most the
   conversation in flight. A run that finishes leaves only its own recordings.
-  `--resume` keeps each conversation the file already holds the agent's steps
-  for, every message of it, and records the rest, the failed ones included;
-  `--max-usd` applies to that run alone. It exits `0` when every guided
-  question was recorded, `1` when some were not, when the cap stopped the run,
+  `--resume` keeps each conversation the file already replays, every message of
+  it answered with rows, and records the rest, the failed ones included;
+  `--max-usd` applies to that run alone. It exits `0` when every message was
+  recorded, `1` when some were not, when the cap stopped the run,
   or when it failed, for example because the demo's indexing failed (the
   recorder refuses to record answers given against no index),
   `2` with no key or without `langchain-anthropic`
@@ -154,7 +159,7 @@ release (see [Deployed by the release](#deployed-by-the-release)), not when
 their pull request merges.
 
 `tests/e2e/test_record_demo_answers_fake_llm.py` runs the whole chain -- the
-script, then a `viewer` and an `admin` Chat turn replaying the result -- against
+script, then `viewer` and `admin` Chat turns replaying the result -- against
 a stand-in provider, so it is tested with no key and nothing
 spent.
 
