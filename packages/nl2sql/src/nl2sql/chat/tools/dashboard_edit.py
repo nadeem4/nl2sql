@@ -13,7 +13,7 @@ from typing import ClassVar, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from nl2sql import DashboardEdit
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable, ToolOutput
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 
 
 class DashboardEditArgs(BaseModel):

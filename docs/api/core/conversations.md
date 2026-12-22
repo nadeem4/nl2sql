@@ -4,12 +4,12 @@
 and `engine.chat_tools` ([Chat tools](../../conversations/tools.md)).
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/conversations_api.py` (`ConversationsAPI`, internal)
-- `packages/nl2sql/src/nl2sql/conversations/` (`api.py` the turn and its loop, `agent.py` the `[CONVERSATION]`
+- `packages/nl2sql/src/nl2sql/chat/facade.py` (`ConversationsAPI` and `ChatToolsAPI`, internal)
+- `packages/nl2sql/src/nl2sql/chat/` (`service.py` the turn and its loop, `agent.py` the `[CONVERSATION]`
   block and the step checks, `prompts.py`, `store.py` ownership and stored rows)
-- `packages/nl2sql/src/nl2sql/conversations/tools.py` (the chat-tool runner), `report.py` (the Markdown report)
-- `packages/nl2sql/src/nl2sql/api/chat_tools_api.py` (`ChatToolsAPI`, internal)
-- `packages/nl2sql/src/nl2sql/conversations/models.py` (`Conversation`, `Turn`, `ToolStep`, `ModelStep`)
+- `packages/nl2sql/src/nl2sql/chat/runner.py` (the chat-tool runner), `report.py` (the Markdown report)
+- `packages/nl2sql/src/nl2sql/chat/tools/` (the `ChatTool` protocol and the built-in tools)
+- `packages/nl2sql/src/nl2sql/chat/models.py` (`Conversation`, `Turn`, `ToolStep`, `ModelStep`)
 
 ## Public Surface
 

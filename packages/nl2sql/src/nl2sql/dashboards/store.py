@@ -8,8 +8,8 @@ from __future__ import annotations
 from typing import Any, Iterable, List, Optional
 
 from nl2sql.common.errors import DashboardNotFound, WorkspaceNotFound
-from nl2sql.conversations.store import Owner, owner_of
 from nl2sql.dashboards.models import Dashboard, TileRun, Workspace
+from nl2sql.ownership import Owner, owned_by, owner_of
 
 
 def owner_for(user_context: Any, default_tenant: Optional[str]) -> Owner:
@@ -29,7 +29,7 @@ class DashboardStore:
 
     def workspace(self, workspace_id: str, owner: Owner) -> Workspace:
         doc = self._state.get_workspace(workspace_id)
-        if doc is None or (doc.get("tenant_id"), doc.get("user_id")) != owner:
+        if doc is None or not owned_by(owner, doc.get("tenant_id"), doc.get("user_id")):
             raise WorkspaceNotFound(f"No workspace '{workspace_id}' for this caller.")
         return Workspace.model_validate(doc)
 
@@ -46,7 +46,7 @@ class DashboardStore:
 
     def get(self, dashboard_id: str, owner: Owner) -> Dashboard:
         doc = self._state.get_dashboard(dashboard_id)
-        if doc is None or (doc.get("tenant_id"), doc.get("user_id")) != owner:
+        if doc is None or not owned_by(owner, doc.get("tenant_id"), doc.get("user_id")):
             raise DashboardNotFound(f"No dashboard '{dashboard_id}' for this caller.")
         return Dashboard.model_validate(doc)
 

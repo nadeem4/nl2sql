@@ -14,7 +14,7 @@ from typing import Any, ClassVar, Dict, Protocol, runtime_checkable
 from pydantic import BaseModel, ConfigDict
 
 from nl2sql.common.strict import StrictModel
-from nl2sql.conversations.models import Conversation, ToolOutput
+from nl2sql.chat.models import Conversation, ToolOutput
 from nl2sql_sdk.policy import UserContext
 
 

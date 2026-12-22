@@ -145,11 +145,11 @@ otel = "nl2sql.observers.otel:OtelObserver"
 
 # The built-in chat tools. A plugin declares its own in the same group.
 [project.entry-points."nl2sql.chat_tools"]
-chart = "nl2sql.chat_tools.chart:ChartTool"
-diagram = "nl2sql.chat_tools.diagram:DiagramTool"
-report = "nl2sql.chat_tools.report:ReportTool"
-dashboard_edit = "nl2sql.chat_tools.dashboard_edit:DashboardEditTool"
-dashboard_pin = "nl2sql.chat_tools.dashboard_pin:DashboardPinTool"
+chart = "nl2sql.chat.tools.chart:ChartTool"
+diagram = "nl2sql.chat.tools.diagram:DiagramTool"
+report = "nl2sql.chat.tools.report:ReportTool"
+dashboard_edit = "nl2sql.chat.tools.dashboard_edit:DashboardEditTool"
+dashboard_pin = "nl2sql.chat.tools.dashboard_pin:DashboardPinTool"
 
 # The built-in knowledge source.
 [project.entry-points."nl2sql.knowledge_sources"]

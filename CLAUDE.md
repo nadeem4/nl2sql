@@ -35,7 +35,7 @@ All five release together when the release-please PR merges; the steps are in `d
 
 ## Layout
 
-- `packages/nl2sql/`: the engine, `import nl2sql`; start at `src/nl2sql/__init__.py` (facade), tests in `tests/`
+- `packages/nl2sql/`: the engine, `import nl2sql`; start at `src/nl2sql/__init__.py` (facade); features are packages under `src/nl2sql/<feature>/` (`chat/` first), tests in `tests/`
 - `packages/sdk/`: adapter SDK `nl2sql_sdk` (pydantic and stdlib only); start at `src/nl2sql_sdk/`
 - `packages/api/`: FastAPI REST app `nl2sql_api`; start at `src/nl2sql_api/main.py`
 - `nl2sql-cli/`: the `nl2sql` command; start at `src/nl2sql_cli/main.py`
@@ -92,7 +92,7 @@ that may only shrink; fix the entry when you touch the code, never add one.
 2. **`nl2sql-ui/src/shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature.** The dependency graph stays a tree, so no feature breaks another by changing. (`LEGACY_UI_IMPORTS` lists the pairs not yet fixed.)
 3. **Only an API client calls the network (`shared/api` for http and sse); components take data and callbacks.** A component that fetches cannot be tested without a server. (`COMPONENTS_CALLING_A_CLIENT` lists the rest.)
 
-Terms the tests use. A feature package, for engine rules 1 and 3, is one of `conversations`, `chat_tools`, `clarify`, `approvals`, `dashboards`, `answers`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`; the test holds this list as `FEATURE_PACKAGES`, with `api` added so the facades not yet moved are checked too. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.
+Terms the tests use. A feature package, for engine rules 1 and 3, is one of `chat`, `clarify`, `approvals`, `dashboards`, `answers`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`; the test holds this list as `FEATURE_PACKAGES`, with `api` added so the facades not yet moved are checked too. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.
 
 ## The plan, the adapter, and SQL
 

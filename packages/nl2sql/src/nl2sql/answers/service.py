@@ -15,12 +15,13 @@ from nl2sql.answers.models import SavedAnswer, SaveReport
 from nl2sql.answers.store import AnswerStore
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.common.errors import AnswerLimitReached, ErrorCode, InvalidArgument, NotSavable, TraceNotFound
-from nl2sql.conversations.store import ConversationStore, Owner, owner_of
+from nl2sql.chat import ConversationStore
 from nl2sql.dashboards.edits import ask_step, plan_from_step
 from nl2sql.dashboards.filters import supply
 from nl2sql.dashboards.models import StepRef
 from nl2sql.dashboards.run import _classify
 from nl2sql.hooks.approval import Approval
+from nl2sql.ownership import Owner, owner_of
 from nl2sql.policies import UserContext
 
 _VALIDATOR = "logical_validator"

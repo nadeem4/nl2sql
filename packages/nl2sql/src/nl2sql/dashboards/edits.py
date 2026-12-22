@@ -16,7 +16,7 @@ from nl2sql.charts.choose import choose
 from nl2sql.charts.spec import ChartSpec, ColumnKind
 from nl2sql.common.errors import InvalidArgument, ScheduleTooFrequent, UnknownTile, WorkspaceNotFound
 from nl2sql.config.models import ChartSettings
-from nl2sql.conversations.models import Conversation, ToolStep
+from nl2sql.chat import Conversation, ToolStep
 from nl2sql.dashboards.models import (
     GRID_COLUMNS, AddSavedTile, AddTile, AddVerifiedTile, Arrange, ChartChoice, ChartPlan, Dashboard, DashboardEdit,
     MoveDashboard, RemoveTile, RenameDashboard, RenameTile, ReplacePlan, Schedule, ScheduleIdentity, SetFilters,

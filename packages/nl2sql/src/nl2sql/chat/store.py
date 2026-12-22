@@ -1,25 +1,12 @@
 """Conversations in the state store: ownership, and the rule that a stored result has no rows."""
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+from typing import Any, ContextManager, List
 
 from nl2sql.api.query_api import QueryResult
 from nl2sql.common.errors import ConversationNotFound
-from nl2sql.conversations.models import Conversation, ConversationInfo, ToolStep
-
-Owner = Tuple[Optional[str], Optional[str]]  # (tenant_id, user_id)
-
-
-def owner_of(user: Any, default_tenant: Optional[str]) -> Owner:
-    """The pair a conversation belongs to: the caller's tenant (else the engine's) and user.
-
-    Raises:
-        TypeError: no caller, or a caller with no ``user_id``. Failing open would make a shared anonymous owner.
-    """
-    user_id = getattr(user, "user_id", None)
-    if not user_id:
-        raise TypeError("user_context is required: pass the caller (a UserContext with a user_id).")
-    return (getattr(user, "tenant_id", None) or default_tenant, user_id)
+from nl2sql.chat.models import Conversation, ConversationInfo, ToolStep
+from nl2sql.ownership import Owner, owned_by
 
 
 def strip_rows(result: QueryResult) -> QueryResult:
@@ -46,7 +33,7 @@ class ConversationStore:
 
     def get(self, conversation_id: str, owner: Owner) -> Conversation:
         doc = self._state.get_conversation(conversation_id)
-        if doc is None or (doc.get("tenant_id"), doc.get("user_id")) != owner:
+        if doc is None or not owned_by(owner, doc.get("tenant_id"), doc.get("user_id")):
             raise ConversationNotFound(f"No conversation '{conversation_id}' for this caller.")
         return Conversation.model_validate(doc)
 
@@ -60,3 +47,6 @@ class ConversationStore:
 
     def delete(self, conversation_id: str) -> None:
         self._state.delete_conversation(conversation_id)
+
+    def locked(self, conversation_id: str, ttl_s: int) -> ContextManager[None]:
+        return self._state.lock(f"conversation:{conversation_id}", ttl_s)

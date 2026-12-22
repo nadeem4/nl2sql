@@ -70,7 +70,7 @@ def _runs(words: list[str]) -> set[tuple[str, ...]]:
 def test_the_guard_finds_the_prompt_modules_and_the_questions():
     names = _module_names()
 
-    assert "nl2sql.conversations.prompts" in names and "nl2sql.profiler.prompts" in names
+    assert "nl2sql.chat.prompts" in names and "nl2sql.profiler.prompts" in names
     assert "nl2sql.pipeline.nodes.schema_retriever.selector" in names
     assert len(_questions()) > 50
 

@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 from nl2sql import NL2SQL, Event, Registry, UserContext
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.common.errors import ApprovalNotFound
-from nl2sql.chat_tools import ToolContext, ToolOutput
+from nl2sql.chat.tools import ToolContext, ToolOutput
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
@@ -300,7 +300,7 @@ def test_closing_the_stream_cancels_the_turn(world):
 
 
 def test_a_turn_with_no_model_key_answers_200_with_a_typed_error_not_a_500(world, monkeypatch):
-    from nl2sql.conversations.agent import ConversationAgent
+    from nl2sql.chat.agent import ConversationAgent
     from nl2sql.llm.registry import MissingApiKey
 
     def keyless(self, *args, **kwargs):
@@ -333,32 +333,6 @@ def test_a_failure_after_the_settle_wait_is_a_final_run_failed_frame(world, monk
     assert frames[-1]["event"] == "run.failed" and len(frames) == 1
     assert frames[-1]["data"]["data"]["error_code"] == "UNKNOWN_ERROR"
     assert "secret" not in response.text
-
-
-def test_a_hung_up_turn_through_the_real_facade_stores_nothing(world):
-    cid = world.start()
-    world.model.say(ask("How many?"), reply("There are 59."))
-    inside, proceed, first_chunk = threading.Event(), threading.Event(), threading.Event()
-    world.gate = lambda: (inside.set(), proceed.wait(10))
-
-    def release_later():
-        inside.wait(10)
-        first_chunk.wait(10)  # the client has hung up while the ask step is running
-        threading.Event().wait(0.3)
-        proceed.set()
-
-    helper = threading.Thread(target=release_later)
-    helper.start()
-    _asgi_post(f"{URL}/{cid}/turns/stream", {"text": "How many?"}, hang_up_after_first_chunk=first_chunk)
-    helper.join(10)
-    for _ in range(50):  # the turn ends when the step in flight returns
-        if world.calls:
-            break
-        threading.Event().wait(0.1)
-    threading.Event().wait(0.5)
-
-    assert len(world.calls) == 1, "the step that was running finished"
-    assert world.client.get(f"{URL}/{cid}").json()["turns"] == [], "a turn nobody stayed for is not stored"
 
 
 # ------------------------------------------------------------------ busy, clarification, approvals

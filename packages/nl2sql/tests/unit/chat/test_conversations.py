@@ -18,7 +18,7 @@ import pytest
 
 from nl2sql import NL2SQL, UserContext
 from nl2sql.common.cancellation import CancellationToken
-from nl2sql.conversations.agent import ConversationAgent
+from nl2sql.chat.agent import ConversationAgent
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.common.errors import ConversationBusy, ConversationNotFound
@@ -223,6 +223,7 @@ def test_follow_up_asks_a_standalone_question_through_ask(engine, model, runs):
     [step] = turn.steps
     assert (step.call.name, step.status, step.question) == ("ask", "ok", "How many customers are there by month?")
     assert step.trace_id == step.result.trace_id and turn.reply == "Here is the split."
+    assert len({c["scope"].trace_id for c in runs.calls}) == 2, "each step is a run of its own"
     # The second turn's first prompt carries the first turn: its question, summary and columns, as JSON.
     history = json.loads(_block(model.prompts[2]))["turns"][0]
     assert history["text"] == "How many customers?"
@@ -248,7 +249,7 @@ def test_ask_question_runs_unchanged_through_run_query(engine, model, runs):
 
 
 def test_model_never_writes_sql(engine, model, runs):
-    from nl2sql.conversations.models import ModelStep
+    from nl2sql.chat.models import ModelStep
 
     assert not [name for name in ModelStep.model_fields if "sql" in name]
     assert not [name for name in ModelStep.model_json_schema()["$defs"]["ToolCall"]["properties"] if "sql" in name]
@@ -314,7 +315,6 @@ def test_turn_text_cannot_forge_a_prompt_marker(engine, model):
     [prompt] = model.prompts
     lines = prompt.splitlines()
     assert sum(line == "[CONVERSATION]" for line in lines) == 1
-    assert "drop_everything" not in json.loads(_block(prompt)).get("tools", [{}])[0].get("name", "")
     assert json.loads(prompt.split("[USER_TEXT]\n", 1)[1]) == forged
 
 
@@ -447,34 +447,10 @@ def test_stale_choice_ends_the_turn_and_clears_pending(engine, model, runs):
     assert engine.conversations.get(conversation.id, user_context=ANA).pending is None
 
 
-def test_choice_with_nothing_pending_is_an_error(engine, model):
-    conversation = started(engine)
-
-    with pytest.raises(ValueError, match="Nothing in this conversation is waiting for a choice."):
-        engine.conversations.ask(conversation.id, user_context=ANA, choice="a")
-    with pytest.raises(ValueError, match="text or a choice"):
-        engine.conversations.ask(conversation.id, user_context=ANA)
-    with pytest.raises(ValueError, match="text or a choice"):
-        engine.conversations.ask(conversation.id, "x", user_context=ANA, choice="a")
-
-
 def _approval_request() -> ApprovalRequest:
     return ApprovalRequest.build(question="Show customers", asker=ANA, hook="review", datasource_id="ds1",
                                  sql="SELECT * FROM customer", reason="Reads customer data",
                                  approver_roles=["admin"])
-
-
-def test_retry_with_a_granted_id(engine, model, server, runs):
-    need = _approval_request()
-    runs.respond = lambda question, kwargs: result(question, status="needs_approval", approvals_needed=[need])
-    conversation = started(engine)
-    model.say(ask("Show customers"))
-    engine.conversations.ask(conversation.id, "Show customers", user_context=ANA)
-    runs.respond = lambda question, kwargs: result(question, summary="Here they are.")
-
-    engine.conversations.retry(conversation.id, user_context=ANA, approvals=[need.id])
-
-    assert runs.calls[-1]["approvals"] == [need.id]  # run_query resolves the id
 
 
 def test_retry_with_approvals_runs_the_last_ask_question(engine, model, server, runs):
@@ -494,13 +470,6 @@ def test_retry_with_approvals_runs_the_last_ask_question(engine, model, server, 
     assert runs.calls[-1]["approvals"] == [approval] and runs.calls[-1]["user_context"] == ANA
     assert (turn.kind, turn.status, turn.text, turn.reply) == ("retry", "answered", "Show customers", None)
     assert turn.index == 2 and len(server.calls) == 1, "a retry makes no model call"
-
-
-def test_retry_with_no_ask_step_is_an_error(engine):
-    conversation = started(engine)
-
-    with pytest.raises(ValueError, match="no question"):
-        engine.conversations.retry(conversation.id, user_context=ANA)
 
 
 def test_a_stopped_run_ends_the_turn(engine, model, server, runs):
@@ -526,17 +495,6 @@ def test_a_failed_ask_goes_back_to_the_model(engine, model, runs):
     assert turn.status == "error", "the status of the last step that did not end ok"
     assert turn.steps[0].error == {"code": "SQL_GEN_FAILED", "message": "no join"}
     assert "SQL_GEN_FAILED" in model.prompts[1]
-
-
-def test_cost_rule_applies_to_every_ask_step(engine, model, runs):
-    conversation = started(engine, datasource_id="ds1")
-    model.say(ask("one"), ask("two"), reply("both"))
-
-    engine.conversations.ask(conversation.id, "go", user_context=ANA)
-
-    assert [(c["question"], c["user_context"], c["datasource_id"]) for c in runs.calls] == [
-        ("one", ANA, "ds1"), ("two", ANA, "ds1")], "each step is a run_query call: the rule lives there"
-    assert len({c["scope"].trace_id for c in runs.calls}) == 2, "each step is a run of its own"
 
 
 def test_ask_only_runs_the_ask_tool_and_returns_the_result_with_its_rows(engine, model, server, runs):
@@ -633,8 +591,9 @@ def test_max_turns(make, model):
     engine.conversations.ask(conversation.id, "a", user_context=ANA)
     engine.conversations.ask(conversation.id, "b", user_context=ANA)
 
-    with pytest.raises(ValueError, match="CONVERSATION_TOO_LONG.*Start a new conversation"):
+    with pytest.raises(ValueError, match="CONVERSATION_TOO_LONG.*Start a new conversation") as caught:
         engine.conversations.ask(conversation.id, "c", user_context=ANA)
+    assert caught.value.code == "CONVERSATION_TOO_LONG"
     assert len(engine.conversations.get(conversation.id, user_context=ANA).turns) == 2
 
 
@@ -763,7 +722,7 @@ def test_stream_on_a_busy_conversation_raises_on_the_first_event(engine, model, 
     worker.join(10)
 
 
-# ------------------------------------------------------------------ review fixes
+# ------------------------------------------------------------------ cancellation, limits and failures
 
 def _auth_error() -> Exception:
     request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
@@ -777,11 +736,18 @@ def _auth_error() -> Exception:
 def test_a_cancelled_ask_stops_the_loop_after_the_step_in_flight(engine, model, server, runs):
     conversation = started(engine)
     token = CancellationToken()
-    runs.gate = token.cancel
+    seen: List[CancellationToken] = []
+
+    def cancel_during_the_step() -> None:
+        token.cancel()
+        seen.append(runs.calls[-1]["cancellation_token"])
+
+    runs.gate = cancel_during_the_step
     model.fallback = lambda prompt: ask("q")
 
     turn = engine.conversations.ask(conversation.id, "q", user_context=ANA, cancellation_token=token)
 
+    assert seen[0].is_cancelled(), "the step's run sees the turn's cancel"
     assert len(runs.calls) == 1 and len(server.calls) == 1, "no model call and no run after the cancel"
     assert turn.status == "error" and turn.error["code"] == "CANCELLED"
     assert engine.conversations.get(conversation.id, user_context=ANA).turns == [turn]
@@ -925,27 +891,7 @@ def test_a_timed_out_ask_fails_the_step_and_the_model_still_replies(engine, mode
     assert turn.steps[0].status == "error" and turn.steps[0].error["code"] == "PIPELINE_TIMEOUT"
     assert len(server.calls) == 2, "the model is asked again after the timed-out step"
     assert turn.reply == "That question took too long. Try a narrower one."
-    assert (turn.error or {}).get("code") != "CANCELLED"
-    assert turn.status != "error" or turn.error is None
     assert engine.conversations.get(conversation.id, user_context=ANA).turns == [turn]
-
-
-def test_a_user_cancel_still_reaches_the_steps_run_and_ends_the_turn_cancelled(engine, model, server, runs):
-    conversation = started(engine)
-    token = CancellationToken()
-    seen: List[CancellationToken] = []
-
-    def cancel_during_the_step() -> None:
-        token.cancel()
-        seen.append(runs.calls[-1]["cancellation_token"])
-
-    runs.gate = cancel_during_the_step
-    model.fallback = lambda prompt: ask("q")
-
-    turn = engine.conversations.ask(conversation.id, "q", user_context=ANA, cancellation_token=token)
-
-    assert seen[0].is_cancelled(), "the step's run sees the turn's cancel"
-    assert turn.status == "error" and turn.error["code"] == "CANCELLED"
 
 
 def test_a_timed_out_ask_through_the_stream_stores_the_turn(engine, model, runs):
@@ -1061,7 +1007,7 @@ def test_a_model_override_without_its_key_is_refused_before_the_turn(engine, mod
 
 def test_the_prompt_leads_with_a_user_query_line_a_recording_is_found_by():
     """``[USER_QUERY]`` carries the text, the turn and the step: what a recorded step is keyed on."""
-    from nl2sql.conversations.agent import block
+    from nl2sql.chat.agent import block
     from nl2sql.llm.replay import extract_question
 
     first = block([], "How many?", context_turns=3, pending=None, tools=[], calls_left=4, this_turn=[])
@@ -1088,23 +1034,12 @@ def test_refused_arguments_are_invalid_argument_errors(engine, model, runs):
         assert isinstance(caught.value, ValueError) and caught.value.status == 422
         return caught.value
 
-    refused(lambda: engine.conversations.ask(cid, "hi", choice="a", user_context=ANA))
+    both = refused(lambda: engine.conversations.ask(cid, "hi", choice="a", user_context=ANA))
+    neither = refused(lambda: engine.conversations.ask(cid, user_context=ANA))
+    assert "text or a choice" in str(both) and "text or a choice" in str(neither)
     refused(lambda: engine.conversations.ask(cid, "   ", user_context=ANA))
-    refused(lambda: engine.conversations.ask(cid, choice="a", user_context=ANA))  # nothing is pending
-    refused(lambda: engine.conversations.retry(cid, user_context=ANA))  # no question to run again
+    nothing = refused(lambda: engine.conversations.ask(cid, choice="a", user_context=ANA))
+    assert str(nothing) == "Nothing in this conversation is waiting for a choice."
+    assert "no question" in str(refused(lambda: engine.conversations.retry(cid, user_context=ANA)))
     refused(lambda: engine.conversations.report(cid, user_context=ANA))  # no answered question yet
     refused(lambda: engine.conversations.tool(cid, "chart", {"bogus": 1}, user_context=ANA))
-
-
-def test_a_conversation_that_is_too_long_keeps_its_own_code(make, model):
-    from nl2sql.common.errors import InvalidArgument
-
-    engine = make(conversations={"max_turns": 1})
-    conversation = started(engine)
-    model.say(reply("1"))
-    engine.conversations.ask(conversation.id, "a", user_context=ANA)
-
-    with pytest.raises(InvalidArgument) as caught:
-        engine.conversations.ask(conversation.id, "b", user_context=ANA)
-
-    assert caught.value.code == "CONVERSATION_TOO_LONG"

@@ -18,8 +18,7 @@ from nl2sql.api.types import TileProgress
 from nl2sql.config.curated import fill_question
 from nl2sql.common.cancellation import CancellationToken
 from nl2sql.common.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
-from nl2sql.conversations.models import Conversation
-from nl2sql.conversations.store import ConversationStore, Owner
+from nl2sql.chat import Conversation, ConversationStore
 from nl2sql.dashboards.edits import Applied, EditEnv, _title, apply_edits, plan_from_step
 from nl2sql.dashboards import filters as filtering
 from nl2sql.dashboards.layout import arrange
@@ -36,6 +35,7 @@ from nl2sql.dashboards.templates import Candidate, candidates, filters_for
 from nl2sql.dashboards.workspaces import Workspaces
 from nl2sql.events.catalog import DashboardChanged, DashboardGenerated, DashboardScheduleSet, DashboardScheduleStopped
 from nl2sql.hooks.approval import Approval, VerifiedRef
+from nl2sql.ownership import Owner
 from nl2sql.policies import UserContext
 
 logger = logging.getLogger(__name__)

@@ -8,7 +8,7 @@ import pytest
 from chat_fakes import FakeConversations, FakeEngine
 
 REAL = {
-    "conversations": ("nl2sql.api.conversations_api", "ConversationsAPI"),
+    "conversations": ("nl2sql.chat.facade", "ConversationsAPI"),
     "results": ("nl2sql.api.results_api", "ResultsAPI"),
     "approvals": ("nl2sql.approvals.api", "Approvals"),
     "knowledge": ("nl2sql.api.knowledge_api", "KnowledgeAPI"),

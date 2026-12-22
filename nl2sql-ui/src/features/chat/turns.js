@@ -1,4 +1,4 @@
-// What the transcript reads off a stored `Turn` (nl2sql/conversations/models.py). Plain data in, plain data out.
+// What the transcript reads off a stored `Turn` (nl2sql/chat/models.py). Plain data in, plain data out.
 
 const LABELS = { chart: "Chart", diagram: "Diagram", report: "Report", dashboard_pin: "Pin to dashboard", dashboard_edit: "Edit dashboard" };
 

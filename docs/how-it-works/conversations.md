@@ -11,7 +11,7 @@ A conversation is a loop around the same pipeline that answers a single question
 - the `ask` tool, which carries a question that stands alone and runs it as a normal run: typed plan, validator, cost rule, the caller's scope, hooks and events;
 - an enabled [chat tool](../conversations/tools.md) (a chart, a diagram, a report, a dashboard edit), which runs from a registry with no model call of its own.
 
-The model never writes SQL and never sees result rows. It sees the last `context_turns` turns as one JSON object: the questions that ran, each answer's summary, the columns, and the datasources and tables read. Earlier text, including the new message, reaches it as a JSON string value, so text in the history cannot pass for an instruction. The code is in `packages/nl2sql/src/nl2sql/conversations/` (`agent.py` is the loop, `tools.py` the registry).
+The model never writes SQL and never sees result rows. It sees the last `context_turns` turns as one JSON object: the questions that ran, each answer's summary, the columns, and the datasources and tables read. Earlier text, including the new message, reaches it as a JSON string value, so text in the history cannot pass for an instruction. The code is in `packages/nl2sql/src/nl2sql/chat/` (`agent.py` is the loop, `runner.py` the registry).
 
 ## Bounds
 

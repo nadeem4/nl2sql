@@ -9,7 +9,7 @@ from typing import Any, List
 
 from nl2sql.answers.models import SavedAnswer
 from nl2sql.common.errors import AnswerNotFound
-from nl2sql.conversations.store import Owner
+from nl2sql.ownership import Owner, owned_by
 
 
 class AnswerStore:
@@ -21,7 +21,7 @@ class AnswerStore:
 
     def get(self, answer_id: str, owner: Owner) -> SavedAnswer:
         doc = self._state.get_saved_answer(answer_id)
-        if doc is None or (doc.get("tenant_id"), doc.get("user_id")) != owner:
+        if doc is None or not owned_by(owner, doc.get("tenant_id"), doc.get("user_id")):
             raise AnswerNotFound(f"No saved answer '{answer_id}' for this caller.")
         return SavedAnswer.model_validate(doc)
 

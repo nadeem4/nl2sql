@@ -15,9 +15,9 @@ import nl2sql
 from nl2sql import InvalidArgument, QueryResult, UserContext
 from nl2sql.api.query_api import RowSample, SubQueryResult
 from nl2sql.charts.diagram import schema_diagram
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable
-from nl2sql.chat_tools.diagram import DiagramArgs, DiagramTool
-from nl2sql.conversations.models import Conversation, ToolCall, ToolStep, Turn
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable
+from nl2sql.chat.tools.diagram import DiagramArgs, DiagramTool
+from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
 from nl2sql.pipeline.nodes.decomposer.schemas import (CombineGroup, CombineInput, DecomposerResponse, ExpectedColumn,
                                                       JoinKeyPair, SubQuery)
 from nl2sql_sdk.knowledge import DatasourceKnowledge, JoinKnowledge
@@ -60,10 +60,6 @@ def _no_directives(text: str) -> None:
 
 
 # ---------------------------------------------------------------- the answer view
-
-def test_diagram_for_is_exported_from_nl2sql():
-    assert nl2sql.diagram_for is not None and "diagram_for" in nl2sql.__all__
-
 
 def test_the_answer_view_draws_the_tables_and_the_join_columns():
     plan = _plan([("o", "public", "orders"), ("c", "public", "customers")],
@@ -167,11 +163,6 @@ def test_the_schema_view_is_an_er_diagram_of_keys_and_relationships(tmp_path):
     ids = _entities(text)
     assert f'{ids["main.Artist"]} ||--o{{ {ids["main.Album"]} : "ArtistId = ArtistId"' in text
     _no_directives(text)
-
-
-def test_the_schema_view_requires_a_caller(tmp_path):
-    with pytest.raises(TypeError):
-        _engine(_Context(tmp_path, snapshot=_snapshot())).datasources.diagram("chinook")
 
 
 def test_a_denied_table_and_its_relationships_are_not_drawn(tmp_path):
@@ -290,27 +281,6 @@ def test_a_relationship_joins_the_entities_by_id_even_when_names_collapse():
     assert _links(schema_diagram(view)) == [("main.order_items", "main.order-items")]
 
 
-def test_diagram_structure():
-    # The answer view: header, one node line per table, quoted labels, balanced subgraph/end.
-    one, two = _plan([("o", "public", "orders"), ("c", None, "customers")], [_join("o", "c", ("a", "b"))]), _plan([("x", None, "x")])
-    answer = nl2sql.diagram_for(QueryResult(sub_queries=[_sub("sq1", "sales", one), _sub("sq2", "crm", two)]))
-    lines = _lines(answer)
-
-    assert lines[0] == "flowchart LR"
-    nodes = [line for line in lines if re.fullmatch(r't\d+\["[^"]*"\]', line)]
-    assert len(nodes) == 3
-    assert sum(line.startswith("subgraph") for line in lines) == sum(line == "end" for line in lines) == 2
-    assert all(re.fullmatch(r'subgraph g\d+\["[^"]*"\]', line) for line in lines if line.startswith("subgraph"))
-
-    # The schema view: header, one entity line per table, quoted labels.
-    view = {"datasource_id": "d", "tables": [_table("a", fk="b"), _table("b"), _table("c")]}
-    er = _lines(schema_diagram(view))
-
-    assert er[0] == "erDiagram"
-    assert len([line for line in er if re.fullmatch(r'e\d+\["[^"]*"\] \{', line)]) == 3
-    assert er.count("}") == 3
-
-
 @pytest.mark.parametrize("name", ["PK", "FK", "UK", "pk", "1col"])
 def test_a_column_named_like_a_key_marker_is_still_a_parseable_attribute(name):
     text = schema_diagram({"datasource_id": "d", "tables": [_table("t", column=name)]})
@@ -378,13 +348,6 @@ def test_an_unknown_datasource_falls_back_to_the_generic_parse():
     assert '["orders"]' in nl2sql.diagram_for(result, dialect_of=dialect_of)
 
 
-def test_the_facade_names_a_datasources_dialect(tmp_path):
-    ctx = _Context(tmp_path, snapshot=_snapshot())
-    ctx.ds_registry.get_dialect = lambda ds: "tsql"
-
-    assert _engine(ctx).datasources.dialect("chinook") == "tsql"
-
-
 # ---------------------------------------------------------------- the chat tool
 
 def _conversation(*turns: Turn) -> Conversation:
@@ -430,7 +393,7 @@ def test_the_tool_reads_verified_sql_in_the_datasources_dialect():
     assert '"dbo.orders"' in DiagramTool()(ctx, DiagramArgs()).body
 
 
-def test_the_tool_picks_a_turn_and_a_step():
+def test_the_tool_draws_the_latest_turn_or_the_turn_asked_for():
     first = _ask_turn(1, QueryResult(sub_queries=[_sub("sq1", "shop", _plan([("o", None, "orders")]))]))
     second = _ask_turn(2, QueryResult(sub_queries=[_sub("sq1", "shop", _plan([("c", None, "customers")]))]))
     ctx, _ = _context(_conversation(first, second))

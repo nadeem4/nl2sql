@@ -78,7 +78,7 @@ _EXPORTS = {
     "nl2sql.clarify.models": ("ClarificationRequest", "ClarificationOption", "ClarificationChoice"),
     "nl2sql.explain.models": ("Explanation", "ExplainedStep", "TermUse"),
     # conversations, charts, dashboards and workspaces, chat tools, the launchpad and API keys.
-    "nl2sql.conversations.models": ("Conversation", "Turn", "ToolStep", "ToolCall", "ToolOutput", "ModelStep",
+    "nl2sql.chat.models": ("Conversation", "Turn", "ToolStep", "ToolCall", "ToolOutput", "ModelStep",
                                     "ConversationInfo"),
     "nl2sql.charts.spec": ("ChartSpec", "ChartData", "Encoding", "ColumnKind"),
     "nl2sql.charts.diagram": ("diagram_for",),
@@ -89,7 +89,7 @@ _EXPORTS = {
                                  "SetFilters", "SetSchedule", "MoveDashboard", "AddTile", "ReplacePlan", "AddVerifiedTile", "AddSavedTile"),
     "nl2sql.dashboards.builder": ("TimeRange", "BuilderQuestion", "MetricOption", "ColumnOption", "BuilderOptions", "TileProposal", "SkippedQuestion", "BuildReport"),
     "nl2sql.api.curated_api": ("VerifiedQueryInfo",),
-    "nl2sql.chat_tools": ("ChatTool", "ToolContext", "ToolNotApplicable", "ChatToolInfo"),
+    "nl2sql.chat.tools": ("ChatTool", "ToolContext", "ToolNotApplicable", "ChatToolInfo"),
     "nl2sql_sdk.discovery": ("Found", "DiscoverableAdapter"),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}

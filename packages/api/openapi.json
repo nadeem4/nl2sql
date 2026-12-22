@@ -6514,7 +6514,7 @@
       },
       "ToolOutput": {
         "additionalProperties": false,
-        "description": "What a chat tool returns. Defined here so a stored step can hold one without this module importing\n``nl2sql.chat_tools`` (which imports ``Conversation``); tool authors import it from ``nl2sql.chat_tools``.",
+        "description": "What a chat tool returns. Defined here so a stored step can hold one without this module importing\n``nl2sql.chat.tools`` (which imports ``Conversation``); tool authors import it from ``nl2sql.chat.tools``.",
         "properties": {
           "body": {
             "anyOf": [

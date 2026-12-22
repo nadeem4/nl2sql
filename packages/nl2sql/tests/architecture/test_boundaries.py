@@ -372,7 +372,7 @@ DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm",
                 # The conversation agent's prompt, the chart
                 # rules, the dashboard templates and the chat tools name no dialect either; a column's role
                 # and a chart's kind come from the plan and the result's types.
-                "conversations", "charts", "dashboards", "chat_tools"]
+                "chat", "charts", "dashboards"]
 
 DIALECT_NAMES = re.compile(r"(?i)\b(sqlite|postgres|postgresql|mysql|mssql|tsql|duckdb|snowflake|bigquery)\b")
 
@@ -666,23 +666,24 @@ def test_the_rest_api_and_mcp_never_act_as_the_operator():
         "particular, which only the CLI (the operator at a terminal) is.", offenders)
 
 
-CHAT_TOOLS = ENGINE / "chat_tools"
+CHAT = ENGINE / "chat"
+CHAT_TOOLS = CHAT / "tools"
 
-# What `chat_tools/__init__.py`, the interface module, imports besides the top-level nl2sql: the strict model
-# base and the conversation shapes a tool sees. `ToolOutput` lives in conversations/models.py because a stored
+# What `chat/tools/__init__.py`, the interface module, imports besides the top-level nl2sql: the strict model
+# base and the conversation shapes a tool sees. `ToolOutput` lives in chat/models.py because a stored
 # step holds one (importing it the other way round would be a cycle).
-CHAT_TOOLS_INIT_MAY_IMPORT = {"nl2sql.common.strict", "nl2sql.conversations.models"}
+CHAT_TOOLS_INIT_MAY_IMPORT = {"nl2sql.common.strict", "nl2sql.chat.models"}
 
 
 def test_chat_tools_use_only_the_public_api():
     """A chat tool gets the ``NL2SQL`` facade, not the runtime.
 
-    Each tool module imports the top-level ``nl2sql`` and its own interface module (``nl2sql.chat_tools``)
-    and nothing else of the engine; the runner that builds tools lives in ``nl2sql/conversations/``.
+    Each tool module imports the top-level ``nl2sql`` and its own interface module (``nl2sql.chat.tools``)
+    and nothing else of the engine; the runner that builds tools is ``nl2sql/chat/runner.py``.
     """
     offenders = []
     for path in python_files(CHAT_TOOLS):
-        allowed = {"nl2sql", "nl2sql.chat_tools"}
+        allowed = {"nl2sql", "nl2sql.chat.tools"}
         if path.name == "__init__.py":
             allowed |= CHAT_TOOLS_INIT_MAY_IMPORT
         offenders += [f"{_where(path)}:{lineno} {name}" for lineno, name in _engine_imports(path)
@@ -690,7 +691,7 @@ def test_chat_tools_use_only_the_public_api():
         offenders += [f"{_where(path)}:{node.lineno} .{node.attr}" for node in ast.walk(_tree(path))
                       if isinstance(node, ast.Attribute) and node.attr in {"_runtime", "_ctx"}]
     assert not offenders, _broke(
-        "nl2sql/chat_tools/ imports only the top-level nl2sql and its own interface module (its __init__ may "
+        "nl2sql/chat/tools/ imports only the top-level nl2sql and its own interface module (its __init__ may "
         "also import CHAT_TOOLS_INIT_MAY_IMPORT), and never reaches engine._runtime: a tool uses the public "
         "facade, as an SDK caller does.", offenders)
 
@@ -714,14 +715,13 @@ def test_charts_make_no_model_call():
 def test_registry_tools_and_the_report_make_no_model_call():
     """The five built-in chat tools, the runner that calls them and the report transform what a conversation
     already has: none imports an LLM client, callback or provider. Only the agent loop
-    in ``conversations/agent.py`` calls a model."""
-    conversations = ENGINE / "conversations"
+    in ``chat/agent.py`` calls a model."""
     offenders = []
-    for path in [*python_files(CHAT_TOOLS), conversations / "tools.py", conversations / "report.py"]:
+    for path in [*python_files(CHAT_TOOLS), CHAT / "runner.py", CHAT / "report.py"]:
         offenders += [f"{_where(path)}:{lineno} {name}" for lineno, name, _ in imports(path)
                       if name.startswith(NO_MODEL_PREFIXES)]
     assert not offenders, _broke(
-        "The chat tools, their runner (conversations/tools.py) and the report (conversations/report.py) make "
+        "The chat tools, their runner (chat/runner.py) and the report (chat/report.py) make "
         "no model call: no import of nl2sql.llm, nl2sql.services or a provider SDK.", offenders)
 
 
@@ -780,16 +780,16 @@ DATA_ATTRIBUTES = {"ds_registry", "artifact_store", "get_adapter"}
 def test_every_entry_point_reaches_data_through_run_query():
     """One access rule: the conversation loop, the dashboards and the MCP tools read data through the
     facade's methods, so the caller's scope, the hooks and the validator apply to all of them. Nothing in
-    ``nl2sql/conversations/``, ``nl2sql/dashboards/`` or ``nl2sql/mcp/`` imports an adapter, a datasource, the executor
+    ``nl2sql/chat/``, ``nl2sql/dashboards/`` or ``nl2sql/mcp/`` imports an adapter, a datasource, the executor
     or the result store, or reaches the datasource registry or the artifact store."""
     offenders = []
-    for path in python_files(ENGINE / "conversations", DASHBOARDS, ENGINE / "mcp"):
+    for path in python_files(CHAT, DASHBOARDS, ENGINE / "mcp"):
         offenders += [f"{_where(path)}:{lineno} {name}" for lineno, name, _ in imports(path)
                       if name.startswith(DATA_PATHS) or name.partition(".")[0] in DATABASE_LIBRARIES]
         offenders += [f"{_where(path)}:{node.lineno} .{node.attr}" for node in ast.walk(_tree(path))
                       if isinstance(node, ast.Attribute) and node.attr in DATA_ATTRIBUTES]
     assert not offenders, _broke(
-        "Nothing in nl2sql/conversations/, nl2sql/dashboards/ or nl2sql/mcp/ reads a database, an adapter or the "
+        "Nothing in nl2sql/chat/, nl2sql/dashboards/ or nl2sql/mcp/ reads a database, an adapter or the "
         "result store except through run_query and engine.results: one access rule for every entry point.", offenders)
 
 
@@ -1066,7 +1066,7 @@ def test_knowledge_read_methods_require_a_caller():
 # manager of keys) with no default, so an app that forgot it fails closed. Every other public method of these
 # classes is listed in CONVERSATION_WITHOUT_A_CALLER, so a method added later must say which kind it is.
 CONVERSATION_CALLER_METHODS = {
-    ("api/conversations_api.py", "ConversationsAPI"): ("user_context", (
+    ("chat/facade.py", "ConversationsAPI"): ("user_context", (
         "start", "ask", "stream", "retry", "tool", "ask_only", "report", "get", "list", "delete")),
     ("api/workspaces_api.py", "WorkspacesAPI"): ("user_context", ("create", "rename", "list", "delete")),
     ("api/dashboards_api.py", "DashboardsAPI"): ("user_context", (
@@ -1082,7 +1082,7 @@ CONVERSATION_WRITERS = {("api/datasource_api.py", "DatasourcesAPI"): ("by", ("sa
 # The few that take no caller, and why: a list of names, the key lookups (they are how a caller is found, and
 # `record_denied` only audits a refusal), and the scheduler, which runs each dashboard as its stored owner.
 CONVERSATION_WITHOUT_A_CALLER = {
-    ("api/chat_tools_api.py", "ChatToolsAPI"): ("list",),
+    ("chat/facade.py", "ChatToolsAPI"): ("list",),
     ("api/api_keys_api.py", "ApiKeysAPI"): ("verify", "check", "record_denied"),
     ("api/dashboards_api.py", "DashboardsAPI"): ("run_scheduled",),
 }
@@ -1459,7 +1459,7 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
 
 # ``api`` is not a feature: it holds the facades that have not moved into theirs, and is checked the same way.
 FEATURE_PACKAGES = (
-    "conversations", "chat_tools", "clarify", "approvals", "dashboards", "answers", "charts", "datasources",
+    "chat", "clarify", "approvals", "dashboards", "answers", "charts", "datasources",
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
     "feedback", "explain", "api",
 )
@@ -1469,7 +1469,7 @@ NON_FEATURE_PACKAGES = (
 )
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
-    "api/answers_api.py", "api/api_keys_api.py", "api/chat_tools_api.py", "api/conversations_api.py",
+    "api/answers_api.py", "api/api_keys_api.py",
     "api/curated_api.py", "api/dashboards_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
     "api/feedback_api.py", "api/indexing_api.py", "api/knowledge_api.py", "api/llm_api.py", "api/policy_api.py",
     "api/proposals_api.py", "api/query_api.py", "api/results_api.py", "api/storage_api.py", "api/traces_api.py",
@@ -1478,7 +1478,7 @@ FACADES_OUTSIDE_THEIR_FEATURE = {
 
 STATE_CALLS_OUTSIDE_STORES = {
     "answers/service.py", "api/api_keys_api.py", "api/feedback_api.py", "api/proposals_api.py", "api/storage_api.py",
-    "approvals/api.py", "conversations/api.py", "dashboards/api.py", "dashboards/run.py", "feedback/corrections.py",
+    "approvals/api.py", "dashboards/api.py", "dashboards/run.py", "feedback/corrections.py",
     "indexing/health.py", "indexing/orchestrator.py", "indexing/rebuild.py", "indexing/retrieval.py",
     "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "public_api.py", "review/accept.py",
     "review/queue.py", "runtime.py", "schema/drift.py",
@@ -1487,16 +1487,13 @@ STATE_CALLS_OUTSIDE_STORES = {
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "answers.models": ("dashboards.models",),
     "answers.service": (
-        "api.feedback_api", "api.query_api", "conversations.store", "dashboards.edits", "dashboards.filters",
+        "api.feedback_api", "api.query_api", "dashboards.edits", "dashboards.filters",
         "dashboards.models", "dashboards.run",
     ),
-    "answers.store": ("conversations.store",),
     "api.answers_api": ("answers.models", "answers.service", "dashboards.models"),
     "api.api_keys_api": ("policies.keys",),
-    "api.chat_tools_api": ("conversations.tools",),
-    "api.conversations_api": ("conversations.api", "conversations.models"),
     "api.dashboards_api": (
-        "approvals.api", "conversations.api", "conversations.models", "dashboards.api", "dashboards.builder",
+        "approvals.api", "dashboards.api", "dashboards.builder",
         "dashboards.models", "dashboards.roles",
     ),
     "api.datasource_api": (
@@ -1528,23 +1525,20 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "api.traces_api": ("tracing.document", "tracing.replay"),
     "api.workspaces_api": ("dashboards.models", "dashboards.store", "dashboards.workspaces"),
     "charts.diagram": ("api.query_api",),
-    "chat_tools": ("conversations.models",),
+    "chat.agent": ("api.query_api",),
+    "chat.models": ("api.query_api",),
+    "chat.service": ("api.query_api", "api.results_api"),
+    "chat.store": ("api.query_api",),
     "clarify.choice": ("review.queue",),
     "clarify.models": ("explain.models",),
-    "conversations.agent": ("api.query_api", "clarify.models", "dashboards.models"),
-    "conversations.api": ("api.query_api", "api.results_api", "clarify.models", "dashboards.store"),
-    "conversations.models": ("api.query_api", "clarify.models"),
-    "conversations.store": ("api.query_api",),
     "dashboards.api": (
-        "answers.service", "api.curated_api", "api.types", "conversations.models", "conversations.store",
+        "answers.service", "api.curated_api", "api.types",
     ),
     "dashboards.builder": ("answers.service", "api.curated_api", "api.types", "knowledge.resolve"),
-    "dashboards.edits": ("charts.choose", "charts.spec", "conversations.models"),
+    "dashboards.edits": ("charts.choose", "charts.spec"),
     "dashboards.models": ("charts.spec",),
     "dashboards.roles": ("knowledge.resolve", "profiler.roles"),
     "dashboards.run": ("api.query_api", "api.results_api", "charts.spec"),
-    "dashboards.store": ("conversations.store",),
-    "dashboards.workspaces": ("conversations.store",),
     "datasources.discovery": ("api.types",),
     "evaluation.records": ("schema.fingerprint",),
     "evaluation.run": ("api.query_api", "knowledge.scope"),

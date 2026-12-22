@@ -19,8 +19,8 @@ from nl2sql.api.query_api import AnswerSource, QueryAPI, QueryResult, SubQueryRe
 from nl2sql.common.errors import (
     AnswerLimitReached, AnswerNotFound, ConversationNotFound, NL2SQLError, NotSavable,
 )
-from nl2sql.conversations.models import Conversation, ToolCall, ToolStep, Turn
-from nl2sql.conversations.store import ConversationStore
+from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
+from nl2sql.chat.store import ConversationStore
 from nl2sql.dashboards.models import StepRef
 from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.hooks.approval import VerifiedRef
