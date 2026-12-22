@@ -5,7 +5,7 @@ import { SETTINGS_ROUTE, describeFault } from "./faults.js";
 
 function entry(error_code, extra = {}) {
   return {
-    node: "datasource_resolver", message: "engine message", error_code, severity: "ERROR",
+    nothingRan: true, message: "engine message", error_code, severity: "ERROR",
     provider: "OpenAI", provider_response: "HTTP 401 (invalid_api_key): Incorrect API key provided: [redacted key].", ...extra,
   };
 }
@@ -19,7 +19,7 @@ test("a rejected key names the provider, says nothing ran, and leads to Settings
 });
 
 test("a key rejected after the plan ran does not claim nothing ran", () => {
-  const fault = describeFault(entry("PROVIDER_AUTH_FAILED", { node: "answer_synthesizer", provider: "Anthropic" }));
+  const fault = describeFault(entry("PROVIDER_AUTH_FAILED", { nothingRan: false, provider: "Anthropic" }));
   assert.equal(fault.headline, "Anthropic rejected this key.");
   assert.doesNotMatch(fault.body, /Nothing was planned/);
 });
@@ -53,9 +53,9 @@ test("an unnamed provider still reads as a sentence", () => {
   assert.equal(fault.headline, "The model provider rejected this key.");
 });
 
-test("an unknown code falls back to the engine's message", () => {
+test("an unknown code shows the engine's message with no headline", () => {
   assert.deepEqual(describeFault(entry("PLANNING_FAILURE", { message: "Planner failed.", provider: null })), {
-    headline: "The run stopped.",
+    headline: null,
     body: "Planner failed.",
     action: null,
   });

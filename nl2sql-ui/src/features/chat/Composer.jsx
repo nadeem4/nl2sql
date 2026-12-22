@@ -1,32 +1,33 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
-// The question box. In a new conversation it offers the datasources' starter questions and, with more than one
+// The question box. In a new conversation it offers the datasources' sample questions and, with more than one
 // datasource, a choice of which to ask; once a conversation exists the datasource is fixed.
-export default function Composer({ busy, canStop, fresh, datasources, datasource, onDatasource, starter, onSend, onStop }) {
-  const [text, setText] = useState("");
-  useEffect(() => { if (starter) setText(starter); }, [starter]);
-
+export default function Composer({
+  busy, loading, canStop, waiting, fresh, datasources, datasource, onDatasource, text, onText, onSend, onStop,
+}) {
   const submit = () => {
     const q = text.trim();
-    if (!q || busy) return;
-    setText("");
-    onSend(q);
+    if (q && !busy && !loading) onSend(q);
   };
   const chosen = datasources.find((d) => d.id === datasource) || datasources[0];
   const questions = fresh && chosen ? (chosen.sample_questions || []).slice(0, 4) : [];
 
+  let button = <button type="button" className="ask" disabled={loading || !text.trim()} onClick={submit}>Ask</button>;
+  if (canStop) button = <button type="button" className="ask" onClick={onStop}>{waiting ? "Cancel" : "Stop"}</button>;
+  else if (busy) button = <button type="button" className="ask" disabled>Working</button>;
+
   return (
     <section className="composer chat-composer" aria-label="Ask">
       {questions.length > 0 && (
-        <ul className="chat-starters" aria-label="Starter questions">
+        <ul className="chat-suggestions" aria-label="Sample questions">
           {questions.map((q) => (
-            <li key={q}><button type="button" className="rate-choice" disabled={busy} onClick={() => onSend(q)}>{q}</button></li>
+            <li key={q}><button type="button" className="rate-choice" disabled={busy || loading} onClick={() => onSend(q)}>{q}</button></li>
           ))}
         </ul>
       )}
       <label className="question-label" htmlFor="chat-question">Your question</label>
       <textarea id="chat-question" rows={2} value={text} placeholder="Which genre sells the most tracks?"
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(); }} />
       <div className="controls">
         {fresh && datasources.length > 1 && (
@@ -37,11 +38,8 @@ export default function Composer({ busy, canStop, fresh, datasources, datasource
             </select>
           </div>
         )}
-        {busy
-          ? (canStop
-            ? <button type="button" className="ask" onClick={onStop}>Stop</button>
-            : <button type="button" className="ask" disabled>Working</button>)
-          : <button type="button" className="ask" disabled={!text.trim()} onClick={submit}>Ask</button>}
+        {waiting && <span className="chat-hint">Your question stays in the box until it is answered.</span>}
+        {button}
       </div>
     </section>
   );

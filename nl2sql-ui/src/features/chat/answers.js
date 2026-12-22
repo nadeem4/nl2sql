@@ -1,5 +1,6 @@
 // Pure helpers for "Did this answer it?". The server keeps the plan from its own
 // copy of the step; the page sends only which run, which step of which conversation, and an optional note.
+import { describe } from "./errors.js";
 import { NOTE_MAX } from "./feedback.js";
 
 // The `ask` step as the server counts it: turns and steps count from 1, and a step is one of the turn's answered asks.
@@ -23,7 +24,7 @@ export function describeSaveError(e) {
   switch (e && e.code) {
     case "ANSWER_LIMIT_REACHED": return "My answers is full. Delete one on the Dashboards page to save this.";
     case "CONFLICT": return "Another save was in progress, so try again in a moment.";
-    default: return (e && e.message) || "That could not be saved.";
+    default: return describe(e);
   }
 }
 

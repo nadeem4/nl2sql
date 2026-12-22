@@ -52,11 +52,12 @@ test("with a key the mode line names one key or several, quotes the limits, and 
 test("a replay miss on the hosted demo asks for a key, with the way to Settings", () => {
   const miss = Object.assign(new Error("No recorded answer"), { code: "REPLAY_MISS" });
   const prompt = missPrompt(miss, HOSTED);
-  assert.match(prompt.text, /recorded/);
+  assert.match(prompt.headline, /recorded/);
   assert.equal(prompt.action.route, "#/settings");
   assert.match(prompt.action.label, /key/i);
-  // Elsewhere there is no tab-held key, so it only says what happened.
+  // Elsewhere there is no tab-held key, so it says where a key goes.
   assert.equal(missPrompt(miss, { mode: "demo" }).action, null);
+  assert.match(missPrompt(miss, { mode: "demo" }).body, /\.env/);
   assert.equal(missPrompt(Object.assign(new Error("x"), { code: "TIMEOUT" }), HOSTED), null);
   assert.equal(missPrompt(null, HOSTED), null);
 });

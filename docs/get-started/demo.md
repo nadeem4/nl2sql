@@ -207,7 +207,8 @@ With no key anywhere and no local Ollama model, the project `nl2sql.prepare_demo
 writes uses `provider: replay`: the demo's guided questions are answered by the
 real pipeline from the model output recorded with the engine
 ([the `replay` provider](../configuration/llm.md#replay-recorded-answers-no-key)).
-Any other question fails with `REPLAY_MISS` until you add a key. A key in the
+Any other question fails with `REPLAY_MISS` until you add a key. In **Chat** such a turn
+reads "No recorded answer for this question." and says where a key goes. A key in the
 environment is used first, then an Ollama daemon with a model pulled. The
 facade's `engine.add_demo()` does not touch the provider: it keeps the one the
 engine has, so a project answers the guided questions with no key only when its

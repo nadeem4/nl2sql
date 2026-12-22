@@ -1,5 +1,5 @@
-// What the fault box says about one `errors[]` entry from `/api/ask`. Pure, so
-// `npm test` covers it with node's own test runner.
+// What a failure with an engine error code says. An entry is `{error_code, message, provider, nothingRan}`.
+// Pure, so `npm test` covers it with node's own test runner.
 //
 // The engine classifies a provider's refusal (`nl2sql.llm.failures`) into a
 // `PROVIDER_*` code and names the provider; this only picks the words and the
@@ -7,13 +7,10 @@
 
 export const SETTINGS_ROUTE = "#/settings";
 
-// The steps that run before anything is planned. A key refused there cost nothing.
-const BEFORE_PLANNING = new Set(["datasource_resolver", "decomposer"]);
-
 const COPY = {
-  PROVIDER_AUTH_FAILED: (who, early) => ({
+  PROVIDER_AUTH_FAILED: (who, nothingRan) => ({
     headline: `${who} rejected this key.`,
-    body: early
+    body: nothingRan
       ? "Nothing was planned or run, and nothing was charged."
       : "The run stopped at this step. Nothing was charged for the refused call.",
     action: { label: "Replace the key", route: SETTINGS_ROUTE },
@@ -46,10 +43,10 @@ const COPY = {
 };
 
 // `{ headline, body, action }` for one error entry, or null for none. `action`
-// is `{ label, route }` or null. An unknown code shows the engine's message.
+// is `{ label, route }` or null. An unknown code shows the engine's message with no headline.
 export function describeFault(entry) {
   if (!entry) return null;
   const copy = COPY[entry.error_code];
-  if (!copy) return { headline: "The run stopped.", body: entry.message || "", action: null };
-  return copy(entry.provider || "The model provider", !entry.node || BEFORE_PLANNING.has(entry.node));
+  if (!copy) return { headline: null, body: entry.message || "The turn failed.", action: null };
+  return copy(entry.provider || "The model provider", Boolean(entry.nothingRan));
 }

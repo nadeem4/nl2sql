@@ -312,7 +312,7 @@ class Conversations:
             if failure is None:
                 raise
             status = "error"
-            error = {"code": failure.code.value, "message": failure.message}
+            error = {"code": failure.code.value, "message": failure.message, "provider": failure.provider}
         return self._finish(run, reply=reply, offers=offers, error=error, status=status)
 
     def _dashboard(self, run: _Run) -> Optional[Dict[str, Any]]:

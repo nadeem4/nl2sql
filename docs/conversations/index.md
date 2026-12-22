@@ -45,6 +45,8 @@ flowchart TD
 - **A step the model got wrong** (an unknown tool, a bad argument, an option id that is not pending) is sent
   back with what was wrong. After the parse retries the turn ends `error` with `MODEL_STEP_INVALID`
   (`Turn.error`) and the reply "I could not tell what to do with that. Please ask it as a full question."
+- **A model call the provider failed** ends the turn `error`. `Turn.error` has the `PROVIDER_*` `code`, a
+  `message` and the `provider`'s name.
 - **Each `ask` step is a run of its own**, with its own `trace_id`, events and result pages, and the cost rule,
   scope and hooks of any run. A hook at `run.before` sees `conversation_id`.
 
@@ -74,7 +76,14 @@ flowchart TD
 (`run.started` to `run.finished`), `conversation.step` after each step and, last, `conversation.turn` whose
 `data["stored"]` is the stored `Turn` as JSON. Ownership and the arguments are checked at the call; a
 conversation that is already running a turn raises `ConversationBusy` from the first `next`. Closing the
-iterator early cancels the turn and stores nothing.
+iterator early cancels the turn and stores nothing. The step in flight still has to return first, and until then
+the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
+whose last step was in flight may still be stored.
+
+In the web app, a question stays in the box until its turn is stored, including over a reload; a sample question
+picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
+**Stop** or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
+server has accepted: coming back to the conversation shows it as running, with **Stop**.
 
 ## Ownership and retention
 

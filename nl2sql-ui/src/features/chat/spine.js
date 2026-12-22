@@ -46,7 +46,7 @@ export function spineOf(spine, frame) {
     case "conversation.turn":
       return { ...spine, turn: d.stored || null };
     case "run.failed":
-      return { ...spine, failed: d.message || "The turn failed." };
+      return { ...spine, failed: { message: d.message || "The turn failed.", code: d.error_code || null } };
     default:
       return spine;
   }

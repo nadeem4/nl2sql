@@ -1,7 +1,8 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { NOTE_CHOICES, NOTE_MAX, canRate, correctionBody, feedbackBody, ratedLine } from "./feedback.js";
-import { correct, rate, saveAnswer } from "./api.js";
 import { createHintStore, describeSaveError, saveBody, savedLine } from "./answers.js";
+import Fault from "./Fault.jsx";
+import { describe } from "./errors.js";
 
 // The browser's own storage, or nothing where it is blocked: the hint helpers cope with both.
 const storage = () => { try { return window.localStorage; } catch { return undefined; } };
@@ -12,7 +13,7 @@ const hintStore = createHintStore(storage());
 // up and may file it for review); Not quite rates it down and opens the note, where a wrong answer can also carry the
 // SQL that is right, filed as a proposal for review that changes nothing by itself. `conversationId` and `stepRef`
 // name the step for Yes; without them Yes is a plain rating.
-export default function Feedback({ result, conversationId = null, stepRef = null }) {
+export default function Feedback({ result, conversationId = null, stepRef = null, onRate, onCorrect, onSaveAnswer }) {
   const [rating, setRating] = useState(null);
   const [note, setNote] = useState("");
   const [sql, setSql] = useState("");
@@ -30,7 +31,7 @@ export default function Feedback({ result, conversationId = null, stepRef = null
     try {
       await work();
     } catch (e) {
-      setError(e.message);
+      setError(describe(e));
     } finally {
       setSaving(false);
     }
@@ -42,20 +43,20 @@ export default function Feedback({ result, conversationId = null, stepRef = null
   const yes = () => run(async () => {
     if (!conversationId || !stepRef) return send("up", note);
     try {
-      setSaved({ line: savedLine(await saveAnswer(saveBody(result, conversationId, stepRef, note))) });
+      setSaved({ line: savedLine(await onSaveAnswer(saveBody(result, conversationId, stepRef, note))) });
       setRating("up");
     } catch (e) {
       throw new Error(describeSaveError(e));
     }
   });
   const send = (next, text) => run(async () => {
-    const reply = await rate(feedbackBody(result, next, text));
+    const reply = await onRate(feedbackBody(result, next, text));
     setRating(next);
     setSaved(reply && reply.saved ? reply.saved : { rating: next, note: text || null });
   });
   const sendCorrection = (e) => {
     e.preventDefault();
-    run(async () => setProposal(await correct(correctionBody(result, sql, note))));
+    run(async () => setProposal(await onCorrect(correctionBody(result, sql, note))));
   };
   const id = result.trace_id;
 
@@ -86,7 +87,7 @@ export default function Feedback({ result, conversationId = null, stepRef = null
         </form>
       )}
       {proposal && <p className="rate-saved" role="status">Sent for review{proposal.id ? ` as ${proposal.id}` : ""}. Nothing changes until someone approves it.</p>}
-      {error && <p className="fault" role="alert">{error}</p>}
+      {error && <Fault fault={{ body: error }} />}
     </section>
   );
 }

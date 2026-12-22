@@ -707,6 +707,21 @@ def test_closing_the_stream_early_stores_no_turn(engine, model, runs):
     assert [t.text for t in turns] == ["later"], "the closed stream's turn was not stored"
 
 
+def test_a_question_asked_right_after_a_stop_is_busy_until_the_step_in_flight_returns(engine, model, runs):
+    conversation = started(engine)
+    inside, release = threading.Event(), threading.Event()
+    runs.gate = lambda: (inside.set(), release.wait(10))
+    model.say(ask("q"))
+    stream = engine.conversations.stream(conversation.id, "q", user_context=ANA)
+    next(stream)
+    assert inside.wait(10)
+
+    stream.close()
+    with pytest.raises(ConversationBusy):
+        next(engine.conversations.stream(conversation.id, "again", user_context=ANA))
+    release.set()
+
+
 def test_stream_on_a_busy_conversation_raises_on_the_first_event(engine, model, runs):
     conversation = started(engine)
     inside, release = threading.Event(), threading.Event()
@@ -801,6 +816,7 @@ def test_a_provider_failure_ends_the_turn_in_error_and_closes_the_scope_once(eng
 
     assert turn.status == "error" and turn.error["code"] == "PROVIDER_AUTH_FAILED"
     assert "OpenAI" in turn.error["message"] and "sk-" not in turn.error["message"]
+    assert turn.error["provider"] == "OpenAI"
     assert engine.conversations.get(conversation.id, user_context=ANA).turns == [turn]
     names = [e.name for e in seen if e.trace_id == turn.trace_id]
     assert names.count("conversation.turn") == 1 and names[-1] == "conversation.turn" and "run.failed" not in names

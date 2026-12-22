@@ -113,10 +113,12 @@ export function createHttp({ fetch, storage }) {
     },
 
     // Server-Sent Events: `onEvent({event, data})` for each frame, `data` parsed as JSON when it is (the text
-    // otherwise). A body makes it a POST, none a GET. Resolves when the server ends the stream.
-    async stream(path, body, onEvent, signal) {
+    // otherwise). A body makes it a POST, none a GET. `onOpen` runs once the server has accepted the call. Resolves
+    // when the server ends the stream.
+    async stream(path, body, onEvent, signal, onOpen) {
       const hasBody = body !== undefined && body !== null;
       const response = await send(hasBody ? "POST" : "GET", path, body, "text/event-stream", signal);
+      if (onOpen) onOpen();
       const parser = createSseParser(({ event, data }) => {
         let parsed = data;
         try {
@@ -129,9 +131,18 @@ export function createHttp({ fetch, storage }) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parser.push(decoder.decode(value, { stream: true }));
+        let chunk;
+        try {
+          chunk = await reader.read();
+        } catch (cause) {
+          if (cause && cause.name === "AbortError") throw cause;
+          throw new ApiError({
+            status: response.status, code: "NETWORK", message: "The connection ended before the server finished.",
+            fix: "Check that the server is running, then try again.",
+          });
+        }
+        if (chunk.done) break;
+        parser.push(decoder.decode(chunk.value, { stream: true }));
       }
       parser.end();
     },
@@ -145,5 +156,5 @@ const page = () => createHttp({
 });
 
 export const request = (method, path, body) => page().request(method, path, body);
-export const stream = (path, body, onEvent, signal) => page().stream(path, body, onEvent, signal);
+export const stream = (path, body, onEvent, signal, onOpen) => page().stream(path, body, onEvent, signal, onOpen);
 export const download = (path) => page().download(path);

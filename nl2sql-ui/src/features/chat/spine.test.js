@@ -54,7 +54,8 @@ test("a second question in the turn starts the steps again but keeps the tool st
 test("conversation.turn carries the stored turn and run.failed the reason", () => {
   const turn = { index: 1, status: "answered" };
   assert.deepEqual(run(frame("conversation.turn", { stored: turn })).turn, turn);
-  assert.equal(run(frame("run.failed", { message: "No key." })).failed, "No key.");
+  assert.deepEqual(run(frame("run.failed", { message: "No key.", error_code: "MISSING_LLM" })).failed,
+    { message: "No key.", code: "MISSING_LLM" });
 });
 
 test("an event the spine does not read changes nothing", () => {

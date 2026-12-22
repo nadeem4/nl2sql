@@ -11,7 +11,6 @@ const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
 // Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
-  "pages/faults.js": "chat",
   "dashboards": "dashboards",
   "answers": "dashboards",
   "api/answers.js": "dashboards",
@@ -62,10 +61,6 @@ const COMPONENTS_CALLING_A_CLIENT = [
   "dashboards/Filters.jsx",
   "dashboards/Generate.jsx",
   "dashboards/Workspaces.jsx",
-  "features/chat/Approval.jsx",
-  "features/chat/Clarify.jsx",
-  "features/chat/Feedback.jsx",
-  "features/chat/TracePanel.jsx",
   "knowledge/Drift.jsx",
   "knowledge/Proposals.jsx",
   "pages/StartScreen.jsx",
