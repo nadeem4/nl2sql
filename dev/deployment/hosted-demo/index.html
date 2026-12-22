@@ -3060,9 +3060,12 @@ mode uses) and, for a question that carries no key:</p>
   badge beside the question, so nobody mistakes it for a live run. It is paced
   by the per-minute limit but not counted against the session cap, since it
   spends nothing.</li>
-<li><strong>anything else</strong> never runs. It answers <code>200</code> with <code>"replay_miss": true</code> and
-  the sentence "No recorded answer for this question. Add an API key to ask it
-  live."; the page shows that with an <strong>Add a key in Settings</strong> button.</li>
+<li><strong>anything else</strong> never runs. <code>POST /query</code> answers <code>200</code> with
+  <code>"status": "error"</code> and a <code>REPLAY_MISS</code> error, "No recorded answer for this
+  question. Add an API key to ask it live."
+  In <strong>Chat</strong> the turn reads "No recorded answer for this question. The demo answers its starter questions from
+  recorded runs. Your own question needs a key." with an <strong>Add your API key in Settings</strong> link. A turn the model
+  provider failed (a refused key, a rate limit, a timeout) says what happened and links to Settings.</li>
 </ul>
 <p>With a key, every question -- guided or not -- runs live on that key, exactly as
 before. <code>/api/v1/meta</code> lists the questions that replay as <code>recorded</code>, and the page

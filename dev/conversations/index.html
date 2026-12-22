@@ -2805,6 +2805,8 @@ sees result rows.</p>
 <li><strong>A step the model got wrong</strong> (an unknown tool, a bad argument, an option id that is not pending) is sent
   back with what was wrong. After the parse retries the turn ends <code>error</code> with <code>MODEL_STEP_INVALID</code>
   (<code>Turn.error</code>) and the reply "I could not tell what to do with that. Please ask it as a full question."</li>
+<li><strong>A model call the provider failed</strong> ends the turn <code>error</code>. <code>Turn.error</code> has the <code>PROVIDER_*</code> <code>code</code>, a
+  <code>message</code> and the <code>provider</code>'s name.</li>
 <li><strong>Each <code>ask</code> step is a run of its own</strong>, with its own <code>trace_id</code>, events and result pages, and the cost rule,
   scope and hooks of any run. A hook at <code>run.before</code> sees <code>conversation_id</code>.</li>
 </ul>
@@ -2833,7 +2835,13 @@ sees result rows.</p>
 (<code>run.started</code> to <code>run.finished</code>), <code>conversation.step</code> after each step and, last, <code>conversation.turn</code> whose
 <code>data["stored"]</code> is the stored <code>Turn</code> as JSON. Ownership and the arguments are checked at the call; a
 conversation that is already running a turn raises <code>ConversationBusy</code> from the first <code>next</code>. Closing the
-iterator early cancels the turn and stores nothing.</p>
+iterator early cancels the turn and stores nothing. The step in flight still has to return first, and until then
+the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
+whose last step was in flight may still be stored.</p>
+<p>In the web app, a question stays in the box until its turn is stored, including over a reload; a sample question
+picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
+<strong>Stop</strong> or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
+server has accepted: coming back to the conversation shows it as running, with <strong>Stop</strong>.</p>
 <h2 id="ownership-and-retention">Ownership and retention</h2>
 <table>
 <thead>

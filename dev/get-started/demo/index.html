@@ -6700,7 +6700,8 @@ read.</p>
 writes uses <code>provider: replay</code>: the demo's guided questions are answered by the
 real pipeline from the model output recorded with the engine
 (<a href="../../configuration/llm/#replay-recorded-answers-no-key">the <code>replay</code> provider</a>).
-Any other question fails with <code>REPLAY_MISS</code> until you add a key. A key in the
+Any other question fails with <code>REPLAY_MISS</code> until you add a key. In <strong>Chat</strong> such a turn
+reads "No recorded answer for this question." and says where a key goes. A key in the
 environment is used first, then an Ollama daemon with a model pulled. The
 facade's <code>engine.add_demo()</code> does not touch the provider: it keeps the one the
 engine has, so a project answers the guided questions with no key only when its
