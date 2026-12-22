@@ -53,25 +53,21 @@ export function spineOf(spine, frame) {
 }
 
 // The stations, the node each one waits on, in the order a question reaches them.
-const STEPS = [
-  ["plan", "ast_planner"],
-  ["checks", "logical_validator"],
-  ["sql", "generator"],
-  ["rows", "executor"],
-];
+export const STATION_NODES = { plan: "ast_planner", checks: "logical_validator", sql: "generator", rows: "executor" };
 
-// While a question runs: a station whose step finished is done, the first one still waiting is live, the rest are
-// queued. Cost & time is the whole run, so it is live once the rows are in and done only when the result is back.
-export function liveStations(spine) {
+// While a question runs: a station whose step finished is done, the first one still waiting is live (`stopped` once
+// the stream has `ended`), the rest are queued. Cost & time is the whole run, so it is live once the rows are in and
+// done only when the result is back.
+export function liveStations(spine, ended = false) {
   const states = {};
   let live = false;
-  for (const [station, node] of STEPS) {
+  for (const [station, node] of Object.entries(STATION_NODES)) {
     if (spine.finished.includes(node)) states[station] = "done";
     else if (!live) {
-      states[station] = "busy";
+      states[station] = ended ? "stopped" : "busy";
       live = true;
     } else states[station] = "queued";
   }
-  states.cost = live ? "queued" : "busy";
+  states.cost = live ? "queued" : ended ? "stopped" : "busy";
   return states;
 }

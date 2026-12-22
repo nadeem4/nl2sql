@@ -60,12 +60,36 @@ export function statusLine(turn, open = true) {
   }
 }
 
+const PROGRESS = { chart: "Charting", diagram: "Drawing", report: "Writing report", dashboard_pin: "Pinning", dashboard_edit: "Editing" };
+
+export const progressLabel = (name) => PROGRESS[name] || "Running";
+
+// What a screen reader is told about the latest run: `running`, or how it ended (`kind` as `sendTurn` returns it).
+export function statusText(run) {
+  if (!run) return "";
+  if (run.running) return "Running";
+  const status = run.turn && run.turn.status;
+  if (run.kind === "stopped" || status === "stopped") return "Stopped";
+  if (status === "answered") return "Answer ready";
+  return (run.turn && statusLine(run.turn)) || "The answer failed";
+}
+
+// The server's retry re-runs the conversation's last asked question, so a turn that failed before asking has its
+// own words sent again instead.
+export function retryOf(turn, conversation) {
+  const turns = (conversation && conversation.turns) || [];
+  const last = turns.length > 0 && turns[turns.length - 1].index === turn.index;
+  if (!last || !["error", "stopped"].includes(turn.status)) return null;
+  if (askSteps(turn).some((s) => s.question)) return { rerun: true };
+  return turn.kind === "message" ? { text: turn.text } : null;
+}
+
 // The turn's own error, else that of the first step that failed or reached a limit, with the provider the run recorded.
 // Only a turn that reached no step can say nothing ran.
 function errorOf(turn) {
   const steps = turn.steps || [];
   if (turn.error) return { ...turn.error, nothingRan: !steps.length };
-  const failed = steps.find((s) => s.error || s.status === "stopped");
+  const failed = steps.find((s) => s.status === "stopped" || (turn.status !== "stopped" && s.error));
   const [recorded] = (failed && failed.result && failed.result.errors) || [];
   if (turn.status === "stopped") return recorded ? { ...recorded, code: recorded.error_code } : null;
   return failed ? { ...failed.error, provider: recorded && recorded.provider } : { message: "The turn failed." };

@@ -101,7 +101,7 @@ export default function NodeInspector({ name, trace, loading, error, onClose }) 
         <p className="inspect-sum">
           {loading ? "Reading the trace" : error ? null : `${runs.length} ${runs.length === 1 ? "run" : "runs"}`}
         </p>
-        <button className="inspect-close" onClick={close}>Close</button>
+        <button className="chat-btn chat-quiet" onClick={close}>Close</button>
       </div>
       {error && <p className="fault">Could not read the trace: {error}</p>}
       {!loading && !error && !runs.length && <p className="station-note">This node has no record in the trace.</p>}

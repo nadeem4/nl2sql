@@ -19,7 +19,7 @@ function Request({ record, busy, own, onGrant, onDeny }) {
           ))}
         </dl>
       )}
-      {r.sql && <SqlCard sql={r.sql} plan={r.plan} />}
+      {r.sql && <SqlCard sql={r.sql} />}
       {own
         ? <p className="page-note">You asked this. Someone with an approver role has to decide it.</p>
         : (

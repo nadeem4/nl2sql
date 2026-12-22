@@ -29,8 +29,8 @@ export default function Clarify({ clarification, disabled, onPick, onSaveChoice 
           <li key={option.id} className="clarify-option">
             <p className="clarify-label">{option.label}</p>
             <div className="clarify-actions">
-              <button type="button" className="ask" disabled={disabled} onClick={() => onPick(option)}>Use this reading</button>
-              <button type="button" className="rate-btn" disabled={disabled || filed === option.id} onClick={() => remember(option)}>
+              <button type="button" className="chat-send" disabled={disabled} onClick={() => onPick(option)}>Use this reading</button>
+              <button type="button" className="chat-btn" disabled={disabled || filed === option.id} onClick={() => remember(option)}>
                 {filed === option.id ? "Sent for review" : "Remember this meaning"}
               </button>
             </div>

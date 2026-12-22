@@ -29,8 +29,8 @@ export function thrownFault(e, meta) {
 
 export function endedFault(sent, inBox) {
   let next = "Try again.";
-  if (sent.text) next = inBox ? "Your question is still in the box. Ask again." : "Ask the question above again.";
-  return plain(next, "The connection ended before the answer arrived.");
+  if (sent.text) next = inBox ? "Your question is still in the box below." : "Ask the question above again.";
+  return plain(`The connection ended before the answer arrived. ${next}`);
 }
 
 const LOADS = [

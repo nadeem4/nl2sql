@@ -69,3 +69,9 @@ test("the stations follow the finished steps: done, then the first waiting one l
   });
   assert.equal(liveStations({ finished: ["ast_planner", "logical_validator", "generator", "executor"] }).cost, "busy");
 });
+
+test("a turn that was cut off shows its running step as stopped", () => {
+  const spine = run(frame("node.finished", { node: "ast_planner", seconds: 1 }));
+  assert.equal(liveStations(spine, true).checks, "stopped");
+  assert.equal(liveStations(spine, false).checks, "busy");
+});

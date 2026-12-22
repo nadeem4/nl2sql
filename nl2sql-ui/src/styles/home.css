@@ -80,6 +80,7 @@
 .path-key-mark + .path-key-mark, .path-key-mark ~ .path-key-mark { margin-left: var(--sp-4); }
 @media (prefers-reduced-motion: no-preference) {
   .path::before { animation: grow 640ms var(--ease-out) both; }
+  @keyframes mark-fill { from { opacity: 0; transform: scale(.6); } }
   .path-mark { animation: mark-fill var(--dur-enter) var(--ease-out) both; animation-delay: calc(120ms + var(--i, 0) * 110ms); }
   .path-step:nth-child(2) .path-mark { --i: 1; }
   .path-step:nth-child(3) .path-mark { --i: 2; }

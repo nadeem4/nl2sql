@@ -62,6 +62,8 @@
 .rows-table th.num, .rows-table td.num { text-align: right; }
 .rows-table td.num { font-family: var(--mono); }
 .rows-table td.null { font-family: var(--mono); font-size: var(--fs-1); color: var(--ink-3); }
+/* Long text wraps, so it cannot push the number columns out of view. */
+.rows-table td.long { white-space: normal; min-width: 22ch; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
 .rows-table td.barcell-td { width: 50%; min-width: 180px; }
 .barcell { display: grid; grid-template-columns: minmax(48px, 1fr) var(--num-w, 7ch); gap: var(--sp-3); align-items: center; }
 .barcell > span:last-child { text-align: right; }
@@ -148,7 +150,6 @@ ol.chips.picks li { border-color: color-mix(in srgb, var(--accent) 45%, var(--ru
 
 @media (prefers-reduced-motion: no-preference) {
   .bar i { animation: grow var(--dur-data) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
-  .inspect { animation: arrive var(--dur-enter) var(--ease-out) both; }
 }
 
 @media (max-width: 640px) {
