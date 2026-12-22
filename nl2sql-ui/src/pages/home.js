@@ -3,7 +3,7 @@
 // is the model's, the checks and the SQL are code, a guided question replays
 // without a key only when the server has a recording for it.
 
-import { recordedQuestions } from "./firstRun.js";
+import { recordedQuestions } from "../shared/lib/firstRun.js";
 import { guidedGroups } from "./questions.js";
 
 export const REPO = "https://github.com/nadeem4/nl2sql";

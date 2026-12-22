@@ -1,5 +1,5 @@
-import { hashFor } from "../router.js";
-import { needsKey } from "../pages/firstRun.js";
+import { hashFor } from "../shared/lib/router.js";
+import { needsKey } from "../shared/lib/firstRun.js";
 import { withStep } from "./generate.js";
 
 // The guided dashboard builder: which sources, which chips, which tiles, then the build job.

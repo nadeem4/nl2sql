@@ -3,7 +3,7 @@ import {
   arrange, deleteDashboard, listDashboards, listWorkspaces, moveDashboard, openDashboard, pinDashboard,
   refreshDashboard, removeTile, renameDashboard, renameTile, setFilters, setSchedule, setTileChart,
 } from "../api/dashboards.js";
-import { hashFor } from "../router.js";
+import { hashFor } from "../shared/lib/router.js";
 import MyAnswers from "../answers/MyAnswers.jsx";
 import Grid from "../dashboards/Grid.jsx";
 import Filters from "../dashboards/Filters.jsx";

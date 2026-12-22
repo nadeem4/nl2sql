@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { listDatasources } from "../api/chat.js";
+import { listDatasources } from "../shared/api/datasources.js";
 import { startDashboardJob } from "../api/dashboards.js";
 import { cancelJob, followJob, listJobs } from "../api/jobs.js";
 import JobProgress from "../components/JobProgress.jsx";

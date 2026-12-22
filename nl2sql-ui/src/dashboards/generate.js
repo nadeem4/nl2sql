@@ -1,4 +1,4 @@
-import { hashFor } from "../router.js";
+import { hashFor } from "../shared/lib/router.js";
 
 // Generate a starter dashboard for a datasource: `POST /jobs/dashboard`, followed to its end. It builds from what the
 // project already knows and calls no model. Kept out of the component so it can be tested with a fake fetch.

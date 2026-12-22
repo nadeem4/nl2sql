@@ -2,7 +2,7 @@ import React from "react";
 import { countModelSteps, pipelineRows, recordingShown, stepChip } from "./pipeline.js";
 import { pipelinePhases, stepStates, waterfall } from "./pipelinePhases.js";
 import { providerName } from "../lib/settings.js";
-import { secs } from "../lib/runState.js";
+import { secs } from "../shared/lib/time.js";
 import { DOCS } from "./home.js";
 
 // What runs a question. The page exists because the engine's one claim -- the

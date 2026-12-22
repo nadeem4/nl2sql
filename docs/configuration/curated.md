@@ -400,7 +400,7 @@ written: export the proposals and edit by hand. See
 - Facade: `packages/nl2sql/src/nl2sql/api/curated_api.py`
 - Command: `nl2sql-cli/src/nl2sql_cli/commands/curated.py`
 - The demo's verified queries: `CHINOOK_VERIFIED_QUERIES` in `packages/nl2sql/src/nl2sql/datasets/chinook.py`
-- The web app badge: `verifiedSource()` in `nl2sql-ui/src/outputs/results.js`
+- The web app badge: `verifiedSource()` in `nl2sql-ui/src/shared/ui/outputs/results.js`
 - Matching and running: `packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/`
 - Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue and the
   canonical writer: `packages/nl2sql/src/nl2sql/review/`

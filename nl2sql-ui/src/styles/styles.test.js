@@ -4,10 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// The stylesheet is split into styles/*.css; index.css lists them in cascade
+// The stylesheet is split into one file per area; index.css lists them in cascade
 // order, and the tests read them as the one sheet they were before the split.
 const folder = new URL("./", import.meta.url);
-const parts = [...readFileSync(new URL("index.css", folder), "utf8").matchAll(/@import "\.\/([^"]+)"/g)].map((m) => m[1]);
+const parts = [...readFileSync(new URL("index.css", folder), "utf8").matchAll(/@import "([^"]+)"/g)].map((m) => m[1]);
 const css = parts.map((name) => readFileSync(new URL(name, folder), "utf8")).join("\n");
 
 // Every rule as { selector, body, at }: `at` is the at-rule preludes around it,

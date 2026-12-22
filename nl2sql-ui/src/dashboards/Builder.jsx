@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { listDatasources } from "../api/chat.js";
+import { listDatasources } from "../shared/api/datasources.js";
 import { builderOptions, proposeTiles, startBuildJob } from "../api/dashboards.js";
 import { cancelJob, followJob } from "../api/jobs.js";
 import { getMeta } from "../api/meta.js";
-import { answerDate } from "../chat/answers.js";
+import { answerDate } from "../shared/lib/answers.js";
 import JobProgress from "../components/JobProgress.jsx";
 import { readKeys } from "../lib/hostedKey.js";
 import {

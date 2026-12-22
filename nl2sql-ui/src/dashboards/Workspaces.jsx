@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createWorkspace, deleteWorkspace, renameWorkspace } from "../api/dashboards.js";
-import { hashFor } from "../router.js";
+import { hashFor } from "../shared/lib/router.js";
 
 // The left column: workspaces, the saved dashboards of the chosen one, and the drafts waiting to be pinned. A
 // workspace is deleted only when it is empty; the server says so otherwise and the page shows its sentence.
