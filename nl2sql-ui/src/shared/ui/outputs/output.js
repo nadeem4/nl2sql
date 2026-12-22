@@ -1,4 +1,4 @@
-// Which renderer shows a chat tool's `ToolOutput` (nl2sql/conversations/models.py): chart, mermaid, markdown or
+// Which renderer shows a chat tool's `ToolOutput` (nl2sql/chat/models.py): chart, mermaid, markdown or
 // json. A kind the page does not know is shown as plain text rather than dropped.
 const KINDS = ["chart", "mermaid", "markdown", "json"];
 

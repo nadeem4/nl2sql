@@ -1,5 +1,11 @@
+import pathlib
+import sys
+
 import pytest
 from demo_support import build_demo_project
+
+# The unit test files import helpers from each other across these two folders.
+sys.path += [str(pathlib.Path(__file__).parent / part) for part in ("unit", "unit/chat")]
 
 _INTEGRATION_DIRS = (
     "packages/nl2sql/tests/integration/",

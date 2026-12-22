@@ -1,19 +1,22 @@
-"""``engine.conversations``: a model-led conversation over the database.
+"""``engine.conversations``, a model-led conversation over the database, and ``engine.chat_tools``, the tools
+a conversation can call.
 
-The logic is ``nl2sql.conversations.api``. Every
-method takes the caller keyword-only and required, so an app that forgot it fails closed.
+The logic is ``nl2sql.chat.service``. Every method of a conversation takes the caller keyword-only and
+required, so an app that forgot it fails closed.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Sequence, Union
 
-from nl2sql.conversations.api import Conversations
-from nl2sql.conversations.models import Conversation, ConversationInfo, Turn
+from nl2sql.chat.models import Conversation, ConversationInfo, Turn
+from nl2sql.chat.runner import describe
+from nl2sql.chat.service import Conversations
+from nl2sql.chat.tools import ChatToolInfo
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 
 if TYPE_CHECKING:
-    from nl2sql.api.query_api import QueryResult
+    from nl2sql import QueryResult
     from nl2sql.public_api import NL2SQL
     from nl2sql.common.cancellation import CancellationToken
     from nl2sql.hooks.approval import Approval
@@ -96,3 +99,15 @@ class ConversationsAPI:
     def delete(self, conversation_id: str, *, user_context: UserContext) -> None:
         """Deletes it and its turns; its results stay until their own retention."""
         self._service.delete(conversation_id, user_context=user_context)
+
+
+class ChatToolsAPI:
+    """``engine.chat_tools``. Internal: reach it through ``NL2SQL``."""
+
+    def __init__(self, ctx: Runtime):
+        self._ctx = ctx
+
+    def list(self) -> List[ChatToolInfo]:
+        """The enabled chat tools, in the order ``chat_tools:`` names them: name, description and the JSON
+        Schema of their arguments. ``ask`` is the conversation's own and is not listed."""
+        return describe(self._ctx.chat_tools)

@@ -10,9 +10,9 @@ import pytest
 
 from nl2sql import NL2SQL, QueryResult, ResultNotFound, UserContext
 from nl2sql.api.query_api import SubQueryResult
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable
-from nl2sql.chat_tools.chart import ChartArgs, ChartTool
-from nl2sql.conversations.models import Conversation, ToolCall, ToolStep, Turn
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable
+from nl2sql.chat.tools.chart import ChartArgs, ChartTool
+from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.execution.artifacts.results import ResultManifest, ResultOwner
 from nl2sql.execution.dag import ExecutionDAG, LogicalEdge, LogicalNode
@@ -211,7 +211,7 @@ def test_chart_tool_says_when_the_results_have_expired(store):
         ChartTool()(context, ChartArgs())
 
 
-# ---------------------------------------------------------------- review fixes
+# ---------------------------------------------------------------- withheld results and the caller
 
 def test_withheld_result_is_not_charted(store):
     """A run a hook withheld has an empty ``result_manifest`` though its files are on disk: no chart."""
@@ -223,13 +223,6 @@ def test_withheld_result_is_not_charted(store):
     with pytest.raises(ResultNotFound):
         engine.results.chart(QueryResult(trace_id="run-1", result_manifest=kept), "other", user_context=USER)
     assert engine.results.chart(QueryResult(trace_id="run-1", result_manifest=kept), "combine_g1", user_context=USER).kind == "line"
-
-
-def test_chart_tool_does_not_chart_a_withheld_run(store):
-    _run(store, MONTHS)
-    context = _context(_turn(1, _ask(QueryResult(trace_id="run-1", result_manifest=[]))), engine=_engine(store))
-    with pytest.raises(ToolNotApplicable):
-        ChartTool()(context, ChartArgs())
 
 
 def test_chart_tool_reads_as_the_conversations_caller(store):

@@ -10,7 +10,7 @@ from typing import ClassVar, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable, ToolOutput
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 
 
 class DashboardPinArgs(BaseModel):

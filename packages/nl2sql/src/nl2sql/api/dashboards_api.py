@@ -15,7 +15,7 @@ from nl2sql.api.types import TileProgress
 from nl2sql.approvals.api import Approvals
 from nl2sql.common.cancellation import CancellationToken
 from nl2sql.common.errors import ApprovalNotFound, NotIndexed
-from nl2sql.conversations.models import Conversation
+from nl2sql.chat import Conversation
 from nl2sql.dashboards.api import Dashboards
 from nl2sql.dashboards.builder import BuilderOptions, BuildReport, TileProposal
 from nl2sql.dashboards.models import (
@@ -328,7 +328,7 @@ class DashboardsAPI:
             MissingProviderKey: a new question without a key for the model.
             NotIndexed: the datasource has no index, or the caller cannot reach it.
         """
-        from nl2sql.conversations.api import Conversations
+        from nl2sql.chat import Conversations
 
         return self._service.builder.build(
             self._source(datasource_id, user_context), tiles, user_context, conversations=Conversations(self._ctx, None),

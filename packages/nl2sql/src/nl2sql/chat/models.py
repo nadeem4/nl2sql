@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Literal, Optional, Union
 from pydantic import Field, model_validator
 
 from nl2sql.api.query_api import QueryResult
-from nl2sql.clarify.models import ClarificationRequest
+from nl2sql.clarify import ClarificationRequest
 from nl2sql.common.strict import StrictModel
 from nl2sql.services.callbacks.token_handler import QuestionUsage
 
@@ -26,7 +26,7 @@ class ToolCall(StrictModel):
 
 class ToolOutput(StrictModel):
     """What a chat tool returns. Defined here so a stored step can hold one without this module importing
-    ``nl2sql.chat_tools`` (which imports ``Conversation``); tool authors import it from ``nl2sql.chat_tools``."""
+    ``nl2sql.chat.tools`` (which imports ``Conversation``); tool authors import it from ``nl2sql.chat.tools``."""
 
     kind: Literal["chart", "mermaid", "markdown", "json"]
     title: str

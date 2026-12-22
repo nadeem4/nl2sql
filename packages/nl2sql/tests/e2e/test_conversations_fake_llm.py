@@ -1,7 +1,7 @@
 """``engine.conversations`` end to end on the demo databases, with the fake model.
 
 The conversation agent and the pipeline's agents are all the fake server; an ``ask`` step is the real run
-through the planner, validator and executor. The unit tests (``tests/unit/test_conversations.py``) cover the
+through the planner, validator and executor. The unit tests (``tests/unit/chat/test_conversations.py``) cover the
 loop with canned runs.
 """
 from __future__ import annotations

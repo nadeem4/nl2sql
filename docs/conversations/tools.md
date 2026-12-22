@@ -103,7 +103,7 @@ A tool is a class with `interface_version = 1`, a one-line `description` the mod
 `args_model` (a pydantic model that must forbid extra keys, or the engine refuses it when it is built; its JSON Schema is shown to the model) and
 `__call__(ctx: ToolContext, args) -> ToolOutput`. It is built with no arguments. It reaches the engine only
 through the public `NL2SQL` facade in `ctx.engine`, and may import only the top-level `nl2sql` and
-`nl2sql.chat_tools`. Register it under the `nl2sql.chat_tools` entry point group, or with
+`nl2sql.chat.tools`. Register it under the `nl2sql.chat_tools` entry point group, or with
 `registry.add_chat_tool(name, cls)`, and name it in `chat_tools:` in `nl2sql.yaml`. The name `ask` is taken.
 
 ```python
@@ -111,7 +111,7 @@ from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable, ToolOutput
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 
 
 class CountArgs(BaseModel):

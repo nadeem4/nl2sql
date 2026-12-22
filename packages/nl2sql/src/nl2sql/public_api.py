@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, Optional, Seque
 if TYPE_CHECKING:
     from nl2sql.api.api_keys_api import ApiKeysAPI
     from nl2sql.approvals.api import Approvals
-    from nl2sql.api.chat_tools_api import ChatToolsAPI
-    from nl2sql.api.conversations_api import ConversationsAPI
+    from nl2sql.chat.facade import ChatToolsAPI, ConversationsAPI
     from nl2sql.api.curated_api import CuratedAPI
     from nl2sql.api.answers_api import AnswersAPI
     from nl2sql.api.dashboards_api import DashboardsAPI
@@ -219,14 +218,14 @@ class NL2SQL:
     def conversations(self) -> "ConversationsAPI":
         """Model-led conversations over the database: ``start``, ``ask``, ``stream``, ``retry``, ``tool``,
         ``ask_only``, ``report``, ``get``, ``list``, ``delete``. Every method takes the caller."""
-        from nl2sql.api.conversations_api import ConversationsAPI
+        from nl2sql.chat.facade import ConversationsAPI
 
         return ConversationsAPI(self._runtime, self)
 
     @cached_property
     def chat_tools(self) -> "ChatToolsAPI":
         """The chat tools a conversation can call: ``list``."""
-        from nl2sql.api.chat_tools_api import ChatToolsAPI
+        from nl2sql.chat.facade import ChatToolsAPI
 
         return ChatToolsAPI(self._runtime)
 

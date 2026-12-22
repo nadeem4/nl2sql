@@ -14,7 +14,7 @@ from typing import Any, List, Optional, Sequence
 
 from nl2sql import ResultNotFound
 from nl2sql.common.errors import InvalidArgument
-from nl2sql.conversations.models import Conversation, ToolStep, Turn
+from nl2sql.chat.models import Conversation, ToolStep, Turn
 
 ROW_LIMIT = 20
 

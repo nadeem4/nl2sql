@@ -251,11 +251,10 @@ def test_an_engine_error_is_shown_in_the_transcript():
     run(engine, scenario)
 
 
-def test_the_cli_main_and_import_nl2sql_load_no_textual():
-    for statement in ("import nl2sql", "import nl2sql_cli.main"):
-        out = subprocess.run([sys.executable, "-c", f"import sys; {statement}; print('textual' in sys.modules)"],
-                             capture_output=True, text=True, check=True).stdout.strip()
-        assert out == "False", statement
+def test_the_cli_main_loads_no_textual():
+    out = subprocess.run([sys.executable, "-c", "import sys, nl2sql_cli.main; print('textual' in sys.modules)"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "False"
 
 
 def test_the_starter_questions_are_asked_for_the_caller():

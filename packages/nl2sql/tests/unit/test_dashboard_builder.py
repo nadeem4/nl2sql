@@ -471,7 +471,7 @@ def test_the_cancel_token_reaches_the_question(engine, monkeypatch):
         seen.append(kwargs.get("cancellation_token"))
         raise InvalidArgument("stop here")
 
-    monkeypatch.setattr("nl2sql.conversations.api.Conversations.ask_only", ask_only)
+    monkeypatch.setattr("nl2sql.chat.service.Conversations.ask_only", ask_only)
     token = CancellationToken()
 
     with pytest.raises(NoTiles):

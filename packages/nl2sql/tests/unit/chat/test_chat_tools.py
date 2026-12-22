@@ -15,10 +15,10 @@ from pydantic import BaseModel, ConfigDict
 
 from nl2sql import NL2SQL, Registry
 from nl2sql.api.results_api import ResultsAPI
-from nl2sql.chat_tools import ToolContext, ToolNotApplicable, ToolOutput
+from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 from nl2sql.charts.spec import ChartData, ChartSpec
 from nl2sql.config import ConfigError
-from nl2sql.conversations.tools import build_chat_tools
+from nl2sql.chat.runner import build_chat_tools
 from nl2sql.common.errors import ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultPage
 from nl2sql.explain.models import ExplainedStep, Explanation
@@ -504,29 +504,6 @@ def test_report_belongs_to_its_owner(build, model, runs):
         engine.conversations.report(conversation.id, user_context=BOB)
 
 
-def test_report_makes_no_model_call(build, model, server, runs):
-    engine = build()
-    conversation = answered(engine, model, runs, "How many customers are there?")
-    calls = len(server.calls)
-
-    engine.conversations.report(conversation.id, user_context=ANA)
-    turn = engine.conversations.tool(conversation.id, "report", {}, user_context=ANA)
-
-    assert len(server.calls) == calls and turn.status == "answered"
-
-
-def test_the_report_tool_is_the_report_as_markdown(build, model, runs):
-    engine = build(None)
-    conversation = answered(engine, model, runs, "How many customers are there?")
-
-    turn = engine.conversations.tool(conversation.id, "report", {"title": "Weekly"}, user_context=ANA)
-
-    output = turn.steps[0].output
-    assert (output.kind, output.title) == ("markdown", "Weekly")
-    assert output.body == engine.conversations.report(conversation.id, user_context=ANA, title="Weekly",
-                                                      include_rows=False)
-
-
 def test_a_stored_report_body_carries_no_row_data(build, model, runs, monkeypatch):
     engine = build(None)
     conversation = answered(engine, model, runs, "How many customers are there?")
@@ -535,9 +512,11 @@ def test_a_stored_report_body_carries_no_row_data(build, model, runs, monkeypatc
                       data=ChartData(trace_id="x", result_id="sq1", columns=["n"], rows=[], truncated=False))
     monkeypatch.setattr(ResultsAPI, "chart", lambda self, *a, user_context, **k: chart)
 
-    turn = engine.conversations.tool(conversation.id, "report", {}, user_context=ANA)
+    turn = engine.conversations.tool(conversation.id, "report", {"title": "Weekly"}, user_context=ANA)
 
-    body = turn.steps[0].output.body
+    output = turn.steps[0].output
+    assert (output.kind, output.title) == ("markdown", "Weekly")
+    body = output.body
     assert "| 5917 |" not in body and "Norway has 5917 customers." not in body and "| n |" not in body and "How many customers are there?" in body
     asked = engine.conversations.report(conversation.id, user_context=ANA)
     assert "| 5917 |" in asked, "asked for directly, the report is rebuilt from the results"

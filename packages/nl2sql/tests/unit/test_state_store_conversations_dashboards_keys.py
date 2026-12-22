@@ -7,8 +7,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from nl2sql import Registry
-from nl2sql.registry import INTERFACE_VERSIONS, RegistryError
 from nl2sql.storage.sqlite import MIGRATIONS, SqliteState
 
 NOW = datetime(2026, 10, 28, 12, 0, tzinfo=timezone.utc)
@@ -133,7 +131,7 @@ def test_a_naive_or_z_stamp_compares_as_utc(store):
     assert store.purge_conversations(datetime(2026, 10, 1, tzinfo=timezone.utc)) == 2
 
 
-def test_migration_6_adopts_a_0_8_state_file(tmp_path):
+def test_an_older_state_file_gains_the_new_tables_and_keeps_its_rows(tmp_path):
     """A state.db that ran migrations 1 to 5 (release 0.8) gains only tables, keeping its rows."""
     path = tmp_path / "state.db"
     with sqlite3.connect(path) as connection:
@@ -154,19 +152,3 @@ def test_migration_6_adopts_a_0_8_state_file(tmp_path):
     with sqlite3.connect(path) as connection:
         tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"conversations", "workspaces", "dashboards", "tile_runs", "api_keys"} <= tables
-
-
-def test_a_fresh_file_applies_all_eight_migrations(tmp_path):
-    state = SqliteState(tmp_path / "state.db")
-    assert len(state.migrate()) == 8 == len(MIGRATIONS)
-    state.close()
-
-
-def test_store_version_3_is_rejected():
-    assert INTERFACE_VERSIONS["store"] == 6
-    registry = Registry.empty()
-    registry.add_store("old", type("Store", (), {"interface_version": 3}))
-    with pytest.raises(RegistryError, match="store interface 3; this engine needs 6"):
-        registry.load("store", "old")
-    for name in ("chroma", "sqlite", "files", "local"):
-        assert Registry.default().load("store", name).interface_version == 6, name

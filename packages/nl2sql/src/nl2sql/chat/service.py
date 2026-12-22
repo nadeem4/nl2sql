@@ -19,18 +19,18 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Unio
 
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.api.results_api import ResultsAPI
-from nl2sql.clarify.models import ClarificationChoice, ClarificationRequest
+from nl2sql.clarify import ClarificationChoice, ClarificationRequest
 from nl2sql.common.cancellation import CancellationToken
 from nl2sql.common.context import current_conversation_id
 from nl2sql.common.errors import ConversationBusy, DashboardNotFound, ErrorCode, InvalidArgument
-from nl2sql.conversations.agent import (
+from nl2sql.chat.agent import (
     ConversationAgent, block, check_call, checked_step, dashboard_view, ASK_SPEC, AskArgs,
 )
-from nl2sql.conversations.models import Conversation, ConversationInfo, ToolCall, ToolStep, Turn, TurnKind, TurnStatus
-from nl2sql.conversations.report import build_report
-from nl2sql.conversations.store import ConversationStore, owner_of, strip_output_rows, strip_rows
-from nl2sql.conversations.tools import ChatToolRunner
-from nl2sql.dashboards.store import DashboardStore
+from nl2sql.chat.models import Conversation, ConversationInfo, ToolCall, ToolStep, Turn, TurnKind, TurnStatus
+from nl2sql.chat.report import build_report
+from nl2sql.chat.store import ConversationStore, strip_output_rows, strip_rows
+from nl2sql.chat.runner import ChatToolRunner
+from nl2sql.dashboards import DashboardStore
 from nl2sql.events import STREAM_EVENTS, RunScope
 from nl2sql.events.catalog import ChatToolCalled, ConversationStarted, ConversationStep, ConversationTurn
 from nl2sql.hooks.approval import Approval
@@ -39,6 +39,7 @@ from nl2sql.llm.failures import classify_provider_error
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import RequestLLMs, use_llm_override, use_request_llms
 from nl2sql.llm.wires import StructuredOutputError
+from nl2sql.ownership import owner_of
 from nl2sql.pipeline.runtime import usage_prices
 from nl2sql.policies import UserContext
 from nl2sql.services.callbacks.token_handler import TokenUsageCallback
@@ -102,9 +103,7 @@ class Conversations:
               dashboard_id: Optional[str] = None) -> Conversation:
         owner = self._owner(user_context)
         if dashboard_id is not None:
-            doc = self._ctx.state.get_dashboard(dashboard_id)
-            if doc is None or (doc.get("tenant_id"), doc.get("user_id")) != owner:
-                raise DashboardNotFound(f"No dashboard '{dashboard_id}' for this caller.")
+            DashboardStore(self._ctx.state).get(dashboard_id, owner)
         now = datetime.now(timezone.utc)
         conversation = Conversation(id=secrets.token_urlsafe(16), tenant_id=owner[0], user_id=owner[1],
                                     title="New conversation", datasource_id=datasource_id,
@@ -239,7 +238,7 @@ class Conversations:
         ttl = int(self._ctx.settings.pipeline.timeout_s * self._settings.max_tool_calls) + 10
         with ExitStack() as stack:
             try:
-                stack.enter_context(self._ctx.state.lock(f"conversation:{conversation_id}", ttl))
+                stack.enter_context(self._store.locked(conversation_id, ttl))
             except RuntimeError as exc:
                 raise ConversationBusy(f"Conversation '{conversation_id}' is running a turn. {exc}") from exc
             yield
