@@ -35,10 +35,10 @@ on the command, and the container's `CMD` passes them.
 A visitor does not need a key to see the demo work. The guided questions are
 answered from **recordings of real runs**: every model step's actual reply to
 each guided question, captured once from a Claude model and shipped in the wheel
-at `nl2sql/datasets/recordings/chinook.json` (none ship until the first
-recording run below has been made and merged). At start-up the hosted server loads
-them into a replay server on loopback (the same `FakeLLMServer` local replay
-mode uses) and, for a question that carries no key:
+at `nl2sql/datasets/recordings/chinook.json`. The hosted server configures the
+[`replay` provider](../configuration/llm.md#replay-recorded-answers-no-key),
+which answers in process from these recordings, for a question that carries no
+key:
 
 - **a guided question with a recording** runs the whole pipeline -- retrieval,
   the checks, SQL generation and the query against the sample database are all
@@ -63,8 +63,7 @@ file says which provider and model answered (`{"provider": "anthropic", "model":
 "claude-opus-5", "recordings": [...]}`; a bare list, the older format, still
 loads and names none). The hosted server's own config falls back to an OpenAI
 default, so without this a keyless visitor would be told a model produced the
-answer that did not. Instead, a keyless replay asks the replay server for the
-recorded model, which echoes it, so every call in the run's usage ledger -- and
+answer that did not. Instead, the replay provider reports the recorded model, so every call in the run's usage ledger -- and
 the Debug pane and the trace with it -- names `claude-opus-5`. `GET /meta` and
 `GET /about` report the same `recorded_with`, and the Pipeline page shows
 that model on each model step, tagged **recorded**, until the visitor adds a
@@ -127,13 +126,17 @@ deliberate act, never part of CI. Either:
   spent. No question starts with less than 0.50 dollars left and no model call
   starts within 0.25 dollars of the cap, so the total passes the cap only if
   the calls already in flight cost more than 0.25 dollars; a failed call whose
-  provider reports no token usage is not counted. A run stopped by the cap
-  keeps the old recordings of every question it did not finish. A run that is
-  interrupted writes nothing, so the file stays as it was. It exits `0`
-  when every guided question was recorded, `1` when some were not, when the cap
-  stopped the run, or when the demo stopped before recording (its indexing
-  failed: the recorder refuses to record answers given against no index, and
-  nothing is written),
+  provider reports no token usage is not counted.
+
+  The file is saved after every conversation, with the old recordings of the
+  questions not yet reached, so a crash, Ctrl+C or the cap loses at most the
+  conversation in flight. A run that finishes leaves only its own recordings.
+  `--resume` keeps each conversation the file already holds the agent's steps
+  for, every message of it, and records the rest, the failed ones included;
+  `--max-usd` applies to that run alone. It exits `0` when every guided
+  question was recorded, `1` when some were not, when the cap stopped the run,
+  or when it failed, for example because the demo's indexing failed (the
+  recorder refuses to record answers given against no index),
   `2` with no key or without `langchain-anthropic`
   (`pip install "nl2sql-engine[anthropic]"`). Its output is safe to redirect
   to a file on Windows: it makes stdout and stderr UTF-8 before the demo prints

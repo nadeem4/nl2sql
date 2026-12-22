@@ -58,6 +58,11 @@ class Recording:
     payload: Any              # dict for structured outputs, str for plain
 
 
+def _turn_prefix(message: str) -> str:
+    """How the key of every conversation step recorded for ``message`` starts."""
+    return json.dumps(message, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + " (turn "
+
+
 class ReplayStore:
     """An ordered collection of :class:`Recording`, unique by ``(name, when)``.
 
@@ -115,18 +120,24 @@ class ReplayStore:
         else:
             self._recordings[existing] = recording
 
-    def update(self, other: "ReplayStore") -> None:
-        """Adds every recording of ``other``; the model it names wins over an unnamed one."""
+    def fill(self, other: "ReplayStore") -> None:
+        """Appends the recordings of ``other`` this store has none for, so its own are found first."""
         self.provider, self.model = self.provider or other.provider, self.model or other.model
         for recording in other._recordings:
-            self.add(recording)
+            if (recording.name, recording.when) not in self._index:
+                self.add(recording)
 
     def discard(self, question: str) -> None:
         """Drops every recording made for ``question``, a conversation step for it included; catch-alls (``when=None``) stay."""
-        turn = json.dumps(question, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + " (turn "
+        turn = _turn_prefix(question)
         self._recordings = [r for r in self._recordings
                             if r.when != question and not (r.when or "").startswith(turn)]
         self._index = {(r.name, r.when): i for i, r in enumerate(self._recordings)}
+
+    def stepped(self, messages: Iterable[str]) -> List[str]:
+        """The ``messages`` this store holds a conversation step for."""
+        steps = [r.when or "" for r in self._recordings if r.name == "ModelStep"]
+        return [m for m in messages if any(when.startswith(_turn_prefix(m)) for when in steps)]
 
     def covered(self, questions: Iterable[str]) -> List[str]:
         """The ``questions`` this store can start answering.
@@ -255,7 +266,10 @@ def packaged_store() -> ReplayStore:
     for entry in sorted(files("nl2sql.datasets").joinpath("recordings").iterdir(), key=lambda e: e.name):
         if not entry.name.endswith(".json"):
             continue
-        merged.update(ReplayStore.from_json(entry.read_text(encoding="utf-8")))
+        part = ReplayStore.from_json(entry.read_text(encoding="utf-8"))
+        merged.provider, merged.model = merged.provider or part.provider, merged.model or part.model
+        for recording in part._recordings:
+            merged.add(recording)
     return merged
 
 
