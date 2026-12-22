@@ -2913,13 +2913,13 @@ both read the rows from the results while their retention keeps them.</p>
 <code>args_model</code> (a pydantic model that must forbid extra keys, or the engine refuses it when it is built; its JSON Schema is shown to the model) and
 <code>__call__(ctx: ToolContext, args) -&gt; ToolOutput</code>. It is built with no arguments. It reaches the engine only
 through the public <code>NL2SQL</code> facade in <code>ctx.engine</code>, and may import only the top-level <code>nl2sql</code> and
-<code>nl2sql.chat_tools</code>. Register it under the <code>nl2sql.chat_tools</code> entry point group, or with
+<code>nl2sql.chat.tools</code>. Register it under the <code>nl2sql.chat_tools</code> entry point group, or with
 <code>registry.add_chat_tool(name, cls)</code>, and name it in <code>chat_tools:</code> in <code>nl2sql.yaml</code>. The name <code>ask</code> is taken.</p>
 <div class="highlight"><pre><span></span><code><a href="#__codelineno-0-1" id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassVar</span>
 <a href="#__codelineno-0-2" id="__codelineno-0-2" name="__codelineno-0-2"></a>
 <a href="#__codelineno-0-3" id="__codelineno-0-3" name="__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">ConfigDict</span>
 <a href="#__codelineno-0-4" id="__codelineno-0-4" name="__codelineno-0-4"></a>
-<a href="#__codelineno-0-5" id="__codelineno-0-5" name="__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">nl2sql.chat_tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolContext</span><span class="p">,</span> <span class="n">ToolNotApplicable</span><span class="p">,</span> <span class="n">ToolOutput</span>
+<a href="#__codelineno-0-5" id="__codelineno-0-5" name="__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">nl2sql.chat.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolContext</span><span class="p">,</span> <span class="n">ToolNotApplicable</span><span class="p">,</span> <span class="n">ToolOutput</span>
 <a href="#__codelineno-0-6" id="__codelineno-0-6" name="__codelineno-0-6"></a>
 <a href="#__codelineno-0-7" id="__codelineno-0-7" name="__codelineno-0-7"></a>
 <a href="#__codelineno-0-8" id="__codelineno-0-8" name="__codelineno-0-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">CountArgs</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
