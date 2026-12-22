@@ -18,7 +18,7 @@ import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Iterator, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Iterator, Optional, Tuple
 
 from nl2sql_sdk.policy import Grant, UserContext
 
@@ -165,6 +165,14 @@ class PolicyEngine:
         default = self.policies.default_role
         roles = (user.roles if user else []) or ([default] if default else [])
         return tuple(self._grants[role] for role in roles if role in self._grants)
+
+    def offered(self, user: UserContext, questions: List[str]) -> List[str]:
+        """The starter ``questions`` to offer ``user``: all of them unless every role of theirs lists its own."""
+        lists = [self.policies.roles[g.name].sample_questions for g in self.grants_for(user)
+                 if g.name in self.policies.roles]
+        if not lists or any(listed is None for listed in lists):
+            return questions
+        return [q for q in questions if any(q in listed for listed in lists)]
 
     def scope(self, user: Optional[UserContext], datasource_id: str) -> Scope:
         """What ``user`` may read in ``datasource_id``. Inside ``run()``, built once per caller and datasource."""

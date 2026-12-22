@@ -66,10 +66,12 @@ _ROLES = (CHINOOK_ROLES, SUPPORT_ROLES, WEBANALYTICS_ROLES)
 
 
 def _patterns(role: str, description: str) -> dict:
-    """One role's allow and deny patterns, merged across the three databases."""
+    """One role's patterns and starter questions, merged across the three databases."""
     allow = [p for roles in _ROLES for p in roles[role].get("allow", [])]
     deny = [p for roles in _ROLES for p in roles[role].get("deny", [])]
-    return {"description": description, "allow": allow, **({"deny": deny} if deny else {})}
+    starters = [q for roles in _ROLES for q in roles[role].get("sample_questions", [])]
+    return {"description": description, "allow": allow, **({"deny": deny} if deny else {}),
+            **({"sample_questions": starters} if starters else {})}
 
 
 # The demo's policies, one role across all three datasources. Admin sees

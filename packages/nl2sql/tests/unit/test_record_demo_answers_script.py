@@ -144,7 +144,7 @@ def test_record_script_keeps_only_the_conversation_messages_that_were_answered(t
 
     kept = module.record_conversations(Engine(), recorder, [[good], [bad], [clarify]])
 
-    assert kept == [good, clarify]
+    assert kept == {good: "answered", clarify: "needs_clarification"}
     assert [r.when for r in recorder.store._recordings] == [f'"{good}" (turn 1, step 1)',
                                                            f'"{clarify}" (turn 1, step 1)']
 
@@ -155,6 +155,6 @@ def test_the_chat_scripts_are_the_guided_questions_the_follow_ups_and_one_clarif
     module = _load()
     scripts = module.chat_scripts(list(DEMO_QUESTIONS))
 
-    assert scripts[: len(DEMO_QUESTIONS)] == [[q] for q in DEMO_QUESTIONS]
-    assert [s for s in scripts if len(s) == 2] == [list(p) for p in module.FOLLOW_UPS]
+    assert [s[0] for s in scripts[:-1]] == list(DEMO_QUESTIONS)
+    assert sorted(s for s in scripts if len(s) == 2) == sorted(list(p) for p in module.FOLLOW_UPS)
     assert scripts[-1] == [module.CLARIFICATION_QUESTION]

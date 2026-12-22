@@ -103,19 +103,37 @@ deliberate act, never part of CI. Either:
   environment; nothing prints the key), builds a fresh demo project, and runs
   the recorder with that key passed explicitly, so
   an exported OpenAI or OpenRouter key never wins. The script writes nothing to
-  the environment. The demo records through the recording proxy
-  on Anthropic's own wire with the Anthropic preset's default model, and writes
+  the environment. The recorder wraps Anthropic's client with the Anthropic
+  preset's default model, and writes
   `packages/nl2sql/src/nl2sql/datasets/recordings/chinook.json`, stamped with
-  the provider and the model the proxy saw requested. A question is
-  recorded only when its run succeeded -- rows, an answer, no error. A failed
-  run's recordings are dropped, because every model call is recorded as it
-  passes through the proxy and a run that failed in the aggregator would
-  otherwise still count (a real run once said "Recorded 20 of 20" with ten
-  failed). The file is written with the runs that succeeded, and every question
-  that was not recorded is listed with its error. It exits `0`
-  when every guided question was recorded, `1` when some were not or when the
-  demo stopped before recording (its indexing failed: the recorder
-  refuses to record answers given against no index, and nothing is written),
+  the provider and the model that answered.
+
+  Each guided question is asked as a **Chat** turn, so the conversation
+  agent's own steps are recorded along with the pipeline's; a question the turn
+  does not ask word for word is also run on its own, for `POST /query`. A
+  recording is keyed by the question, not by the role, so each question is
+  recorded once: as `viewer` (the hosted visitor's role) when that role is
+  offered it, and those first, else as `admin`. The recordings then replay for
+  the hosted visitor and for the local demo's admin.
+
+  A question counts as recorded only when its run succeeded (rows, an answer,
+  no error) and its Chat turn was answered. A failed run's recordings are
+  dropped, because every model call is recorded as it passes and a run that
+  failed in the aggregator would otherwise still count. The file is written
+  with the runs that succeeded, and every question that was not recorded is
+  listed.
+
+  A run spends at most `--max-usd` (5 dollars by default) and prints what it
+  spent. No question starts with less than 0.50 dollars left and no model call
+  starts within 0.25 dollars of the cap, so the total passes the cap only if
+  the calls already in flight cost more than 0.25 dollars; a failed call whose
+  provider reports no token usage is not counted. A run stopped by the cap
+  keeps the old recordings of every question it did not finish. A run that is
+  interrupted writes nothing, so the file stays as it was. It exits `0`
+  when every guided question was recorded, `1` when some were not, when the cap
+  stopped the run, or when the demo stopped before recording (its indexing
+  failed: the recorder refuses to record answers given against no index, and
+  nothing is written),
   `2` with no key or without `langchain-anthropic`
   (`pip install "nl2sql-engine[anthropic]"`). Its output is safe to redirect
   to a file on Windows: it makes stdout and stderr UTF-8 before the demo prints
@@ -133,8 +151,8 @@ release (see [Deployed by the release](#deployed-by-the-release)), not when
 their pull request merges.
 
 `tests/e2e/test_record_demo_answers_fake_llm.py` runs the whole chain -- the
-script, the proxy on the Anthropic wire, a keyless hosted visitor replaying the
-result -- against a stand-in provider, so it is tested with no key and nothing
+script, then a `viewer` and an `admin` Chat turn replaying the result -- against
+a stand-in provider, so it is tested with no key and nothing
 spent.
 
 ## What the visitor's key does, and does not do

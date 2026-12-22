@@ -312,7 +312,7 @@ class Client:
 
 
 # The scripted follow-up that scripts/record_demo_answers.py records after its question (FOLLOW_UPS there).
-FOLLOW_UP = ("Who are the top 5 customers by total spend?", "And the top 10?")
+FOLLOW_UP = ("Which artist has the most albums?", "And which has the fewest?")
 
 
 def check_conversation(client: Client, meta: Mapping) -> List[str]:

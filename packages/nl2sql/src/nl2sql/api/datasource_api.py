@@ -63,8 +63,12 @@ class DatasourcesAPI:
         raise DatasourceNotFound(f"Unknown datasource ID: {datasource_id}")
 
     def _shown(self, info: DatasourceInfo, user_context: Optional[UserContext]) -> DatasourceInfo:
-        """``info`` for ``user_context``: a failure's raw reason is for admins (and for no caller at all)."""
-        if user_context is None or info.reason is None:
+        """``info`` for ``user_context``: only the starter questions its roles offer, and a failure's raw reason
+        only for admins. With no caller, ``info`` in full."""
+        if user_context is None:
+            return info
+        info = replace(info, sample_questions=self._ctx.policy_engine.offered(user_context, info.sample_questions))
+        if info.reason is None:
             return info
         policies = self._ctx.policy_engine.policies
         if policies.allow_all or set(user_context.roles) & set(policies.admin_roles):

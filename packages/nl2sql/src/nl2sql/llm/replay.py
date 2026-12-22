@@ -16,7 +16,7 @@ import json
 import pathlib
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
@@ -114,6 +114,12 @@ class ReplayStore:
             self._recordings.append(recording)
         else:
             self._recordings[existing] = recording
+
+    def update(self, other: "ReplayStore") -> None:
+        """Adds every recording of ``other``; the model it names wins over an unnamed one."""
+        self.provider, self.model = self.provider or other.provider, self.model or other.model
+        for recording in other._recordings:
+            self.add(recording)
 
     def discard(self, question: str) -> None:
         """Drops every recording made for ``question``, a conversation step for it included; catch-alls (``when=None``) stay."""
@@ -249,10 +255,7 @@ def packaged_store() -> ReplayStore:
     for entry in sorted(files("nl2sql.datasets").joinpath("recordings").iterdir(), key=lambda e: e.name):
         if not entry.name.endswith(".json"):
             continue
-        part = ReplayStore.from_json(entry.read_text(encoding="utf-8"))
-        merged.provider, merged.model = merged.provider or part.provider, merged.model or part.model
-        for recording in part._recordings:
-            merged.add(recording)
+        merged.update(ReplayStore.from_json(entry.read_text(encoding="utf-8")))
     return merged
 
 
@@ -285,9 +288,12 @@ class Recorder:
     config resolves a key as it would for the upstream. ``store`` collects a
     recording per call, keyed by the structured-output name and the question
     the prompt carries; ``store.provider`` and ``store.model`` name what answered.
+    ``callbacks`` are added to every client, for a spend cap.
     """
 
-    def __init__(self, upstream: Any, store: Optional[ReplayStore] = None, *, provider: Optional[str] = None) -> None:
+    def __init__(self, upstream: Any, store: Optional[ReplayStore] = None, *, provider: Optional[str] = None,
+                 callbacks: Sequence[BaseCallbackHandler] = ()) -> None:
+        self.callbacks = list(callbacks)
         self.upstream = upstream
         self.store = store if store is not None else ReplayStore()
         self.provider = provider
@@ -302,7 +308,7 @@ class Recorder:
         client = self.upstream.create(agent)
         self.store.provider = self.provider or self.store.provider
         self.store.model = agent.model
-        client.callbacks = [*(client.callbacks or []), _Tap(self.store)]
+        client.callbacks = [*(client.callbacks or []), *self.callbacks, _Tap(self.store)]
         return client
 
 

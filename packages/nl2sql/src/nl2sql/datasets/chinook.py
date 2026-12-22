@@ -36,7 +36,14 @@ _CATALOG = ["Album", "Artist", "Genre", "MediaType", "Playlist", "PlaylistTrack"
 # ``nl2sql.datasets.demo`` merges the three into the demo's policies.
 CHINOOK_ROLES = {
     "analyst": {"allow": ["chinook"], "deny": ["chinook.main.Employee"]},
-    "viewer": {"allow": [f"chinook.main.{t}" for t in _CATALOG]},
+    "viewer": {
+        "allow": [f"chinook.main.{t}" for t in _CATALOG],
+        "sample_questions": [
+            "Which artist has the most albums?",
+            "What is the longest track in each genre?",
+            "Which playlists contain tracks from more than three genres?",
+        ],
+    },
 }
 
 # Chinook on its own, as the Chinook eval suite reads it. The demo project

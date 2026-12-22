@@ -188,6 +188,10 @@ datasources, so the policy check is visible without editing anything:
 | `analyst` | `allow: [chinook, support, webanalytics]`, `deny: [chinook.main.Employee, support.main.agents]` | everything except employee and support-agent records |
 | `viewer` | `allow:` the seven Chinook catalog tables and `webanalytics.main.devices`, `webanalytics.main.page_views`, `webanalytics.main.referrers` | no customer, invoice or ticket-message data, and no access to `support` at all |
 
+A role's `sample_questions` in `policies.yaml` are the starter questions it is
+offered: `viewer` is offered the four it can answer, and `admin` and `analyst`,
+which list none, are offered all of them.
+
 Ask the `viewer` role about customers and no model ever sees the `Customer`
 or `Invoice` tables: they are hidden from the planner, so the answer is that
 the connected data cannot answer the question. A plan that names a hidden
@@ -408,7 +412,10 @@ person must review each draft, approve it and run `engine.evals.regenerate`
 before it runs; see
 [Feedback and Signals](../observability/feedback.md#growing-an-eval-suite-nl2sql-feedback-export-good).
 
-Recording (`scripts/record_demo_answers.py`) turns the cache off
+Recording (`scripts/record_demo_answers.py`) asks each guided question as a
+**Chat** turn, spends at most `--max-usd` (5 dollars by default; see
+[Making the recordings](../deployment/hosted-demo.md#making-the-recordings))
+and turns the plan cache off
 (`settings.pipeline.plan_cache` is off in the engine it builds; the files are
 not changed), so every planner
 answer is captured. It also stops with exit `1`, recording nothing, when the
@@ -416,7 +423,7 @@ demo's indexing fails: a plain `nl2sql demo` keeps going,
 but answers recorded against no index would be the wrong ones. Only a
 question whose run succeeded (rows, an answer, no error) keeps its recordings;
 a failed run's are dropped, the question is listed as not recorded, and the
-command exits `1` after writing `recordings.json` with the rest. The file names
+command exits `1` after writing the recordings file with the rest. The file names
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See

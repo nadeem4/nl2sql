@@ -19,31 +19,43 @@ always recorded with the Anthropic preset's default model
 (``nl2sql.llm.providers.DEFAULT_MODELS["anthropic"]``). The demo project is a
 temporary folder unless ``--dir`` names one.
 
-It spends money: every guided question runs the whole pipeline once (about
-five model calls each). The ``Record demo answers`` workflow
+Each guided question is asked as a Chat turn, so the conversation agent's steps
+are recorded with the pipeline's; a question the turn did not ask word for word
+is also run on its own, for ``POST /query``. A replay is keyed by the question,
+not the role, so each question is recorded once: as the hosted demo's
+``viewer`` role when that role is offered it, else as ``admin``.
+
+It spends money, at most ``--max-usd`` (5 by default): no question starts with
+less than ``QUESTION_RESERVE_USD`` left, and no model call starts within
+``CALL_RESERVE_USD`` of the cap. A run stopped there keeps the old recordings of
+every question it did not finish. The ``Record demo answers`` workflow
 (``.github/workflows/record_demo.yml``) runs the same thing in CI from the
 ``ANTHROPIC_API_KEY`` repository secret and opens a pull request with the result.
 
-A question counts as recorded only when its run succeeded (``record_answers``),
-and every question that was not recorded is listed.
+A question counts as recorded only when its run succeeded (``record_answers``)
+and its Chat turn was answered, and every question that was not recorded is listed.
 
 Exit status: 0 when every guided question was recorded, 1 when some were not
-(the file is still written, with the runs that succeeded), 2 when there is
-no key or ``langchain-anthropic`` is not installed.
+or the cap stopped the run (the file is still written, with the runs that
+succeeded), 2 when there is no key or ``langchain-anthropic`` is not installed.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
+import logging
 import pathlib
 import shutil
 import sys
 import tempfile
-from typing import List, Optional
+from typing import Dict, Iterator, List, Optional
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "packages" / "nl2sql" / "src" / "nl2sql" / "datasets" / "recordings" / "chinook.json"
+QUESTION_RESERVE_USD = 0.5
+CALL_RESERVE_USD = 0.25
 
 
 def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
@@ -53,6 +65,7 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     parser.add_argument("--out", type=pathlib.Path, default=OUT, help="where the recordings are written")
     parser.add_argument("--env-file", type=pathlib.Path, default=ROOT / ".env",
                         help="dotenv file to read the key from when it is not in the environment")
+    parser.add_argument("--max-usd", type=float, default=5.0, help="the most the run may spend (default: 5)")
     return parser.parse_args(argv)
 
 
@@ -69,6 +82,23 @@ def recording_key(env_file: pathlib.Path) -> Optional[str]:
     if not key and env_file.is_file():
         key = (dotenv_values(env_file).get(env_var_for_provider("anthropic")) or "").strip()
     return key or None
+
+
+@contextlib.contextmanager
+def masked_logs(key: str) -> Iterator[None]:
+    """Keeps ``key`` out of every log line: the engine logs a provider's error text as it came."""
+    factory = logging.getLogRecordFactory()
+
+    def make(*args, **kwargs):
+        record = factory(*args, **kwargs)
+        record.msg, record.args, record.exc_info = record.getMessage().replace(key, "[key]"), (), None
+        return record
+
+    logging.setLogRecordFactory(make)
+    try:
+        yield
+    finally:
+        logging.setLogRecordFactory(factory)
 
 
 def record_answers(engine, recorder, questions: List[str], *, user_context=None) -> List[str]:
@@ -106,17 +136,19 @@ KEPT = ("answered", "needs_clarification")
 
 
 def chat_scripts(questions: List[str]) -> List[List[str]]:
-    """Each script is the messages of one conversation, in order."""
-    return [*[[q] for q in questions], *[list(pair) for pair in FOLLOW_UPS], [CLARIFICATION_QUESTION]]
+    """Each script is the messages of one conversation, in order; a follow-up shares its question's."""
+    follow_ups = dict(FOLLOW_UPS)
+    return [*[[q, follow_ups[q]] if q in follow_ups else [q] for q in questions], [CLARIFICATION_QUESTION]]
 
 
-def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None) -> List[str]:
-    """Plays each script as a conversation; returns the messages whose turn ended answered or asking which reading.
+def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None) -> Dict[str, str]:
+    """Plays each script as a conversation; returns the status of each message whose turn ended answered or asking
+    which reading.
 
     A message whose turn failed (or stopped) loses its model steps and every pipeline run it asked for, as a
     failed ``run_query`` does, and ends that conversation: its later messages would lean on a turn that is gone.
     """
-    kept = []
+    kept = {}
     for script in scripts:
         conversation = engine.conversations.start(user_context=user_context)
         for message in script:
@@ -127,7 +159,7 @@ def record_conversations(engine, recorder, scripts: List[List[str]], *, user_con
                 recorder.store.discard(message)
                 break
             if turn.status in KEPT:
-                kept.append(message)
+                kept[message] = turn.status
                 continue
             recorder.store.discard(message)
             for step in turn.steps:
@@ -152,9 +184,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     from nl2sql import LLM, NL2SQL, UserContext, load_config, prepare_demo
-    from nl2sql.datasets.demo import DEMO_QUESTIONS
+    from nl2sql.datasets.demo import DEMO_POLICIES, DEMO_QUESTIONS
+    from nl2sql.limits import Budget
     from nl2sql.llm.providers import DEFAULT_MODELS, default_temperature_for
-    from nl2sql.llm.replay import Recorder
+    from nl2sql.llm.replay import Recorder, ReplayStore
     from nl2sql.registry import Registry
 
     scratch = None
@@ -166,28 +199,52 @@ def main(argv: Optional[List[str]] = None) -> int:
         # The demo project is written with no key (the replay provider); only the engine records, with Claude.
         config_path = prepare_demo(directory, provider="replay")
         registry = Registry.default()
-        recorder = Recorder(registry.load("llm", "anthropic"), provider="anthropic")
+        budget = Budget(max_cost_usd=args.max_usd - CALL_RESERVE_USD, setting="--max-usd")
+        recorder = Recorder(registry.load("llm", "anthropic"), provider="anthropic", callbacks=budget.callbacks())
         registry.add_llm("record", recorder)
         config = load_config(config_path).model_copy(update={"llm": LLM(
             provider="record", model=DEFAULT_MODELS["anthropic"], api_key=key,
             temperature=default_temperature_for("anthropic"))})
-        with NL2SQL(config, registry=registry) as engine:
+        with masked_logs(key), NL2SQL(config, registry=registry) as engine:
             engine.check()
-            caller = UserContext(user_id="recorder", roles=["admin"])
-            recorded = record_answers(engine, recorder, list(DEMO_QUESTIONS), user_context=caller)
-            chatted = record_conversations(engine, recorder, chat_scripts(list(DEMO_QUESTIONS)), user_context=caller)
+            viewer = DEMO_POLICIES["viewer"]["sample_questions"]
+            recorded, chatted, stopped = [], {}, False
+            # The viewer's questions first: the hosted demo depends on them if the cap stops the run.
+            for script in sorted(chat_scripts(list(DEMO_QUESTIONS)), key=lambda s: s[0] not in viewer):
+                if budget.stop or budget.usage.spent() + QUESTION_RESERVE_USD > args.max_usd:
+                    stopped = True
+                    break
+                question = script[0]
+                role = "viewer" if question in viewer else "admin"
+                caller = UserContext(user_id="recorder", roles=[role])
+                chatted.update(record_conversations(engine, recorder, [script], user_context=caller))
+                if question not in DEMO_QUESTIONS:
+                    continue
+                if recorder.store.covered([question]):
+                    recorded.append(question)
+                else:
+                    recorded += record_answers(engine, recorder, [question], user_context=caller)
     finally:
         if scratch:
             shutil.rmtree(scratch, ignore_errors=True)
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    recorder.store.save(args.out)
-    missing = [q for q in DEMO_QUESTIONS if q not in recorder.store.covered(DEMO_QUESTIONS)]
+    store = recorder.store
+    missing = [q for q in DEMO_QUESTIONS if q not in store.covered(DEMO_QUESTIONS) or chatted.get(q) != "answered"]
+    if stopped and args.out.is_file():
+        kept = ReplayStore.load(args.out)
+        for message in chatted:
+            kept.discard(message)
+        kept.update(store)
+        store = kept
+    store.save(args.out)
     print(f"Recorded {len(recorded)} of {len(DEMO_QUESTIONS)} guided questions and "
           f"{len(chatted)} chat messages to {args.out}")
     for question in missing:
         print(f"  not recorded: {question}")
-    return 0 if not missing else 1
+    if stopped:
+        print(f"Stopped at the spend cap of ${args.max_usd:.2f}; old recordings of unfinished questions are kept.")
+    print(f"Spent ${budget.usage.spent():.2f}")
+    return 1 if missing or stopped else 0
 
 
 if __name__ == "__main__":

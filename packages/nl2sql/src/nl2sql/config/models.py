@@ -281,12 +281,14 @@ class Role(_Model):
     A pattern is ``*``, ``datasource`` or ``datasource.schema.table``, each part
     a glob; matching ignores case. Deny beats allow within the role. ``cost``
     replaces, for this role, the fields of ``policies.cost`` it sets.
+    ``sample_questions``, when set, are the only starter questions the role is offered.
     """
 
     description: str
     allow: List[str] = Field(default_factory=list)
     deny: List[str] = Field(default_factory=list)
     cost: Optional[CostRule] = None
+    sample_questions: Optional[List[str]] = None
 
     @field_validator("allow", "deny")
     @classmethod

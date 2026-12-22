@@ -31,7 +31,10 @@ WEBANALYTICS_ROLES = {
     "analyst": {"allow": ["webanalytics"]},
     # Traffic shape without the people: sessions and conversions both carry a
     # customer email, so the viewer sees neither.
-    "viewer": {"allow": [f"webanalytics.main.{t}" for t in ("devices", "page_views", "referrers")]},
+    "viewer": {
+        "allow": [f"webanalytics.main.{t}" for t in ("devices", "page_views", "referrers")],
+        "sample_questions": ["Which pages were viewed the most last year?"],
+    },
 }
 
 WEBANALYTICS_QUESTIONS = [
