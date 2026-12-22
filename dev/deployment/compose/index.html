@@ -6324,7 +6324,7 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  docker-compose.yml    one service, one volume, a /ready healthcheck
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  config/nl2sql.yaml    the example config: the Chinook sample, api.auth: api_keys
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  README.md             the three commands
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  .env.example          the provider key and NL2SQL_MODE
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  .env.example          the provider key, and NL2SQL_MODE commented out
 </code></pre></div>
 <p>The image is built from the <code>Dockerfile</code> at the repository root: a Node stage builds the web app, and the API
 stage carries all five adapters, Microsoft's ODBC driver for SQL Server, the sample databases and the local
@@ -6348,7 +6348,8 @@ gets the reason. Nothing indexes on <code>up</code>.</p>
 <p>Open <a href="http://localhost:8000">http://localhost:8000</a>, paste the key where the app asks, and ask a question. From code, send
 <code>Authorization: Bearer &lt;key&gt;</code> to <code>/api/v1</code>.</p>
 <h2 id="connect-your-database">Connect your database</h2>
-<p>Edit <code>config/nl2sql.yaml</code>: replace the <code>chinook</code> datasource and the roles' <code>allow</code> lists, for example</p>
+<p>Edit <code>config/nl2sql.yaml</code>: set <code>mode: your_data</code>, and replace the <code>chinook</code> datasource and the roles' <code>allow</code>
+lists, for example</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">datasources</span><span class="p">:</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sales</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres</span>
@@ -6358,11 +6359,12 @@ gets the reason. Nothing indexes on <code>up</code>.</p>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nl2sql_reader</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="s">"${env:SALES_PASSWORD}"</span>
 </code></pre></div>
-<p>add <code>SALES_PASSWORD</code> to <code>.env</code>, then <code>docker compose up -d</code> and index again. Keep <code>api.auth: api_keys</code>: the
+<p>add <code>SALES_PASSWORD</code> to <code>.env</code>. The running service keeps the old config, so run
+<code>docker compose up -d --force-recreate</code>, then index again. Keep <code>api.auth: api_keys</code>: the
 server refuses to listen beyond loopback with <code>auth: none</code>.</p>
 <h2 id="demo-or-your-data">Demo or your data</h2>
 <p><code>mode:</code> in <code>nl2sql.yaml</code> and <code>NL2SQL_MODE</code> in <code>.env</code> choose between <code>demo</code> and <code>your_data</code>; the
-variable wins. The example uses <code>your_data</code>. The public demo is a different deployment: see
+variable wins. The example uses <code>demo</code>; <code>your_data</code> is the one-line switch for your own database. The public demo is a different deployment: see
 <a href="../hosted-demo/">Hosted demo</a> (<code>hosted</code> drops <code>api_keys</code> for anonymous sessions and refuses to start with a
 provider key set).</p>
 <h2 id="tls">TLS</h2>

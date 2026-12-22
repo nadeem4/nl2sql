@@ -6971,7 +6971,7 @@ it is in (an included file, not <code>nl2sql.yaml</code>):</p>
 <tr>
 <td><code>NL2SQL_MODE</code></td>
 <td><code>nl2sql-api serve</code></td>
-<td><code>demo</code>, <code>your_data</code> or <code>hosted</code>: the mode when no flag sets it. It beats the config's <code>mode:</code> and loses to <code>--demo</code> and <code>--hosted</code>.</td>
+<td><code>demo</code>, <code>your_data</code> or <code>hosted</code>: the mode when no flag sets it. It beats the config's <code>mode:</code> and loses to <code>--demo</code> and <code>--hosted</code>. Set it in the environment: it is read before any <code>.env</code> is loaded, so the <code>.env</code> beside the config does not set it.</td>
 </tr>
 <tr>
 <td><code>NL2SQL_LOG_LEVEL</code></td>
@@ -6981,7 +6981,7 @@ it is in (an included file, not <code>nl2sql.yaml</code>):</p>
 <tr>
 <td><code>NL2SQL_LOG_FORMAT</code></td>
 <td><code>configure_logging()</code></td>
-<td><code>text</code> or <code>json</code> (one JSON object per line, with its <code>trace_id</code>) when the caller chooses neither; the CLI's <code>--log-format</code> chooses for any command. Without it, <code>text</code>; any other value is an error (<code>ValueError</code>; the CLI prints it on one line and exits 1).</td>
+<td><code>text</code> or <code>json</code> (one JSON object per line, with its <code>trace_id</code>) when the caller chooses neither; the CLI's <code>--log-format</code> chooses for any command, but does not reach the server that <code>serve</code> and <code>demo</code> start: set this variable for those two. Without it, <code>text</code>; any other value is an error (<code>ValueError</code>; the CLI prints it on one line and exits 1).</td>
 </tr>
 <tr>
 <td><code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>OPENROUTER_API_KEY</code></td>
@@ -6998,12 +6998,13 @@ demo is given travels in the engine's LLM config, and only the <code>.env</code>
 below adds variables. The architecture tests enforce both
 (<a href="../../how-it-works/invariants/#an-engine-owns-its-config-no-process-globals">invariants</a>).</p>
 <h3 id="env-files"><code>.env</code> files</h3>
-<p>Only the entry points load a <code>.env</code> file: the CLI, <code>nl2sql-api</code> and
-<code>nl2sql demo</code> load the <code>.env</code> <strong>next to <code>nl2sql.yaml</code></strong> into the process
-environment at startup. A variable that is already set always wins; the file
-never overrides it. Each loads the <code>.env</code> before it configures logging, so a
-<code>NL2SQL_LOG_LEVEL</code> written there applies (<code>nl2sql-api serve --demo</code> reads the demo
-project's <code>.env</code>, except with <code>--hosted</code>, which reads none).</p>
+<p>Only the entry points load a <code>.env</code> file: the CLI and <code>nl2sql-api</code> load the
+<code>.env</code> <strong>next to <code>nl2sql.yaml</code></strong> into the process environment at startup
+(<code>nl2sql serve</code> and <code>nl2sql demo</code> leave it to the server they start). A variable
+that is already set always wins; the file never overrides it. Each loads the
+<code>.env</code> before it configures logging, so a <code>NL2SQL_LOG_LEVEL</code> written there
+applies (<code>nl2sql-api serve --demo</code> reads the demo project's <code>.env</code>, except with
+<code>--hosted</code>, which reads none).</p>
 <p>The library itself never reads a <code>.env</code> file. A Python caller that wants one
 loads it before building the engine:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
@@ -7020,9 +7021,9 @@ environment, never in the YAML.</p>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>nl2sql<span class="w"> </span>--config<span class="w"> </span>prod/nl2sql.yaml<span class="w"> </span>run<span class="w"> </span><span class="s2">"Top 5 customers by revenue"</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nv">NL2SQL_CONFIG</span><span class="o">=</span>prod/nl2sql.yaml<span class="w"> </span>nl2sql<span class="w"> </span>curated<span class="w"> </span>validate
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>nl2sql<span class="w"> </span>run<span class="w"> </span><span class="s2">"..."</span><span class="w">                       </span><span class="c1"># ./nl2sql.yaml</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>nl2sql<span class="w"> </span>--log-format<span class="w"> </span>json<span class="w"> </span>run<span class="w"> </span><span class="s2">"..."</span><span class="w">     </span><span class="c1"># JSON log lines, for any command</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>nl2sql<span class="w"> </span>--log-format<span class="w"> </span>json<span class="w"> </span>run<span class="w"> </span><span class="s2">"..."</span><span class="w">     </span><span class="c1"># JSON log lines</span>
 </code></pre></div>
-<p>There are no per-command path flags. Commands that query or index build the
+<p>Only <code>nl2sql serve</code> also takes <code>--config</code> after its name. Commands that query or index build the
 engine and call <code>engine.check()</code> first (see <a href="#startup-check-and-required">Startup</a>).
 <code>nl2sql cache</code>, <code>nl2sql feedback</code> and <code>nl2sql trace show</code> only need the store
 paths under <code>storage.path</code>, and build no engine.</p>

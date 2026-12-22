@@ -6122,7 +6122,8 @@
 <p>Global options: <code>--config PATH</code> names the <code>nl2sql.yaml</code> every command reads
 (without it, <code>NL2SQL_CONFIG</code>, then <code>./nl2sql.yaml</code>), and <code>--version</code> prints the
 installed version. The <code>.env</code> next to that <code>nl2sql.yaml</code> is loaded first;
-variables already exported in your shell win over the file. Paths inside the
+variables already exported in your shell win over the file (<code>serve</code> and <code>demo</code>
+leave that <code>.env</code> to the server they start). Paths inside the
 config are relative to <code>nl2sql.yaml</code>, so a command works from any folder. Every
 command has <code>--help</code>.</p>
 <table>
@@ -6140,9 +6141,14 @@ command has <code>--help</code>.</p>
 <td><code>--demo</code>, <code>--dir</code> (default <code>nl2sql-demo</code>), <code>--as ROLE</code>, <code>--user NAME</code>, <code>--datasource ID</code></td>
 </tr>
 <tr>
+<td><code>nl2sql serve</code></td>
+<td>Start <code>nl2sql-api serve</code> on your config (without <code>--config</code>, <code>NL2SQL_CONFIG</code>, then <code>./nl2sql.yaml</code>) or, with <code>--demo</code>, on the demo project, and open the browser once it answers. Needs <code>pip install "nl2sql-cli[web]"</code></td>
+<td><code>--config</code>, <code>--demo</code> (not with <code>--config</code>), <code>--dir</code> (with <code>--demo</code>; default <code>nl2sql-demo</code>), <code>--host</code> (default <code>127.0.0.1</code>), <code>--port</code> (default 8000), <code>--no-browser</code></td>
+</tr>
+<tr>
 <td><code>nl2sql demo</code></td>
-<td>Start <code>nl2sql-api serve --demo</code> (it writes the demo project, indexes it and serves the web app) and open the browser</td>
-<td><code>--dir</code> (default <code>nl2sql-demo</code>), <code>--host</code> (default <code>127.0.0.1</code>), <code>--port</code> (default 8765), <code>--no-browser</code></td>
+<td>The same as <code>nl2sql serve --demo</code>: it writes the demo project, indexes it, serves the web app and opens the browser</td>
+<td><code>--dir</code> (default <code>nl2sql-demo</code>), <code>--host</code> (default <code>127.0.0.1</code>), <code>--port</code> (default 8000), <code>--no-browser</code></td>
 </tr>
 <tr>
 <td><code>nl2sql init [DIR]</code></td>

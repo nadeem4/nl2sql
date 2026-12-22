@@ -2786,7 +2786,7 @@ config, <code>nl2sql.yaml</code>, checks it, and invokes the pipeline per reques
   <a href="../../configuration/system/">Configuration</a>.</li>
 <li><strong>The environment:</strong> provider keys (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>,
   <code>OPENROUTER_API_KEY</code>) and any variable the config names as <code>${env:VAR}</code>. The
-  CLI, <code>nl2sql-api</code> and the demo load the <code>.env</code> next to <code>nl2sql.yaml</code> at
+  CLI and <code>nl2sql-api</code> load the <code>.env</code> next to <code>nl2sql.yaml</code> at
   startup, never overriding a variable that is already set.</li>
 <li><strong>Adapter packages</strong> installed in the runtime environment.</li>
 <li><strong>A volume for <code>storage.path</code>:</strong> the vector index (<code>index/</code>), the state store

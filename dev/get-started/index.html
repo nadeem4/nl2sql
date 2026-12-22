@@ -6323,8 +6323,8 @@ each section in its own file:</p>
 <li><strong>No key is written.</strong> <code>llm.yaml</code> names no <code>api_key</code>, so the provider's
   standard variable (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>,
   <code>OPENROUTER_API_KEY</code>) is read. Put it in your environment or in a <code>.env</code>
-  file next to <code>nl2sql.yaml</code>: the CLI, <code>nl2sql-api</code> and <code>nl2sql demo</code> load that
-  file at startup and never let it override a variable that is already set. To
+  file next to <code>nl2sql.yaml</code>: the CLI and <code>nl2sql-api</code> (which <code>nl2sql serve</code> and
+  <code>nl2sql demo</code> start) load that file at startup and never let it override a variable that is already set. To
   read another variable, write <code>api_key: "${env:MY_KEY}"</code>.</li>
 <li><strong>Nothing is overwritten</strong> unless you pass <code>--force</code>. If any file <code>init</code>
   would write already exists, it names the files and writes nothing.

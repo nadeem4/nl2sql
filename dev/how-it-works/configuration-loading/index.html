@@ -6344,7 +6344,7 @@
 <h2 id="the-library-never-reads-env">The library never reads <code>.env</code></h2>
 <p><code>load_config</code> and the <code>NL2SQL</code> facade never read a <code>.env</code> file and never write <code>os.environ</code>. A process that wants the <code>.env</code> next to <code>nl2sql.yaml</code> calls <code>load_env_file(path)</code>, which loads it with <code>override=False</code>, so a variable already set wins. The entry points that do:</p>
 <ul>
-<li><code>nl2sql_cli/main.py</code> (every command), and the CLI's <code>launch</code> and <code>chat</code> commands for the folders they create or read;</li>
+<li><code>nl2sql_cli/main.py</code> (every command except <code>serve</code> and <code>demo</code>, which leave it to the server they start), and the CLI's <code>launch</code> and <code>chat</code> commands for the folders they create or read;</li>
 <li><code>nl2sql_api/serve.py</code>, for <code>nl2sql-api serve</code>.</li>
 </ul>
 <p>Hosted mode never loads one: a hosted server must hold no model key, and <code>serve</code> refuses to start if the environment has one. If you use the engine as a library, load the environment yourself, or pass <code>${env:...}</code> references and set the variables before <code>load_config</code>.</p>
