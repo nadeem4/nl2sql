@@ -32,11 +32,6 @@ test("a refused save is explained in the asker's words", () => {
   assert.equal(describeSaveError({ code: "X", message: "plain" }), "plain");
 });
 
-function store(initial) {
-  const data = { ...initial };
-  return { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = v; }, data };
-}
-
 test("storage that is missing or throws never breaks the bar", () => {
   const broken = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(hintSeen(broken), false);

@@ -5,7 +5,6 @@ import {
   deniedTables, humanCheck, nodeLedger, nodeRuns, planTables, pretty, readable, traceFileName, traceUrl,
 } from "./run.js";
 
-
 test("deniedTables reads the table names out of SECURITY_VIOLATION errors", () => {
   const errors = [
     { error_code: "SECURITY_VIOLATION", message: "Role 'viewer' denied access to 'chinook.Customer'. Policy requires explicit 'datasource.table' allow." },

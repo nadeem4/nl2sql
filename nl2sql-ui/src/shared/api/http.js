@@ -1,5 +1,5 @@
 // The one place the page talks to nl2sql-api: `request` for JSON, `stream` for Server-Sent
-// Events. Each area's client file (chat.js, dashboards.js, ...) is a thin set of calls to these two.
+// Events. Each client file (src/api, shared/api, a feature's api.js) is a thin set of calls to these two.
 //
 // Every call carries the tab's identity and keys, so no page has to remember to:
 //   * `Authorization: Bearer <key>`, when the tab holds an API key (the server's `api_keys` mode; under `proxy` and

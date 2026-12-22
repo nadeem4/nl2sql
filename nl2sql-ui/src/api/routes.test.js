@@ -1,5 +1,6 @@
-// Every server path a client file (src/api, shared/api, a feature's api.js) names must be a route of the API's committed OpenAPI contract, with the
-// method it uses. A route renamed or removed in packages/api fails here, not in a browser.
+// Every server path a client file (src/api, shared/api, a feature's api.js) names must be a route of the API's
+// committed OpenAPI contract, with the method it uses. A route renamed or removed in packages/api fails here, not in
+// a browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
