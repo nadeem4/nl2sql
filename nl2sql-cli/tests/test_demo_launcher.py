@@ -1,6 +1,7 @@
 """`nl2sql serve` and `nl2sql demo` are launchers: they start `nl2sql_api serve` and get out of the way."""
 import os
 import signal
+import socket
 import subprocess
 import sys
 
@@ -45,7 +46,7 @@ class _Started(list):
 
 @pytest.fixture
 def started(monkeypatch):
-    """Every child the launcher starts; the page counts as up at once."""
+    """Every child the launcher starts; the port counts as free and the page as up at once."""
     children = _Started()
 
     def popen(argv, creationflags=0, **kwargs):
@@ -56,6 +57,7 @@ def started(monkeypatch):
 
     monkeypatch.setattr("nl2sql_cli.commands.serve.subprocess.Popen", popen)
     monkeypatch.setattr("nl2sql_cli.commands.serve._wait_until_up", lambda url, child: True)
+    monkeypatch.setattr("nl2sql_cli.commands.serve._listening", lambda host, port: False)
     monkeypatch.setattr("nl2sql_cli.commands.serve.importlib.util.find_spec", lambda name: object())
     return children
 
@@ -97,20 +99,22 @@ def test_serve_passes_the_config_it_was_given(started, command, config):
     assert started[0].argv == _launched(*config, "--host", "127.0.0.1", "--port", "8000")
 
 
-def test_serve_leaves_the_env_file_to_the_server(started, monkeypatch, tmp_path):
-    """A `.env` loaded here would win over the one beside `--config`: the server never overrides a variable."""
+@pytest.mark.parametrize("command", [["serve", "--config", "elsewhere/nl2sql.yaml"], ["demo"]])
+def test_the_env_file_is_left_to_the_server(started, monkeypatch, tmp_path, command):
+    """A `.env` loaded here would win over the served project's own: the server never overrides a variable."""
     (tmp_path / "nl2sql.yaml").write_text("version: 2\n", encoding="utf-8")
     (tmp_path / ".env").write_text("NL2SQL_OTHER_PROJECT=1\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("NL2SQL_CONFIG", raising=False)
 
-    assert runner.invoke(app, ["serve", "--config", "elsewhere/nl2sql.yaml", "--no-browser"]).exit_code == 0
+    assert runner.invoke(app, [*command, "--no-browser"]).exit_code == 0
 
     assert "NL2SQL_OTHER_PROJECT" not in os.environ
 
 
-def test_serve_refuses_a_config_together_with_the_demo(started):
-    result = runner.invoke(app, ["serve", "--config", "x.yaml", "--demo"])
+@pytest.mark.parametrize("command", [["serve", "--config", "x.yaml", "--demo"], ["--config", "x.yaml", "demo"]])
+def test_a_config_together_with_the_demo_is_refused(started, command):
+    result = runner.invoke(app, command)
 
     assert result.exit_code == 1
     assert "[ERROR] --config and --demo cannot be used together" in result.output.splitlines()
@@ -142,6 +146,22 @@ def test_launcher_forwards_ctrl_c(started):
     assert started[0].signals == [expected]
     if sys.platform == "win32":
         assert started[0].flags == subprocess.CREATE_NEW_PROCESS_GROUP
+
+
+def test_a_busy_port_stops_the_launcher_before_it_starts_a_server(monkeypatch):
+    started = []
+    monkeypatch.setattr("nl2sql_cli.commands.serve.subprocess.Popen", lambda *a, **k: started.append(a))
+    monkeypatch.setattr("nl2sql_cli.commands.serve.importlib.util.find_spec", lambda name: object())
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        port = other.getsockname()[1]
+
+        result = runner.invoke(app, ["serve", "--port", str(port), "--no-browser"])
+
+    assert result.exit_code == 1
+    assert f"[ERROR] Port {port} is already in use; choose another with --port." in result.output.splitlines()
+    assert started == []
 
 
 @pytest.mark.parametrize("command", ["demo", "serve"])

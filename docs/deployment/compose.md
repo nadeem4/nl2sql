@@ -62,7 +62,8 @@ datasources:
       password: "${env:SALES_PASSWORD}"
 ```
 
-add `SALES_PASSWORD` to `.env`, then `docker compose up -d` and index again. Keep `api.auth: api_keys`: the
+add `SALES_PASSWORD` to `.env`. The running service keeps the old config, so run
+`docker compose up -d --force-recreate`, then index again. Keep `api.auth: api_keys`: the
 server refuses to listen beyond loopback with `auth: none`.
 
 ## Demo or your data

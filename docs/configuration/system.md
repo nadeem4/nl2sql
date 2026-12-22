@@ -298,9 +298,9 @@ Only these are read directly:
 | Variable | Read by | Purpose |
 | --- | --- | --- |
 | `NL2SQL_CONFIG` | `load_config()` with no path, the CLI, `nl2sql-api` | Path to `nl2sql.yaml`. Without it, `./nl2sql.yaml`. |
-| `NL2SQL_MODE` | `nl2sql-api serve` | `demo`, `your_data` or `hosted`: the mode when no flag sets it. It beats the config's `mode:` and loses to `--demo` and `--hosted`. |
+| `NL2SQL_MODE` | `nl2sql-api serve` | `demo`, `your_data` or `hosted`: the mode when no flag sets it. It beats the config's `mode:` and loses to `--demo` and `--hosted`. Set it in the environment: it is read before any `.env` is loaded, so the `.env` beside the config does not set it. |
 | `NL2SQL_LOG_LEVEL` | `configure_logging()` | The log level when the caller passes none (`DEBUG`, `INFO`, ...). Without it, `INFO`. |
-| `NL2SQL_LOG_FORMAT` | `configure_logging()` | `text` or `json` (one JSON object per line, with its `trace_id`) when the caller chooses neither; the CLI's `--log-format` chooses for any command. Without it, `text`; any other value is an error (`ValueError`; the CLI prints it on one line and exits 1). |
+| `NL2SQL_LOG_FORMAT` | `configure_logging()` | `text` or `json` (one JSON object per line, with its `trace_id`) when the caller chooses neither; the CLI's `--log-format` chooses for any command, but does not reach the server that `serve` and `demo` start: set this variable for those two. Without it, `text`; any other value is an error (`ValueError`; the CLI prints it on one line and exits 1). |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | `nl2sql/llm/` | The fallback key when `llm.api_key` (or an agent's, or `embeddings.api_key`) is not set. |
 
 Anything else from the environment is written in the YAML as `${env:VAR}`.
@@ -313,12 +313,13 @@ below adds variables. The architecture tests enforce both
 
 ### `.env` files
 
-Only the entry points load a `.env` file: the CLI, `nl2sql-api` and
-`nl2sql demo` load the `.env` **next to `nl2sql.yaml`** into the process
-environment at startup. A variable that is already set always wins; the file
-never overrides it. Each loads the `.env` before it configures logging, so a
-`NL2SQL_LOG_LEVEL` written there applies (`nl2sql-api serve --demo` reads the demo
-project's `.env`, except with `--hosted`, which reads none).
+Only the entry points load a `.env` file: the CLI and `nl2sql-api` load the
+`.env` **next to `nl2sql.yaml`** into the process environment at startup
+(`nl2sql serve` and `nl2sql demo` leave it to the server they start). A variable
+that is already set always wins; the file never overrides it. Each loads the
+`.env` before it configures logging, so a `NL2SQL_LOG_LEVEL` written there
+applies (`nl2sql-api serve --demo` reads the demo project's `.env`, except with
+`--hosted`, which reads none).
 
 The library itself never reads a `.env` file. A Python caller that wants one
 loads it before building the engine:
@@ -343,10 +344,10 @@ nl2sql --config prod/nl2sql.yaml index
 nl2sql --config prod/nl2sql.yaml run "Top 5 customers by revenue"
 NL2SQL_CONFIG=prod/nl2sql.yaml nl2sql curated validate
 nl2sql run "..."                       # ./nl2sql.yaml
-nl2sql --log-format json run "..."     # JSON log lines, for any command
+nl2sql --log-format json run "..."     # JSON log lines
 ```
 
-There are no per-command path flags. Commands that query or index build the
+Only `nl2sql serve` also takes `--config` after its name. Commands that query or index build the
 engine and call `engine.check()` first (see [Startup](#startup-check-and-required)).
 `nl2sql cache`, `nl2sql feedback` and `nl2sql trace show` only need the store
 paths under `storage.path`, and build no engine.

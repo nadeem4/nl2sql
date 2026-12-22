@@ -63,8 +63,8 @@ data/                  # --demo only: the three sample SQLite files
 - **No key is written.** `llm.yaml` names no `api_key`, so the provider's
   standard variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
   `OPENROUTER_API_KEY`) is read. Put it in your environment or in a `.env`
-  file next to `nl2sql.yaml`: the CLI, `nl2sql-api` and `nl2sql demo` load that
-  file at startup and never let it override a variable that is already set. To
+  file next to `nl2sql.yaml`: the CLI and `nl2sql-api` (which `nl2sql serve` and
+  `nl2sql demo` start) load that file at startup and never let it override a variable that is already set. To
   read another variable, write `api_key: "${env:MY_KEY}"`.
 - **Nothing is overwritten** unless you pass `--force`. If any file `init`
   would write already exists, it names the files and writes nothing.
