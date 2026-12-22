@@ -47,10 +47,14 @@ The engine reaches adapters only through the `nl2sql.adapters` entry point group
 - **A provider's API-key environment variable is read in `nl2sql/llm/` only.** `PROVIDER_PRESETS` in `nl2sql/llm/registry.py` is the one table.
 - **Nothing writes `os.environ`, and it is read only from an allow-list.** Configuration travels in the engine's `Config`, so two engines in one process share nothing. See [Configuration loading](configuration-loading.md).
 
+## Inside the engine and the web app
+
+The engine is laid out one package per feature, with calls running facade, service, store and one feature reaching another only through its `__init__`. The web app keeps a feature in `nl2sql-ui/src/features/<name>/` and what several features use in `src/shared/`, and only an API client calls the network. Much of the code predates these rules and is listed as an exception in the tests. See [Features are layered and self-contained](invariants.md#features-are-layered-and-self-contained).
+
 ## Why one-way
 
 A library that names its callers cannot be used without them, and an SDK that grows imports taxes every plugin author. Keeping the arrows pointing from apps to the engine to the SDK means a REST caller, a CLI user and a Python caller see the same behaviour, because they all go through the same facade.
 
 ## Where it is enforced
 
-`packages/nl2sql/tests/architecture/test_boundaries.py` walks every source file and fails with a message that names the rule. `packages/nl2sql/tests/architecture/test_hooks_boundary.py` covers the hook points. The full list of rules, with examples, is in [Invariants](invariants.md#package-boundaries-are-one-way).
+`packages/nl2sql/tests/architecture/test_boundaries.py` walks every source file and fails with a message that names the rule. `packages/nl2sql/tests/architecture/test_hooks_boundary.py` covers the hook points. `nl2sql-ui/src/architecture.test.js` holds the web app's layout rules. The full list of rules, with examples, is in [Invariants](invariants.md#package-boundaries-are-one-way).
