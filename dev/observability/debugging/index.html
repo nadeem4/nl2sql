@@ -6737,7 +6737,7 @@ served. It then compares the replayed <code>QueryResult</code> with the recorded
   contained something secret-shaped is replayed redacted.</li>
 </ul>
 <h2 id="the-web-app">The web app</h2>
-<p>Under an answered turn, <strong>Trace and cost</strong> shows the run's total cost and time and a table with one row per node:
+<p>Under an answered turn, <strong>Trace and cost</strong>, inside <strong>How this answer was made</strong>, shows the run's total cost and time and a table with one row per node:
 its tokens, cost and time. Selecting a node reads the run's trace (<code>GET /api/v1/traces/{trace_id}</code>) and opens that
 node's record: what it read and returned, and for LLM nodes the prompt and the response. For the <code>datasource_resolver</code>
 and <code>schema_retriever</code> nodes it also shows the retrieval record as a table: the pool nearest first, picks marked

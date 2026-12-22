@@ -2838,7 +2838,8 @@ conversation that is already running a turn raises <code>ConversationBusy</code>
 iterator early cancels the turn and stores nothing. The step in flight still has to return first, and until then
 the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
 whose last step was in flight may still be stored.</p>
-<p>In the web app, a question stays in the box until its turn is stored, including over a reload; a sample question
+<p>In the web app, Enter (or Ctrl/Cmd+Enter) sends the question and Shift+Enter adds a line; after an answer or an
+error the focus is back in the box. A question stays in the box until its turn is stored, including over a reload; a sample question
 picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
 <strong>Stop</strong> or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
 server has accepted: coming back to the conversation shows it as running, with <strong>Stop</strong>.</p>

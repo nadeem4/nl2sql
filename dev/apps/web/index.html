@@ -6401,11 +6401,13 @@ page can do, an SDK or REST caller can do the same way.</p>
 with the model-led chat. The model decides which steps to take; the page shows
 what it did.</p>
 <p><strong>The list and the transcript.</strong> The left column lists your conversations
-(<code>GET /conversations</code>), with <strong>New conversation</strong> and a delete button on each.
+(<code>GET /conversations</code>), with <strong>New conversation</strong> and, on hover or focus
+(always on a touch screen), <strong>Delete</strong> on each.
 The transcript shows one block per stored turn. A new conversation starts on the
 first question, so the address bar names it from then on and a reload comes back
-to the same place. A new conversation also offers the datasource's starter
-questions and, with more than one datasource, a choice of which one to ask.</p>
+to the same place. A new conversation also offers the first four of the
+datasource's starter questions, with a button for the rest, and, with more than
+one datasource, a choice of which one to ask.</p>
 <p><strong>A turn streams.</strong> A question is sent to <code>POST /conversations/{id}/turns/stream</code>.
 While it runs, the page shows the run spine (the pipeline stations lit as each
 one finishes) and the answer text as it arrives. The rows appear with the stored
@@ -6419,16 +6421,17 @@ says so.</p>
 them, in this order:</p>
 <ul>
 <li>warnings about the result (truncated rows, withheld columns, and so on);</li>
-<li><strong>Why this answer</strong>, a fold with the sections of the explanation (how the
-  question was read, which tables and curated answers were used, what the
-  planner chose; the planner's note is marked as the model's own words);</li>
-<li><strong>SQL</strong> and <strong>Plan</strong>, the typed plan and the query it produced;</li>
-<li><strong>Trace and cost</strong>, the run's stations, timings and token use;</li>
-<li><strong>Did this answer it?</strong>, a light bar with <strong>Yes</strong> and <strong>Not quite</strong>. <strong>Yes</strong>
+<li>the tool buttons; a running one says what it is doing ("Charting"), and a
+  failed or stopped last turn offers <strong>Retry</strong>;</li>
+<li><strong>How this answer was made</strong>, one disclosure holding <strong>Why this answer</strong> (how
+  the question was read, which tables and curated answers were used, what the
+  planner chose; the planner's note is marked as the model's own words),
+  <strong>Plan</strong>, <strong>SQL</strong> and <strong>Trace and cost</strong> (stations, timings and token use);</li>
+<li><strong>Did this answer it?</strong>, a light bar with <strong>Yes</strong> and <strong>No</strong>. <strong>Yes</strong>
   keeps the answer in <strong>My answers</strong> (<code>POST /answers</code>; the server also rates the
   run up) and says so, adding "sent for review" only when a proposal was filed.
   A full <strong>My answers</strong> (100), a save racing another ("try again") and an answer
-  that cannot be kept are shown in place. <strong>Not quite</strong> rates the run down and
+  that cannot be kept are shown in place. <strong>No</strong> rates the run down and
   opens a note and a corrected SQL that <strong>Send for review</strong> files
   (<code>POST /feedback</code>, <code>POST /feedback/correct</code>). A one-line hint explains both
   until the first click; that it was seen is a browser-local flag only.</li>
