@@ -15,7 +15,7 @@ from nl2sql_cli.commands.indexing import run_indexing
 from nl2sql_cli.commands.run import run_pipeline
 from nl2sql_cli.commands.info import list_available_adapters
 from nl2sql_cli.commands.chat import chat_command
-from nl2sql_cli.commands.demo import demo_command
+from nl2sql_cli.commands.serve import serve_command
 from nl2sql_cli.commands.doctor import doctor_command
 from nl2sql_cli.commands.init import init_command
 from nl2sql_cli.commands.install import install_command
@@ -93,7 +93,9 @@ def global_callback(
     NL2SQL CLI Entry Point.
     """
     ctx.obj = {"config": config}
-    load_env_file(config)
+    # The server loads the .env beside its own config, and never overrides a variable this process passes to it.
+    if ctx.invoked_subcommand not in ("serve", "demo"):
+        load_env_file(config)
     # After the .env, so a NL2SQL_LOG_LEVEL or NL2SQL_LOG_FORMAT written there
     # applies. The library never configures logging on import: the entry
     # point owns it.
@@ -270,15 +272,37 @@ def init(
     init_command(directory, demo=demo, provider=provider, force=force)
 
 
+DemoDir = Annotated[pathlib.Path, typer.Option("--dir", help="Where to write the demo project (`nl2sql init --demo`: nl2sql.yaml, its files, the databases and the index)")]
+Host = Annotated[str, typer.Option(help="Bind address. The default binds localhost only")]
+Port = Annotated[int, typer.Option(help="Port to serve the web app on")]
+NoBrowser = Annotated[bool, typer.Option("--no-browser", help="Do not open a browser tab; just serve")]
+
+
+@app.command()
+def serve(
+    ctx: typer.Context,
+    config: Annotated[Optional[pathlib.Path], typer.Option(
+        "--config", help="The nl2sql.yaml to serve. Without it, NL2SQL_CONFIG, then ./nl2sql.yaml")] = None,
+    demo: Annotated[bool, typer.Option("--demo", help="Serve the demo project (written to --dir if it is not there)")] = False,
+    directory: DemoDir = pathlib.Path("nl2sql-demo"),
+    host: Host = "127.0.0.1",
+    port: Port = 8000,
+    no_browser: NoBrowser = False,
+):
+    """The web app over your config or the demo: starts `nl2sql-api serve` (needs nl2sql-api)."""
+    serve_command(config or ctx.obj["config"], demo, directory, host, port, no_browser)
+
+
 @app.command()
 def demo(
-    directory: Annotated[pathlib.Path, typer.Option("--dir", help="Where to write the demo project (`nl2sql init --demo`: nl2sql.yaml, its files, the databases and the index)")] = pathlib.Path("nl2sql-demo"),
-    host: Annotated[str, typer.Option(help="Bind address. The default binds localhost only")] = "127.0.0.1",
-    port: Annotated[int, typer.Option(help="Port to serve the web app on")] = 8765,
-    no_browser: Annotated[bool, typer.Option("--no-browser", help="Do not open a browser tab; just serve")] = False,
+    ctx: typer.Context,
+    directory: DemoDir = pathlib.Path("nl2sql-demo"),
+    host: Host = "127.0.0.1",
+    port: Port = 8000,
+    no_browser: NoBrowser = False,
 ):
-    """One-command web app over the demo's sample databases: starts `nl2sql-api serve --demo` (needs nl2sql-api)."""
-    demo_command(directory, host, port, no_browser)
+    """One-command web app over the demo's sample databases: the same as `nl2sql serve --demo`."""
+    serve_command(ctx.obj["config"], True, directory, host, port, no_browser)
 
 
 @app.command()

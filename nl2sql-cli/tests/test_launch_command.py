@@ -118,7 +118,7 @@ def test_launch_finds_the_file_and_writes_a_project(folder, index, llm_server):
     assert index.calls == [["shop"]]
     assert 'nl2sql --config' in _out(result)
 
-    assert f"nl2sql-api serve --config {(folder / 'nl2sql.yaml').as_posix()}" in _out(result).replace(chr(10), "")
+    assert f"nl2sql serve --config {(folder / 'nl2sql.yaml').as_posix()}" in _out(result).replace(chr(10), "")
     assert "demo --dir" not in _out(result)
 
     env = (folder / ".env").read_text(encoding="utf-8")

@@ -24,7 +24,7 @@ flowchart TD
   [Configuration](../configuration/system.md).
 - **The environment:** provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
   `OPENROUTER_API_KEY`) and any variable the config names as `${env:VAR}`. The
-  CLI, `nl2sql-api` and the demo load the `.env` next to `nl2sql.yaml` at
+  CLI and `nl2sql-api` load the `.env` next to `nl2sql.yaml` at
   startup, never overriding a variable that is already set.
 - **Adapter packages** installed in the runtime environment.
 - **A volume for `storage.path`:** the vector index (`index/`), the state store

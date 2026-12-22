@@ -1,7 +1,7 @@
-"""`nl2sql demo`: start `nl2sql-api serve --demo` and open the browser on it.
+"""`nl2sql serve` and `nl2sql demo`: start `nl2sql-api serve` and open the browser on it.
 
-The web app and the server live in ``nl2sql-api``. This command only checks that package is
-installed, runs ``python -m nl2sql_api serve --demo`` as a child process, opens the page once the server answers,
+The web app and the server live in ``nl2sql-api``. This module only checks that package is
+installed, runs ``python -m nl2sql_api serve`` as a child process, opens the page once the server answers,
 and forwards Ctrl+C to the child. It imports nothing of the API.
 """
 from __future__ import annotations
@@ -10,12 +10,14 @@ import importlib.util
 import os
 import pathlib
 import signal
+import socket
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 import webbrowser
+from typing import Optional
 
 from nl2sql_cli.common.decorators import handle_cli_errors
 from nl2sql_cli.console import print_error
@@ -38,19 +40,40 @@ def _wait_until_up(url: str, child) -> bool:
     return False
 
 
+def _listening(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
 @handle_cli_errors
-def demo_command(directory: pathlib.Path, host: str, port: int, no_browser: bool) -> None:
+def serve_command(config: Optional[pathlib.Path], demo: bool, directory: pathlib.Path, host: str, port: int,
+                  no_browser: bool) -> None:
+    if demo and config is not None:
+        print_error("--config and --demo cannot be used together")
+        raise SystemExit(1)
     if importlib.util.find_spec("nl2sql_api") is None:
         print_error(INSTALL_HINT)
         raise SystemExit(1)
+    address = "127.0.0.1" if host == "0.0.0.0" else host
+    # Another server there would answer the readiness poll, and the browser would open on it.
+    if _listening(address, port):
+        print_error(f"Port {port} is already in use; choose another with --port.")
+        raise SystemExit(1)
 
-    argv = [sys.executable, "-m", "nl2sql_api", "serve", "--demo", "--dir", str(directory),
-            "--host", host, "--port", str(port)]
+    argv = [sys.executable, "-m", "nl2sql_api", "serve"]
+    if demo:
+        argv += ["--demo", "--dir", str(directory)]
+    elif config is not None:
+        argv += ["--config", str(config)]
+    argv += ["--host", host, "--port", str(port)]
     # The child gets its own process group (Windows) or session (POSIX), so Ctrl+C reaches only this launcher,
     # which forwards it once.
     own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     child = subprocess.Popen(argv, **own)
-    url = f"http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}/"
+    url = f"http://{address}:{port}/"
     try:
         if not no_browser and _wait_until_up(url, child):
             webbrowser.open(url)

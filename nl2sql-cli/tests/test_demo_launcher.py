@@ -1,5 +1,7 @@
-"""`nl2sql demo` is a launcher: it starts `nl2sql_api serve --demo` and gets out of the way."""
+"""`nl2sql serve` and `nl2sql demo` are launchers: they start `nl2sql_api serve` and get out of the way."""
+import os
 import signal
+import socket
 import subprocess
 import sys
 
@@ -44,7 +46,7 @@ class _Started(list):
 
 @pytest.fixture
 def started(monkeypatch):
-    """Every child the launcher starts; the page counts as up at once."""
+    """Every child the launcher starts; the port counts as free and the page as up at once."""
     children = _Started()
 
     def popen(argv, creationflags=0, **kwargs):
@@ -53,10 +55,15 @@ def started(monkeypatch):
         children.append(child)
         return child
 
-    monkeypatch.setattr("nl2sql_cli.commands.demo.subprocess.Popen", popen)
-    monkeypatch.setattr("nl2sql_cli.commands.demo._wait_until_up", lambda url, child: True)
-    monkeypatch.setattr("nl2sql_cli.commands.demo.importlib.util.find_spec", lambda name: object())
+    monkeypatch.setattr("nl2sql_cli.commands.serve.subprocess.Popen", popen)
+    monkeypatch.setattr("nl2sql_cli.commands.serve._wait_until_up", lambda url, child: True)
+    monkeypatch.setattr("nl2sql_cli.commands.serve._listening", lambda host, port: False)
+    monkeypatch.setattr("nl2sql_cli.commands.serve.importlib.util.find_spec", lambda name: object())
     return children
+
+
+def _launched(*tail):
+    return [sys.executable, "-m", "nl2sql_api", "serve", *tail]
 
 
 def test_demo_is_a_launcher(started, monkeypatch, tmp_path):
@@ -66,10 +73,52 @@ def test_demo_is_a_launcher(started, monkeypatch, tmp_path):
     result = runner.invoke(app, ["demo", "--dir", str(tmp_path / "d"), "--host", "127.0.0.1", "--port", "9001"])
 
     assert result.exit_code == 0, result.output
-    assert [c.argv for c in started] == [[
-        sys.executable, "-m", "nl2sql_api", "serve", "--demo", "--dir", str(tmp_path / "d"),
-        "--host", "127.0.0.1", "--port", "9001"]]
+    assert [c.argv for c in started] == [_launched(
+        "--demo", "--dir", str(tmp_path / "d"), "--host", "127.0.0.1", "--port", "9001")]
     assert opened == ["http://127.0.0.1:9001/"]
+
+
+@pytest.mark.parametrize("command", [["demo"], ["serve", "--demo"]])
+def test_demo_is_serve_demo_on_the_servers_default_port(started, command):
+    result = runner.invoke(app, [*command, "--no-browser"])
+
+    assert result.exit_code == 0, result.output
+    assert started[0].argv == _launched(
+        "--demo", "--dir", "nl2sql-demo", "--host", "127.0.0.1", "--port", "8000")
+
+
+@pytest.mark.parametrize("command, config", [
+    (["serve", "--config", "x.yaml"], ["--config", "x.yaml"]),
+    (["--config", "x.yaml", "serve"], ["--config", "x.yaml"]),
+    (["serve"], []),  # the server resolves NL2SQL_CONFIG, then ./nl2sql.yaml
+])
+def test_serve_passes_the_config_it_was_given(started, command, config):
+    result = runner.invoke(app, [*command, "--no-browser"])
+
+    assert result.exit_code == 0, result.output
+    assert started[0].argv == _launched(*config, "--host", "127.0.0.1", "--port", "8000")
+
+
+@pytest.mark.parametrize("command", [["serve", "--config", "elsewhere/nl2sql.yaml"], ["demo"]])
+def test_the_env_file_is_left_to_the_server(started, monkeypatch, tmp_path, command):
+    """A `.env` loaded here would win over the served project's own: the server never overrides a variable."""
+    (tmp_path / "nl2sql.yaml").write_text("version: 2\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("NL2SQL_OTHER_PROJECT=1\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("NL2SQL_CONFIG", raising=False)
+
+    assert runner.invoke(app, [*command, "--no-browser"]).exit_code == 0
+
+    assert "NL2SQL_OTHER_PROJECT" not in os.environ
+
+
+@pytest.mark.parametrize("command", [["serve", "--config", "x.yaml", "--demo"], ["--config", "x.yaml", "demo"]])
+def test_a_config_together_with_the_demo_is_refused(started, command):
+    result = runner.invoke(app, command)
+
+    assert result.exit_code == 1
+    assert "[ERROR] --config and --demo cannot be used together" in result.output.splitlines()
+    assert started == []
 
 
 def test_the_launcher_does_not_open_a_browser_when_told_not_to(started, monkeypatch):
@@ -99,12 +148,29 @@ def test_launcher_forwards_ctrl_c(started):
         assert started[0].flags == subprocess.CREATE_NEW_PROCESS_GROUP
 
 
-def test_without_nl2sql_api_it_prints_the_install_line(monkeypatch):
-    monkeypatch.setattr("nl2sql_cli.commands.demo.importlib.util.find_spec", lambda name: None)
+def test_a_busy_port_stops_the_launcher_before_it_starts_a_server(monkeypatch):
     started = []
-    monkeypatch.setattr("nl2sql_cli.commands.demo.subprocess.Popen", lambda *a, **k: started.append(a))
+    monkeypatch.setattr("nl2sql_cli.commands.serve.subprocess.Popen", lambda *a, **k: started.append(a))
+    monkeypatch.setattr("nl2sql_cli.commands.serve.importlib.util.find_spec", lambda name: object())
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        port = other.getsockname()[1]
 
-    result = runner.invoke(app, ["demo"])
+        result = runner.invoke(app, ["serve", "--port", str(port), "--no-browser"])
+
+    assert result.exit_code == 1
+    assert f"[ERROR] Port {port} is already in use; choose another with --port." in result.output.splitlines()
+    assert started == []
+
+
+@pytest.mark.parametrize("command", ["demo", "serve"])
+def test_without_nl2sql_api_it_prints_the_install_line(monkeypatch, command):
+    monkeypatch.setattr("nl2sql_cli.commands.serve.importlib.util.find_spec", lambda name: None)
+    started = []
+    monkeypatch.setattr("nl2sql_cli.commands.serve.subprocess.Popen", lambda *a, **k: started.append(a))
+
+    result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert 'pip install "nl2sql-cli[web]"' in " ".join(result.output.split())
@@ -114,7 +180,7 @@ def test_without_nl2sql_api_it_prints_the_install_line(monkeypatch):
 def test_on_posix_the_child_gets_its_own_session_and_one_sigint(started, monkeypatch):
     from types import SimpleNamespace
 
-    monkeypatch.setattr("nl2sql_cli.commands.demo.os", SimpleNamespace(name="posix"))
+    monkeypatch.setattr("nl2sql_cli.commands.serve.os", SimpleNamespace(name="posix"))
     started.interrupts = 1
 
     assert runner.invoke(app, ["demo", "--no-browser"]).exit_code == 0

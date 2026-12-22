@@ -8,7 +8,7 @@ deploy/compose/
   docker-compose.yml    one service, one volume, a /ready healthcheck
   config/nl2sql.yaml    the example config: the Chinook sample, api.auth: api_keys
   README.md             the three commands
-  .env.example          the provider key and NL2SQL_MODE
+  .env.example          the provider key, and NL2SQL_MODE commented out
 ```
 
 The image is built from the `Dockerfile` at the repository root: a Node stage builds the web app, and the API
@@ -48,7 +48,8 @@ Open <http://localhost:8000>, paste the key where the app asks, and ask a questi
 
 ## Connect your database
 
-Edit `config/nl2sql.yaml`: replace the `chinook` datasource and the roles' `allow` lists, for example
+Edit `config/nl2sql.yaml`: set `mode: your_data`, and replace the `chinook` datasource and the roles' `allow`
+lists, for example
 
 ```yaml
 datasources:
@@ -61,13 +62,14 @@ datasources:
       password: "${env:SALES_PASSWORD}"
 ```
 
-add `SALES_PASSWORD` to `.env`, then `docker compose up -d` and index again. Keep `api.auth: api_keys`: the
+add `SALES_PASSWORD` to `.env`. The running service keeps the old config, so run
+`docker compose up -d --force-recreate`, then index again. Keep `api.auth: api_keys`: the
 server refuses to listen beyond loopback with `auth: none`.
 
 ## Demo or your data
 
 `mode:` in `nl2sql.yaml` and `NL2SQL_MODE` in `.env` choose between `demo` and `your_data`; the
-variable wins. The example uses `your_data`. The public demo is a different deployment: see
+variable wins. The example uses `demo`; `your_data` is the one-line switch for your own database. The public demo is a different deployment: see
 [Hosted demo](hosted-demo.md) (`hosted` drops `api_keys` for anonymous sessions and refuses to start with a
 provider key set).
 

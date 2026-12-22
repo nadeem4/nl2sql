@@ -80,6 +80,10 @@ nl2sql-api serve --config /etc/nl2sql/nl2sql.yaml --host 127.0.0.1 --port 8000
 # or: NL2SQL_CONFIG=/etc/nl2sql/nl2sql.yaml uvicorn nl2sql_api.main:app
 ```
 
+`nl2sql serve` (from `nl2sql-cli`) runs `serve` as a child process, on the same default port, 8000, and opens the
+browser once it answers. It takes `--config`, `--demo`, `--dir`, `--host`, `--port` and `--no-browser`; the hosted
+options are on `nl2sql-api serve` alone.
+
 `--demo` prepares and serves the demo project, and `--hosted` makes it the public demo; `NL2SQL_MODE` or the
 `mode:` key picks the mode when no flag does (see [Hosted demo](../deployment/hosted-demo.md#serving-it-with-nl2sql-api)).
 

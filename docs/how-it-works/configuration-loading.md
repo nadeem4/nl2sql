@@ -29,7 +29,7 @@ Every section is a strict model: an unknown key is an error with a "did you mean
 
 `load_config` and the `NL2SQL` facade never read a `.env` file and never write `os.environ`. A process that wants the `.env` next to `nl2sql.yaml` calls `load_env_file(path)`, which loads it with `override=False`, so a variable already set wins. The entry points that do:
 
-- `nl2sql_cli/main.py` (every command), and the CLI's `launch` and `chat` commands for the folders they create or read;
+- `nl2sql_cli/main.py` (every command except `serve` and `demo`, which leave it to the server they start), and the CLI's `launch` and `chat` commands for the folders they create or read;
 - `nl2sql_api/serve.py`, for `nl2sql-api serve`.
 
 Hosted mode never loads one: a hosted server must hold no model key, and `serve` refuses to start if the environment has one. If you use the engine as a library, load the environment yourself, or pass `${env:...}` references and set the variables before `load_config`.
