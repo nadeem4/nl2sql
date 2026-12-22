@@ -295,13 +295,14 @@ def serve(
 
 @app.command()
 def demo(
+    ctx: typer.Context,
     directory: DemoDir = pathlib.Path("nl2sql-demo"),
     host: Host = "127.0.0.1",
     port: Port = 8000,
     no_browser: NoBrowser = False,
 ):
     """One-command web app over the demo's sample databases: the same as `nl2sql serve --demo`."""
-    serve_command(None, True, directory, host, port, no_browser)
+    serve_command(ctx.obj["config"], True, directory, host, port, no_browser)
 
 
 @app.command()

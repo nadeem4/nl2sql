@@ -13,5 +13,6 @@ The service is not ready until the index exists. See [`docs/deployment/compose.m
 for your own data, API keys, TLS and upgrades.
 
 The stack runs in demo mode. To use your own database, change `mode: demo` to `mode: your_data` in
-`config/nl2sql.yaml`, then
-[replace the datasource](../../docs/deployment/compose.md#connect-your-database) and index again.
+`config/nl2sql.yaml` and
+[replace the datasource](../../docs/deployment/compose.md#connect-your-database). The running service keeps the old
+config, so run `docker compose up -d --force-recreate` before indexing again.

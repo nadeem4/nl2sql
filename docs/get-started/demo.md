@@ -420,8 +420,9 @@ in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
 [Determinism â†’ The plan cache](../how-it-works/determinism.md#the-plan-cache-determinism-from-the-architecture).
 
-The `.env` next to `nl2sql.yaml` is loaded by the CLI, `nl2sql-api` and
-`nl2sql demo` at startup, so `doctor` and `run` find a key kept only there; a
+The `.env` next to `nl2sql.yaml` is loaded by the CLI and `nl2sql-api` at
+startup (`nl2sql serve` and `nl2sql demo` leave it to the server they start), so
+`doctor` and `run` find a key kept only there; a
 variable already exported in your shell wins over the file. There is no
 `--env` flag and no `.env.<name>` lookup: one config folder, one `.env`.
 

@@ -10,6 +10,7 @@ import importlib.util
 import os
 import pathlib
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -39,6 +40,14 @@ def _wait_until_up(url: str, child) -> bool:
     return False
 
 
+def _listening(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
 @handle_cli_errors
 def serve_command(config: Optional[pathlib.Path], demo: bool, directory: pathlib.Path, host: str, port: int,
                   no_browser: bool) -> None:
@@ -47,6 +56,11 @@ def serve_command(config: Optional[pathlib.Path], demo: bool, directory: pathlib
         raise SystemExit(1)
     if importlib.util.find_spec("nl2sql_api") is None:
         print_error(INSTALL_HINT)
+        raise SystemExit(1)
+    address = "127.0.0.1" if host == "0.0.0.0" else host
+    # Another server there would answer the readiness poll, and the browser would open on it.
+    if _listening(address, port):
+        print_error(f"Port {port} is already in use; choose another with --port.")
         raise SystemExit(1)
 
     argv = [sys.executable, "-m", "nl2sql_api", "serve"]
@@ -59,7 +73,7 @@ def serve_command(config: Optional[pathlib.Path], demo: bool, directory: pathlib
     # which forwards it once.
     own = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     child = subprocess.Popen(argv, **own)
-    url = f"http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}/"
+    url = f"http://{address}:{port}/"
     try:
         if not no_browser and _wait_until_up(url, child):
             webbrowser.open(url)
