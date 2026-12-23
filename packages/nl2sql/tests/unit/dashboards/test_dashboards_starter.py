@@ -358,8 +358,74 @@ def test_two_tiles_of_the_same_title_name_their_tables(engine, runs, monkeypatch
 
     dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
 
-    assert [t.title for t in dashboard.tiles] == [
-        "Number of orders", "Total quantity in orders", "Total quantity in refund lines"]
+    assert [(t.title, t.question) for t in dashboard.tiles][1:] == [
+        ("Total quantity in orders", "What is the total quantity in orders?"),
+        ("Total quantity in refund lines", "What is the total quantity in refund lines?")]
+    assert dashboard.tiles[1].plan.decomposition["sub_queries"][0]["intent"] == dashboard.tiles[1].question
+
+
+def test_tables_of_one_name_in_two_schemas_are_told_apart_by_schema(engine, runs, monkeypatch):
+    name, contract, metadata = orders_with(("Quantity", "INTEGER", False, _stats(9)))
+    archived = contract.table.model_copy(update={"schema_name": "archive"})
+    index(engine, monkeypatch, snapshot_of(
+        (name, contract, metadata), (archived.full_name, contract.model_copy(update={"table": archived}),
+                                     metadata.model_copy(update={"table": archived}))))
+
+    titles = [t.title for t in engine.dashboards.generate("ds1", user_context=ANA)[0].tiles]
+
+    assert len(set(titles)) == len(titles)
+    assert {"Total quantity in main orders", "Total quantity in archive orders"} <= set(titles)
+
+
+@pytest.mark.parametrize("columns", [("amount", "total_amount"), ("Total", "orders_total")])
+def test_two_measures_of_one_table_that_read_alike_are_named_apart(engine, runs, monkeypatch, columns):
+    index(engine, monkeypatch, snapshot_of(orders_with(
+        *[(name, "DECIMAL(10,2)", False, _stats(90)) for name in columns],
+        ("PaidOn", "DATE", False, _stats(90, high="2024-06-15")), ("Channel", "TEXT", False, _stats(3)))))
+
+    tiles = engine.dashboards.generate("ds1", user_context=ANA, max_tiles=20)[0].tiles
+
+    for said in ([t.title for t in tiles], [t.question for t in tiles]):
+        assert len(set(said)) == len(said), said
+    aliases = [t.plan.plans["sq1"]["select_items"][0]["alias"] for t in tiles[1:3]]
+    assert len(set(aliases)) == 2, aliases
+
+
+@pytest.mark.parametrize("table, column, title", [("orders", "金额", "Total 金额"), ("total", "total", "Total")])
+def test_a_measure_with_no_words_to_add_still_has_a_title(engine, runs, monkeypatch, table, column, title):
+    say(engine, monkeypatch, **{f"{table}.{column}": "money"})
+    index(engine, monkeypatch, snapshot_of(_table(table, 100, [(column, "DECIMAL(10,2)", False, _stats(90))])))
+
+    tiles = engine.dashboards.generate("ds1", user_context=ANA)[0].tiles
+
+    assert tiles[1].title == title
+
+
+def test_a_dated_key_the_glossary_calls_a_date_still_gives_a_trend(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Day": "date"})
+
+    asked = chosen(engine, monkeypatch, _table("days", 9, [("Day", "DATE", True, None)]), orders_with(
+        ("Revenue", "DECIMAL(10,2)", False, _stats(90)), ("Day", "DATE", False, _stats(9, high="2024-06-15")),
+        fks=[("Day", "days", "Day")]))
+
+    assert "What is the total revenue by month over the last 12 months of data?" in asked
+
+
+@pytest.mark.parametrize("rows", [0, None])
+def test_an_unknown_row_count_keeps_the_categories(engine, runs, monkeypatch, rows):
+    asked = chosen(engine, monkeypatch, orders_with(("Channel", "TEXT", False, _stats(3)), rows=rows))
+
+    assert "How many orders rows are there per channel?" in asked
+
+
+def test_the_builder_offers_a_coded_number_but_no_contact_detail(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Rating": "enum"})
+    index(engine, monkeypatch, snapshot_of(orders_with(
+        ("Rating", "INTEGER", False, _stats(5)), ("Email", "TEXT", False, _stats(5)))))
+
+    options = engine.dashboards.builder_options("ds1", user_context=ANA)
+
+    assert [d.label for d in options.dimensions] == ["Rating"]
 
 
 def test_no_measure_gives_counts_and_distributions(engine, runs, monkeypatch):

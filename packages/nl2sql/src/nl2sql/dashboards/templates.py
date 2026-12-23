@@ -13,7 +13,7 @@ is asked: a template is data and a few rules.
 | Distributions | "How many {table} rows are there per {dimension}?" | bar | 2 |
 
 A dimension is grouped by only when it is text or yes/no, a price or rate per unit is not added up, and a table made
-only of keys is not counted. Titles that would be the same name their tables.
+only of keys is not counted. Charts whose titles would be the same name their tables in title and question.
 """
 from __future__ import annotations
 
@@ -24,7 +24,8 @@ from dataclasses import dataclass, replace
 from typing import Any, List, Optional, Tuple
 
 from nl2sql.dashboards.models import ChartPlan, DashboardFilter
-from nl2sql.dashboards.roles import Col, Table, words
+from nl2sql.dashboards.roles import Col, Table
+from nl2sql.names import words
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, GroupByItem, OrderItem, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
 
@@ -50,7 +51,8 @@ class Candidate:
     kind: str
     datasource_id: str
     group: str  # totals, trend, top or distribution
-    subject: str  # the table's name, humanised
+    schema: str  # the table's schema and name, humanised
+    subject: str
     time: Optional[Tuple[Table, Col]] = None
     dimension: Optional[Tuple[Table, Col]] = None
 
@@ -89,7 +91,17 @@ def candidates(datasource_id: str, tables: List[Table]) -> List[Candidate]:
     out += [_distribution(datasource_id, t, d) for t in tables for d in t.dimensions
             if d.distinct <= MAX_DISTRIBUTION_VALUES][:MAX_DISTRIBUTIONS]
     titles = Counter(c.title for c in out)
-    return [replace(c, title=f"{c.title} in {c.subject}") if titles[c.title] > 1 else c for c in out]
+    tables_named = Counter((c.title, c.subject) for c in out)
+    return [c if titles[c.title] == 1 else
+            _in(c, c.subject if tables_named[c.title, c.subject] == 1 else f"{c.schema} {c.subject}") for c in out]
+
+
+def _in(candidate: Candidate, place: str) -> Candidate:
+    question = f"{candidate.question[:-1]} in {place}?"
+    decomposition = candidate.plan.decomposition
+    sub_queries = [{**decomposition["sub_queries"][0], "intent": question}]
+    plan = candidate.plan.model_copy(update={"decomposition": {**decomposition, "sub_queries": sub_queries}})
+    return replace(candidate, title=f"{candidate.title} in {place}", question=question, plan=plan)
 
 
 def _per_unit(measure: Col) -> bool:
@@ -117,11 +129,24 @@ def _total(ds: str, table: Table, measure: Optional[Col]) -> Candidate:
 
 
 def _phrases(table: Table, measure: Col) -> Tuple[str, str]:
-    """What a title calls the measure and what a question calls its sum, never "total total"."""
-    name = words(measure.name)
-    if name == "total":
-        return (f"{words(table.name)} total",) * 2
-    return name, name if name.split()[0] == "total" else f"total {name}"
+    """What a title calls the measure and what a question calls its sum: never "total total", and never what another
+    measure of the table is called."""
+    name = _named(table, measure)
+    a_total = words(measure.name) == "total" or name.startswith("total ")
+    summed = name if a_total else f"total {name}"
+    others = {_named(table, m) for m in table.measures if m.name != measure.name}
+    if summed in others:
+        summed = f"sum of {name}"
+        if name in others:
+            name = summed
+    return name, summed
+
+
+def _named(table: Table, measure: Col) -> str:
+    name = words(measure.name) or measure.name
+    if name == "total" and words(table.name) not in ("", "total"):
+        return f"{words(table.name)} total"
+    return name
 
 
 def _trend(ds: str, table: Table, time: Col, measure: Col) -> Candidate:
@@ -173,8 +198,9 @@ def _candidate(group: str, ds: str, table: Table, title: str, question: str, sel
         CombineGroup(group_id="g1", operation="standalone", inputs=[CombineInput(subquery_id="sq1")])])
     stored = ChartPlan(decomposition=decomposition.model_dump(mode="json"),
                        plans={"sq1": plan.model_dump(mode="json")})
-    return Candidate(title, question, stored, KINDS[group], ds, group, words(table.name),
-                     time=(table, time) if time else None, dimension=(table, dimension) if dimension else None)
+    return Candidate(title, question, stored, KINDS[group], ds, group, words(ref.schema_name or ""),
+                     words(table.name), time=(table, time) if time else None,
+                     dimension=(table, dimension) if dimension else None)
 
 
 _ALIAS = "t1"

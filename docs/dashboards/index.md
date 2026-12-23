@@ -221,8 +221,8 @@ engine.dashboards.suggest_questions("sales", user_context=me, n=5)         # the
 
 **What it reads.** Each column gets a role from the indexed snapshot alone (no query): what the schema proves (a
 key is an *identifier*, a date type a *date*), then name and statistics rules (`money`, `quantity`,
-`enum`, a date held as text), and a role in `glossary.yaml` for that column wins over both, except that a key
-stays an identifier. The dashboard reads them as a **measure** (`money`, `quantity`, on a number column), a **time**
+`enum`, a date held as text), and a role in `glossary.yaml` for that column wins over both, except that a key is
+never a measure or a dimension (a date-typed key the glossary calls a `date` is still a time). The dashboard reads them as a **measure** (`money`, `quantity`, on a number column), a **time**
 (`date`), a **dimension** (`enum`, or a text column with 2 to `charts.max_categories` (20) distinct values) or an
 **identifier**, which is never charted. A rule's guess only picks a chart; it is never sent to a model. Only the
 tables **you** can read are looked at: a table your roles deny is never charted or run.
@@ -230,7 +230,7 @@ tables **you** can read are looked at: a table your roles deny is never charted 
 **What it skips.** The column statistics rule out charts that would say nothing:
 
 - A column is no dimension when more than 20% of it is empty, when it holds one value, when it has more than half
-  as many different values as the table has rows, or when its name has the word `email`, `phone`, `fax` or
+  as many different values as the table has rows (not checked when the row count is unknown), or when its name has the word `email`, `phone`, `fax` or
   `address`. These also narrow the columns the [guided builder](#the-guided-builder) offers.
 - The starter groups only by text and yes/no columns: a coded number (0/1, 1 to 5) is not drawn as bars.
 - A price per unit (the word `price` or `rate` in the name, without `total` or `amount`) is not added up.
@@ -248,7 +248,9 @@ tables **you** can read are looked at: a table your roles deny is never charted 
 Tables rank by row count, then by how many measures they have; measures by their non-null share; dimensions by
 distinct count (fewer first); ties break by name. So **the same snapshot and glossary always give the same
 dashboard**. A measure called `Total` takes its table's name ("Invoice total"), one whose name starts with "total"
-gets no second "total", and two charts that would share a title both end "in" and the table's name. With no measure
+gets no second "total", and a measure whose total would read like another measure of the table is the "sum of" its
+name. Two charts that would share a title both end "in" and the table's name (with the schema when the table names
+match too), in the title and the question. With no measure
 there are only row counts and distributions. The size is `max_tiles` (else
 `dashboards.max_tiles`, 10).
 

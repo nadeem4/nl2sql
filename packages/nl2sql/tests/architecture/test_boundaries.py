@@ -1552,7 +1552,7 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "knowledge.yaml_source": ("review.models",),
     "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
     "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
-    "review.queue": ("api.knowledge_api", "dashboards.templates", "policies.scope"),
+    "review.queue": ("api.knowledge_api", "policies.scope"),
     "schema.drift": ("tracing.trace",),
     "schema.impact": ("datasources.models", "knowledge.scope"),
     "tracing.replay": ("api.query_api", "knowledge.scope"),
