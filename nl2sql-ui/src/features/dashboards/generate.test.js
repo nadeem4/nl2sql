@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as dashboards from "../api/dashboards.js";
-import * as jobs from "../api/jobs.js";
-import { fakeApi } from "./fakeApi.js";
-import { describeGenerateError, findRunning, generateBody, generateFlow, resumeFlow, withStep } from "./generate.js";
+import * as dashboards from "./api.js";
+import * as jobs from "../../shared/api/jobs.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
+import { describeGenerateError, findRunning, generateBody, generateFlow, resumeFlow } from "./generate.js";
+import { withStep } from "../../shared/ui/jobProgress.js";
 
 const queued = {
   id: "job1", kind: "dashboard", status: "queued", params: { datasource_id: "chinook" }, created_by: "ann",

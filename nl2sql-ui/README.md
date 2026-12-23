@@ -26,16 +26,15 @@ The dev server serves the page only. To exercise the real API, run `npm run buil
 | Folder | What is in it |
 | --- | --- |
 | `src/features/chat/` | Chat: its page, API client, turns, run spine, clarification, approval, feedback, the why and trace panels, CSS and sample responses. Other code imports only `index.js`. |
-| `src/shared/` | What two or more features use: `api/` (`http.js`, Server-Sent Events, approvals, datasources, results), `lib/` (pure helpers) and `ui/` (the SQL card, the retrieval record, `outputs/` for tables, charts, reports and diagrams). |
-| `src/api/` | One client file per API area outside Chat. `fixtures/` holds sample responses for tests. |
-| `src/pages/` | One file per route outside Chat, plus the small helpers each page needs. |
-| `src/answers/` | My answers. |
-| `src/dashboards/` | Workspaces, the builder, generate, schedule, filters and tiles. |
+| `src/features/dashboards/` | Dashboards: its page, API client, workspaces, the builder, generate, schedule, filters, tiles, My answers, CSS and sample responses. Other code imports only `index.js`. |
+| `src/shared/` | What two or more features use: `api/` (`http.js`, Server-Sent Events, approvals, datasources, results, jobs, `/meta`), `lib/` (pure helpers, hosted keys) and `ui/` (the SQL card, the retrieval record, job progress, `outputs/` for tables, charts, reports and diagrams). |
+| `src/api/` | One client file per API area outside the feature folders and `shared/`. `fixtures/` holds sample responses for tests. |
+| `src/pages/` | One file per route outside Chat and Dashboards, plus the small helpers each page needs. |
 | `src/knowledge/` | Glossary, proposals and drift. |
 | `src/connect/` | The Connect page's steps and schema form. |
 | `src/evals/` | Reading an eval report. |
-| `src/components/` | Pieces shared by pages (`JobProgress`, `PageStub`). |
-| `src/lib/` | Pure helpers: settings, hosted keys and models, the caller. |
+| `src/components/` | Pieces shared by pages (`PageStub`). |
+| `src/lib/` | Pure helpers: settings, hosted models, the caller. |
 | `src/styles/` | The stylesheets of everything not in `features/` or `shared/`, and `index.css`, which lists every sheet in cascade order. |
 
 Logic lives in plain `.js` files next to the `.jsx` that uses it, and most have a `*.test.js` beside them, so tests run under Node without a browser.

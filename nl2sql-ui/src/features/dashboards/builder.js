@@ -1,6 +1,6 @@
-import { hashFor } from "../shared/lib/router.js";
-import { needsKey } from "../shared/lib/firstRun.js";
-import { withStep } from "./generate.js";
+import { hashFor } from "../../shared/lib/router.js";
+import { needsKey } from "../../shared/lib/firstRun.js";
+import { withStep } from "../../shared/ui/jobProgress.js";
 
 // The guided dashboard builder: which sources, which chips, which tiles, then the build job.
 // Pure helpers so the steps, the bodies and the failure sentences can be tested without a browser.

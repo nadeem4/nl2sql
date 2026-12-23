@@ -3,8 +3,8 @@ import {
   addDatasource, fileExamples, listDatasources, listTypes, removeDatasource, startIndex, startProfile,
   starterQuestions, testConnection,
 } from "../api/connect.js";
-import { followJob, cancelJob } from "../api/jobs.js";
-import JobProgress from "../components/JobProgress.jsx";
+import { followJob, cancelJob } from "../shared/api/jobs.js";
+import JobProgress from "../shared/ui/JobProgress.jsx";
 import SchemaForm from "../connect/SchemaForm.jsx";
 import Steps from "../connect/Steps.jsx";
 import { buildConfig, describeAdd, describeTest, fieldErrors } from "../connect/flow.js";

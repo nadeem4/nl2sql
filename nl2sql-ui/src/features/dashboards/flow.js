@@ -1,7 +1,7 @@
 import { refreshBody } from "./filters.js";
 
 // The two multi-call flows of the dashboards page, kept out of the component so they can be tested with a fake
-// fetch. `api` is src/api/dashboards.js; `live()` says whether the page is still showing this dashboard.
+// fetch. `api` is api.js; `live()` says whether the page is still showing this dashboard.
 
 // Open a dashboard: its stored results first (a read), then a refresh of each due tile on its own. A reply that
 // arrives after the page has moved on is dropped, and one failing tile does not stop the rest.

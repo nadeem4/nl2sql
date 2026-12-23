@@ -56,5 +56,5 @@ export function placeTiles(tiles) {
   return new Map(places);
 }
 
-// CSS custom properties for a grid cell (styles/dashboards.css reads them, and drops them on a narrow screen).
+// CSS custom properties for a grid cell (dashboards.css reads them, and drops them on a narrow screen).
 export const cellStyle = ({ x, y, w, h }) => ({ "--col": `${x + 1} / span ${w}`, "--row": `${y + 1} / span ${h}` });

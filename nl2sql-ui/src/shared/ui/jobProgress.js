@@ -21,3 +21,8 @@ export function jobState(job) {
     over: !["queued", "running"].includes(job.status),
   };
 }
+
+// The job with one more progress step ("tile 3 of 8"), running.
+export function withStep(job, step) {
+  return job ? { ...job, status: "running", progress: [...job.progress, step] } : job;
+}

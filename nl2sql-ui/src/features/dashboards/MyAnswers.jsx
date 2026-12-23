@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { deleteAnswer, listAnswers, runAnswer } from "../api/answers.js";
+import { deleteAnswer, listAnswers, runAnswer } from "./api.js";
 import { rerunApprovalIds, runView } from "./runView.js";
-import { answerDate } from "../shared/lib/answers.js";
-import RowsTable from "../shared/ui/outputs/RowsTable.jsx";
+import { answerDate } from "../../shared/lib/answers.js";
+import RowsTable from "../../shared/ui/outputs/RowsTable.jsx";
 
 // The answers a person kept with "Yes" in chat. Run answers the saved plan again as the viewer, so what they may read
 // and any approval apply; no model is called. Delete forgets one. A list of one's own: nobody else sees it.

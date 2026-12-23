@@ -1,5 +1,5 @@
 import React from "react";
-import Chart from "../shared/ui/outputs/Chart.jsx";
+import Chart from "../../shared/ui/outputs/Chart.jsx";
 import { cellStyle } from "./layout.js";
 import { ageLabel, tileState } from "./tile.js";
 import TileEdit from "./Edit.jsx";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ageLabel, oldestAt, refreshedLabel, runsById, tileState } from "./tile.js";
 
-const view = JSON.parse(readFileSync(new URL("../api/fixtures/DashboardView.json", import.meta.url), "utf8"));
+const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const runs = runsById(view.runs);
 
 test("an age reads in the largest unit that fits", () => {

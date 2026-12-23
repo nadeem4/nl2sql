@@ -1,11 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { listDatasources } from "../shared/api/datasources.js";
-import { builderOptions, proposeTiles, startBuildJob } from "../api/dashboards.js";
-import { cancelJob, followJob } from "../api/jobs.js";
-import { getMeta } from "../api/meta.js";
-import { answerDate } from "../shared/lib/answers.js";
-import JobProgress from "../components/JobProgress.jsx";
-import { readKeys } from "../lib/hostedKey.js";
+import { listDatasources } from "../../shared/api/datasources.js";
+import { builderOptions, proposeTiles, startBuildJob } from "./api.js";
+import { cancelJob, followJob } from "../../shared/api/jobs.js";
+import { getMeta } from "../../shared/api/meta.js";
+import { answerDate } from "../../shared/lib/answers.js";
+import JobProgress from "../../shared/ui/JobProgress.jsx";
+import { readKeys } from "../../shared/lib/hostedKey.js";
 import {
   askedBlock, buildBody, buildFlow, canAdvance, describeBuilderError, effectiveState, emptyState, canReword, setChart, CHARTS, proposalsBody, reword, skippedLines,
   sourceChoices, tick, toggle, withTiles,

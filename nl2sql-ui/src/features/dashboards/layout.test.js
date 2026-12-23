@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { arrangeBody, cellStyle, order, pack, placeTiles, resize, shift } from "./layout.js";
 
-const view = JSON.parse(readFileSync(new URL("../api/fixtures/DashboardView.json", import.meta.url), "utf8"));
+const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const tile = (id, x, y, w, h) => ({ id, layout: { x, y, w, h } });
 
 test("order reads the tiles top to bottom, then left to right", () => {

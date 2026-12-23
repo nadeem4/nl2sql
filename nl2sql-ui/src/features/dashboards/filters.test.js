@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { activeCount, filtersBody, inputType, isComplete, refreshBody, setValues } from "./filters.js";
 
-const view = JSON.parse(readFileSync(new URL("../api/fixtures/DashboardView.json", import.meta.url), "utf8"));
+const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const IN = view.dashboard.filters[0];
 const BETWEEN = { id: "f2", label: "Order date", column: "chinook.main.orders.at", kind: "temporal", op: "between" };
 const AMOUNT = { id: "f3", label: "Amount", column: "chinook.main.orders.total", kind: "number", op: "between" };

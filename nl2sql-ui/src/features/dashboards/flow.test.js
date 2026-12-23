@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import * as api from "../api/dashboards.js";
+import * as api from "./api.js";
 import { openDashboardFlow, runAgain } from "./flow.js";
-import { fakeApi } from "./fakeApi.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
 
-const view = JSON.parse(readFileSync(new URL("../api/fixtures/DashboardView.json", import.meta.url), "utf8"));
+const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const run = (tileId, extra = {}) => ({ at: "2026-01-02T03:04:05Z", tiles: [{ tile_id: tileId, status: "ok", at: "2026-01-02T03:04:05Z", ...extra }] });
 
 function recorder() {

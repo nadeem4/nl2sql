@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { filterValues } from "../api/dashboards.js";
+import { filterValues } from "./api.js";
 import { activeCount, inputType, setValues } from "./filters.js";
 
 // A dashboard's filters. Applying them refreshes every chart with the values and shows the result; nothing is stored,

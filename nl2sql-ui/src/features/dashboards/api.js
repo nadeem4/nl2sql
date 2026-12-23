@@ -1,7 +1,6 @@
-// Dashboards and workspaces. Every call is thin over a route of
-// routes/dashboards.py or routes/workspaces.py; none makes a model call. The pure parts (the refresh body, the layout)
-// are in src/dashboards/.
-import { request } from "../shared/api/http.js";
+// Dashboards, workspaces and saved answers. Every call is thin over a route of routes/dashboards.py,
+// routes/workspaces.py or routes/answers.py. The pure parts (the refresh body, the layout) are beside this file.
+import { request } from "../../shared/api/http.js";
 
 const enc = encodeURIComponent;
 
@@ -66,7 +65,7 @@ export const renameWorkspace = (id, name) => request("PUT", `/workspaces/${enc(i
 export const deleteWorkspace = (id) => request("DELETE", `/workspaces/${enc(id)}`);
 
 // ---- generate
-// Starts the no-model starter dashboard job; answers the queued `Job`. Follow it with `followJob` (jobs.js).
+// Starts the no-model starter dashboard job; answers the queued `Job`. Follow it with `followJob` (shared/api/jobs.js).
 // `body` is `{datasource_id, title?, workspace_id?, max_tiles?}` (generate.js `generateBody`).
 export const startDashboardJob = (body) => request("POST", "/jobs/dashboard", body);
 
@@ -81,3 +80,19 @@ export const proposeTiles = (body) => request("POST", "/dashboard-builder/propos
 
 // Starts the build job; answers the queued `Job`. Follow it with `followJob`; its result is a `BuildReport`.
 export const startBuildJob = (body) => request("POST", "/jobs/dashboard-build", body);
+
+// ---- saved answers
+// Saving and listing call no model, and a run is a normal run as the viewer. Another person's answer is a 404.
+
+export function listAnswers(datasourceId) {
+  return datasourceId ? request("GET", `/answers?datasource_id=${enc(datasourceId)}`) : request("GET", "/answers");
+}
+
+export const deleteAnswer = (id) => request("DELETE", `/answers/${enc(id)}`);
+
+// Answers a QueryResult. `approvalIds` are request ids granted in Approvals.
+export function runAnswer(id, approvalIds) {
+  return approvalIds && approvalIds.length
+    ? request("POST", `/answers/${enc(id)}/run`, { approval_ids: approvalIds })
+    : request("POST", `/answers/${enc(id)}/run`);
+}

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   arrange, filterValues, openDashboard, refreshDashboard, removeTile, renameDashboard, renameTile,
   setFilters, setSchedule, setTileChart,
-} from "../api/dashboards.js";
-import { fakeApi } from "./fakeApi.js";
+} from "./api.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
 
 test("opening only reads, and a refresh posts its body", async () => {
   const calls = fakeApi();

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createWorkspace, deleteWorkspace, listDashboards, listWorkspaces, moveDashboard, pinDashboard, renameWorkspace,
-} from "../api/dashboards.js";
-import { fakeApi } from "./fakeApi.js";
+} from "./api.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
 
 test("workspaces are listed, created, renamed and deleted", async () => {
   const calls = fakeApi();
