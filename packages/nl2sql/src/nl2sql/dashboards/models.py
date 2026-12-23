@@ -179,7 +179,7 @@ class DashboardView(StrictModel):
     dashboard: Dashboard
     runs: List[TileRun] = Field(default_factory=list)  # the stored results, after the access check
     refreshed_at: Optional[datetime] = None  # the oldest ``at`` among the runs
-    due: List[str] = Field(default_factory=list)  # tile ids older than the schedule that were not refreshed
+    due: List[str] = Field(default_factory=list)  # tile ids never run or older than the schedule, not refreshed here
 
 
 class DashboardInfo(StrictModel):

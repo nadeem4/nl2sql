@@ -246,8 +246,8 @@ class Dashboards:
         checked = self._refresher.check([t for t in dashboard.tiles if t.id in last], user_context)
         blocked = {tile_id: run for tile_id, run in checked.items() if run.status not in SERVES}
         # Only what this open checked, or refreshed itself, is served: a result another process stored meanwhile was
-        # never checked for this caller.
-        passed = {tile_id: run for tile_id, run in last.items() if tile_id not in blocked}
+        # never checked for this caller. A stored refusal whose check passes now is out of date, so its chart is due.
+        passed = {tile_id: run for tile_id, run in last.items() if tile_id not in blocked and run.status in SERVES}
         due = self._due(dashboard, passed, blocked)
         if refresh_due and due:
             try:

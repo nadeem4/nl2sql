@@ -112,14 +112,16 @@ routes](../api/rest/dashboards.md), and uses a model only for "Tell us what matt
 - **Workspaces** are listed on the left: create, rename, and delete (an empty one only; the server's sentence is shown
   otherwise). The chosen workspace lists its saved dashboards; **Drafts** lists those not yet pinned.
 - **Opening** a dashboard only reads: each chart appears with its stored result and how old it is ("Refreshed 10 min
-  ago"). The charts the server reports as due are then refreshed one at a time. **Refresh** re-runs every chart.
+  ago"). The charts the server reports as due (never run, or older than the schedule) are then run one at a time, so a
+  new dashboard fills itself. **Refresh** re-runs every chart.
 - **Charts** are drawn with the same chart card as the chat. A chart that cannot show says why: *needs fixing* (what
   broke, with **Remove this chart**), *denied* (you may not read its data), *needs approval* (the reason, a link to
   Approvals, and **Run again**: it names the request, then runs the chart with it once it is granted, or says it is still
   waiting), or no rows.
 - **Filters** apply values to every chart: a list of a column's values for an `in` filter, two ends for a `between`
   filter. **Apply** shows the filtered result and stores nothing; **Clear** brings back the stored results
-  (it opens the dashboard again). A chart a filter does not reach is marked "Not filtered". The header's age is that of
+  (it opens the dashboard again). Removing a filter clears the applied values of the others, which stay picked for
+  the next **Apply**. A chart a filter does not reach is marked "Not filtered". The header's age is that of
   the oldest result shown.
 - **Schedule** sets how often the dashboard refreshes itself, or stops it. An interval under the server's minimum is
   refused with its own sentence.

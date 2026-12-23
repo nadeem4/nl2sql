@@ -189,11 +189,11 @@ export default function Dashboards({ param }) {
   // Removing a filter drops every stored result on the server, so open again to get them back.
   const dropFilter = (id) => {
     setSelection(setValues(selection, id, []));
-    setApplied(setValues(applied, id, []));
     guard(async (fresh) => {
       const next = await setFilters(dashboard.id, dashboard.filters.filter((f) => f.id !== id));
       if (!fresh()) return;
       setDashboard(next);
+      setApplied({});
       await load(next.id, live.current);
     });
   };
