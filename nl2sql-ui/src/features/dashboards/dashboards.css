@@ -1,22 +1,34 @@
 /* ---- Dashboards ----
    A column of workspaces beside the dashboard. The charts sit on the engine's four-column grid; each tile gets its cell
-   from --col and --row (layout.js), and on a narrow screen they stack in reading order. */
+   from --col and --row (layout.js), and on a phone they flow in reading order. */
 
 .dash { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-.dash-side { display: grid; gap: var(--sp-2); align-content: start; }
-.dash-main { display: grid; gap: var(--sp-4); min-width: 0; }
-.dash-h { font-size: var(--fs-1); font-weight: var(--fw-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-top: var(--sp-4); }
-.dash-h:first-child { margin-top: 0; }
-.dash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.dash-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-content: start; border-right: 1px solid var(--rule); padding-right: var(--sp-4); }
+.dash-side-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+.dash-fold { display: none; align-items: center; gap: var(--sp-2); min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--fs-2); text-align: left; cursor: pointer; }
+.dash-fold::before { content: "\203A"; color: var(--ink-3); }
+.dash-fold[aria-expanded="true"]::before { transform: rotate(90deg); }
+.dash-new-link { display: inline-flex; align-items: center; justify-content: center; margin: 0; text-decoration: none; color: var(--ink); }
+.dash-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
+.dash-tools:not([hidden]) { display: grid; gap: var(--sp-4); }
+.dash-h { font-size: var(--fs-2); margin-bottom: var(--sp-2); overflow-wrap: anywhere; }
+.dash-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .dash-item {
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); width: 100%;
-  padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-control); background: transparent;
-  font-size: var(--fs-2); color: var(--ink); text-align: left; text-decoration: none; min-height: 36px; align-items: center;
+  padding: 7px var(--sp-3); border: 0; border-radius: var(--r-control); background: transparent;
+  font-size: var(--fs-2); color: var(--ink-2); text-align: left; text-decoration: none; cursor: pointer;
 }
-.dash-item[aria-current] { background: var(--well); font-weight: var(--fw-bold); }
+.dash-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item small { flex: none; font-size: var(--fs-1); font-weight: var(--fw-regular); color: var(--ink-3); }
+.dash-item[aria-current] { background: var(--well); color: var(--ink); font-weight: var(--fw-bold); }
 .dash-meta { font-family: var(--mono); font-size: var(--fs-1); color: var(--ink-3); white-space: nowrap; }
 .dash-row { display: flex; gap: var(--sp-2); }
-.dash-new { margin-top: var(--sp-2); }
+.dash-manage-ws { gap: var(--sp-4); padding: 2px var(--sp-3) 0; }
+.dash-manage-ws .inspect-close { margin-left: 0; padding: var(--sp-1) 0; }
+.dash-manage-ws .inspect-close:disabled { opacity: .5; }
+.dash-new { margin-top: var(--sp-3); }
+.dash-new .index-rebuild { margin: 0; }
+.dash-ready { font-size: var(--fs-2); color: var(--ink-2); }
 
 .dash-input {
   min-width: 0; flex: 1; padding: 5px 10px; font-size: var(--fs-2); background: var(--raised);
@@ -30,7 +42,8 @@
 .dash-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .dash-actions [aria-pressed="true"] { background: var(--well); }
 
-.dash-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hair); border-radius: var(--r-well); background: var(--surface); }
+.dash-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); padding: var(--sp-3) 0; border-block: 1px solid var(--rule); }
+.dash-filters .index-rebuild { margin: 0; }
 .dash-filter-wrap { display: flex; align-items: center; gap: var(--sp-2); }
 .dash-filter { position: relative; font-size: var(--fs-2); }
 .dash-filter summary { cursor: pointer; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--r-control); background: var(--raised); list-style: none; }
@@ -42,31 +55,38 @@
 .dash-schedule { padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hair); border-radius: var(--r-well); background: var(--surface); }
 .dash-manage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--hair); }
 
-.dash-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 150px; gap: var(--sp-4); }
+.dash-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); gap: var(--sp-4); }
 .dash-tile {
-  grid-column: var(--col); grid-row: var(--row); display: flex; flex-direction: column; min-width: 0; min-height: 0;
-  overflow: auto; background: var(--raised); border: 1px solid var(--hair); border-radius: var(--r-raised);
+  grid-column: var(--col); grid-row: var(--row); display: flex; flex-direction: column; min-width: 0;
+  padding: var(--sp-4) var(--sp-4) var(--sp-3); background: var(--raised); border: 1px solid var(--rule); border-radius: var(--r-raised);
 }
-.dash-tile .art { border: 0; flex: 1; }
-.dash-tile-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; }
-.dash-tile-head h3 { font-size: var(--fs-3); }
-.dash-age { font-family: var(--mono); font-size: var(--fs-1); color: var(--ink-3); white-space: nowrap; }
+.dash-tile > h3 { font-size: var(--fs-3); line-height: 1.35; overflow-wrap: anywhere; }
 .dash-tile[aria-busy] .art { opacity: .55; }
-.dash-note { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3) var(--sp-4) var(--sp-4); font-size: var(--fs-2); color: var(--ink-2); }
+.dash-note { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); justify-items: start; overflow-wrap: anywhere; margin-top: var(--sp-3); font-size: var(--fs-2); color: var(--ink-2); }
 .dash-note p { margin: 0; }
 .dash-note[data-kind="fix"], .dash-note[data-kind="error"] { color: var(--fault); }
 .dash-note[data-kind="approval"] { color: var(--warn); }
 .dash-note-sub { color: var(--ink-3); }
-.dash-edit { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--hair); background: var(--surface); }
+.dash-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin: var(--sp-3) calc(-1 * var(--sp-4)) 0; padding: var(--sp-3) var(--sp-4); border-block: 1px solid var(--hair); background: var(--surface); }
+.dash-edit .field { flex-wrap: wrap; }
 .dash-edit-row { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .dash-edit-row .inspect-close { margin-left: 0; }
 
-@media (max-width: 900px) {
-  .dash { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 999px) {
+  .dash { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .dash-side { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); border: 0; padding: 0; }
+  .dash-fold { display: flex; }
+  .dash-side-body { grid-column: 1 / -1; }
+  .dash-side-body:not([data-open]) { display: none; }
+  .dash-tile .chart-big strong { font-size: 28px; }
 }
-@media (max-width: 640px) {
-  .dash-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
-  .dash-tile { grid-column: 1; grid-row: auto; min-height: 220px; }
+@media (max-width: 719px) {
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .dash-tile { grid-column: 1 / -1; grid-row: auto; }
+  .dash-tile[data-narrow="half"] { grid-column: span 1; }
+  .dash-between { flex-wrap: wrap; min-width: 0; }
+  .dash-range-label { flex-basis: 100%; }
+  .dash-between .dash-input { flex: 1 1 110px; }
 }
 
 .dash-gen { font-size: var(--fs-2); }

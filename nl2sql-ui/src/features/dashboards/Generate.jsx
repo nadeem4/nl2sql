@@ -5,8 +5,8 @@ import { describeGenerateError, findRunning, generateFlow, resumeFlow } from "./
 const running = (job) => job && ["queued", "running"].includes(job.status);
 
 // Builds a starter dashboard for a datasource from what the project already knows; no model is called. The job is
-// followed here, and the new dashboard opens (`onOpen(hash)`) when it is saved.
-export default function Generate({ api, workspaces, selected, onOpen }) {
+// followed here, and `onDone` is told when the new dashboard is saved.
+export default function Generate({ api, workspaces, selected, onDone }) {
   const [sources, setSources] = useState(null);
   const [datasourceId, setDatasourceId] = useState("");
   const [title, setTitle] = useState("");
@@ -35,7 +35,7 @@ export default function Generate({ api, workspaces, selected, onOpen }) {
   const follow = async (promise) => {
     try {
       const out = await promise;
-      if (out.hash) onOpen(out.hash);
+      if (out.hash) onDone(out);
     } catch (err) {
       if (err.name !== "AbortError") setFault(describeGenerateError(err));
     }

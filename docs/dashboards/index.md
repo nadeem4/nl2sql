@@ -203,7 +203,7 @@ adds each ticked tile (a verified or saved one without asking a model) and repor
 answer. Over REST these are `GET /dashboard-builder/options`, `POST /dashboard-builder/proposals` and the job
 `POST /jobs/dashboard-build`.
 
-The web app's **Build a dashboard** panel (beside Generate) walks four steps: sources (curated, your saved
+The web app's **Build a dashboard** panel (with **Generate**, on the page **New dashboard** leads to) walks four steps: sources (curated, your saved
 answers, "tell us what matters"), the chips `builder_options` offers, a review of the proposed charts, and the
 build. In the review, a new question can be reworded and any chart can be set to auto, line, bar, big number or
 table; a curated or saved chart keeps its stored query, so its question is shown as text. If the build fails or

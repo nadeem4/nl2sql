@@ -19,6 +19,7 @@ import Workspaces from "./Workspaces.jsx";
 import { activeCount, refreshBody, setValues } from "./filters.js";
 import { openDashboardFlow, runAgain } from "./flow.js";
 import { arrangeBody, order, resize, shift } from "./layout.js";
+import { afterJob } from "./page.js";
 import { oldestAt, refreshedLabel, tileState } from "./tile.js";
 
 // Dashboards and workspaces. A dashboard is built in chat and pinned whole; this page opens it with its stored
@@ -56,8 +57,14 @@ export default function Dashboards({ param }) {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [target, setTarget] = useState("");
+  const [ready, setReady] = useState(null);
   const live = useRef(0);
   const wanted = useRef(null);
+  // A job's callbacks outlive the render that started it, so they read what is on screen now from here.
+  const openId = useRef(param);
+  openId.current = param;
+  const chosenWorkspace = useRef(selected);
+  chosenWorkspace.current = selected;
 
   const fail = useCallback((e) => setError(e), []);
 
@@ -114,6 +121,14 @@ export default function Dashboards({ param }) {
     }
   };
 
+  const open = (hash) => { window.location.hash = hash; };
+  const jobDone = (out) => {
+    const next = afterJob(openId.current, out);
+    if (next && next.ready) setReady(next.ready);
+    if (next && next.open) open(next.open);
+    loadSide(chosenWorkspace.current).catch(fail);
+  };
+
   // Open the dashboard in the address bar.
   useEffect(() => {
     const token = ++live.current;
@@ -126,6 +141,7 @@ export default function Dashboards({ param }) {
     setPanel(null);
     setError(null);
     setBusy(false);
+    setReady((prev) => (prev && prev.id === param ? null : prev));
     if (param) load(param, token);
     return () => { live.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -252,9 +268,13 @@ export default function Dashboards({ param }) {
         onCreate={createWorkspace} onRename={renameWorkspace} onDelete={deleteWorkspace}
         onChanged={(id) => loadSide(id || selected)} onError={fail} />
       <section className="dash-main" aria-live="polite">
-        <Generate api={generateApi} workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
-        <Builder api={builderApi} workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
-        <MyAnswers onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
+        {param && ready && <p className="dash-ready">New dashboard ready: <a href={ready.hash}>{ready.title}</a></p>}
+        {/* Hidden, not unmounted, so a running job keeps being followed. */}
+        <div className="dash-tools" hidden={Boolean(param)}>
+          <Generate api={generateApi} workspaces={workspaces} selected={selected} onDone={jobDone} />
+          <Builder api={builderApi} workspaces={workspaces} selected={selected} onDone={jobDone} onOpen={open} />
+          <MyAnswers onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
+        </div>
         <Notice error={error} />
         {!param && <p className="page-note">Pick a dashboard, or ask the chat to build one and pin it to a workspace.</p>}
         {param && !dashboard && !error && <p className="page-note">Opening the dashboard</p>}
@@ -262,7 +282,7 @@ export default function Dashboards({ param }) {
           <>
             <header className="dash-head">
               <div>
-                <h1 className="dash-title">{dashboard.title}</h1>
+                <h2 className="dash-title">{dashboard.title}</h2>
                 <p className="page-note">
                   {draft ? "Draft. Pin it to a workspace to keep it." : refreshedLabel(refreshedAt, now)}
                   {filtered && " Showing a filtered result; nothing is saved."}

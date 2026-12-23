@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { arrangeBody, cellStyle, order, pack, placeTiles, resize, shift } from "./layout.js";
+import { arrangeBody, cellStyle, narrowHalves, order, pack, placeTiles, resize, shift } from "./layout.js";
 
 const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const tile = (id, x, y, w, h) => ({ id, layout: { x, y, w, h } });
@@ -65,4 +65,10 @@ test("placeTiles packs tiles whose stored places overlap, so none is hidden", ()
 
 test("cellStyle gives CSS the column and row span of a place", () => {
   assert.deepEqual(cellStyle({ x: 2, y: 1, w: 2, h: 3 }), { "--col": "3 / span 2", "--row": "2 / span 3" });
+});
+
+test("on a phone tiles one column wide go two in a row, and the last of an odd run takes the full width", () => {
+  const items = (widths) => widths.map((w, i) => ({ id: `t${i}`, w }));
+  assert.deepEqual([...narrowHalves(items([1, 1, 1, 4, 1, 1, 2, 1]))], ["t0", "t1", "t4", "t5"]);
+  assert.deepEqual([...narrowHalves(items([2, 1, 1]))], ["t1", "t2"]);
 });

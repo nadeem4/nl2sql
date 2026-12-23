@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rendererFor } from "./output.js";
+import { compactTakeaway, hasCompactActions, rendererFor } from "./output.js";
 
 test("a ToolOutput is rendered by its kind", () => {
   for (const kind of ["chart", "mermaid", "markdown", "json"]) {
@@ -49,4 +49,16 @@ test("the fetched spec replaces the stored one but the stored title stays", () =
 test("a stripped chart body still counts as a ChartSpec", () => {
   const body = { kind: "bar", data: { trace_id: "a", result_id: "b" } };
   assert.deepEqual(chartSpecOf({ kind: "chart", body }), body);
+});
+
+test("a compact chart offers Table and Download only where there is a drawing to switch from", () => {
+  assert.equal(hasCompactActions("bar"), true);
+  assert.equal(hasCompactActions("line"), true);
+  assert.equal(hasCompactActions("big_number"), false);
+  assert.equal(hasCompactActions("table"), false);
+});
+
+test("a compact number has no sentence, which would repeat the number", () => {
+  assert.equal(compactTakeaway({ kind: "big_number", takeaway: "Row count: 8." }), null);
+  assert.equal(compactTakeaway({ kind: "bar", takeaway: "USA leads." }), "USA leads.");
 });

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_PAGE, PAGES, createRouter, hashFor, indicatorTransform, navItems, pageFromHash, routeFromHash,
+  DEFAULT_PAGE, PAGES, createRouter, hashFor, headingHidden, indicatorTransform, navItems, pageFromHash, routeFromHash,
   swapView,
 } from "./router.js";
 
@@ -176,4 +176,11 @@ test("moving between two ids of one page is a change the router reports", () => 
   win.go("#/chat/b");
   win.go("#/chat");
   assert.deepEqual(seen, [{ page: "chat", param: "b" }, { page: "chat", param: null }]);
+});
+
+test("the page heading is left to screen readers where the page names itself", () => {
+  assert.equal(headingHidden("chat", null), true);
+  assert.equal(headingHidden("dashboards", "d1"), true);
+  assert.equal(headingHidden("dashboards", null), false);
+  assert.equal(headingHidden("evals", null), false);
 });

@@ -33,7 +33,7 @@ function BetweenFilter({ filter, values, onChange }) {
   const type = inputType(filter);
   return (
     <div className="dash-filter dash-between" role="group" aria-label={filter.label}>
-      <span>{filter.label}</span>
+      <span className="dash-range-label">{filter.label}</span>
       <input className="dash-input" type={type} aria-label={`${filter.label} from`} value={from} onChange={(e) => onChange([e.target.value, to])} />
       <span aria-hidden="true">to</span>
       <input className="dash-input" type={type} aria-label={`${filter.label} to`} value={to} onChange={(e) => onChange([from, e.target.value])} />
@@ -59,7 +59,7 @@ export default function Filters({ dashboard, selection, filtered, busy, onSelect
           </div>
         );
       })}
-      <button type="button" className="index-rebuild is-primary" disabled={busy || ready === 0} onClick={onApply}>Apply</button>
+      <button type="button" className="index-rebuild" disabled={busy || ready === 0} onClick={onApply}>Apply</button>
       {filtered && <button type="button" className="index-rebuild" disabled={busy} onClick={onClear}>Clear</button>}
     </div>
   );
