@@ -131,3 +131,14 @@ test("niceTicks stops on a huge or odd range", () => {
   assert.ok(niceTicks(0, 1e300).length <= 50);
   assert.ok(niceTicks(0, Number.MAX_VALUE).length <= 50);
 });
+
+test("line: a narrow compact chart draws fewer x labels, so they do not collide", () => {
+  const spec = {
+    kind: "line", title: "t", x: { field: "m", kind: "category", title: "M" },
+    y: [{ field: "a", kind: "number", title: "A" }], series: null,
+    data: { columns: ["m", "a"], truncated: false, rows: Array.from({ length: 13 }, (_, i) => [`m${i}`, i]) },
+  };
+  assert.equal(chartModel(spec, { width: 280, compact: true }).xTicks.length, 3);
+  assert.equal(chartModel(spec, { width: 640, compact: true }).xTicks.length, 5);
+  assert.equal(chartModel(spec, { width: 280 }).xTicks.length, 5);
+});

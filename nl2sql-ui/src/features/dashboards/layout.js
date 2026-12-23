@@ -36,6 +36,23 @@ export function shift(items, id, by) {
   return next;
 }
 
+// Columns a chart of this kind needs for its labels to stay readable.
+export const minWidth = (kind) => (kind === "line" || kind === "bar" ? 2 : 1);
+
+// On a phone tiles one column wide sit two to a row, except a line or bar chart, which needs the full row. A run of them with an odd count would leave a hole, so its last
+// tile takes the whole row like any wider one.
+export function narrowHalves(items, kindOf = () => undefined) {
+  const halves = new Set();
+  let run = [];
+  const close = () => {
+    run.slice(0, run.length - (run.length % 2)).forEach((id) => halves.add(id));
+    run = [];
+  };
+  items.forEach((i) => (i.w === 1 && minWidth(kindOf(i.id)) === 1 ? run.push(i.id) : close()));
+  close();
+  return halves;
+}
+
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 export const resize = (items, id, dw, dh) =>

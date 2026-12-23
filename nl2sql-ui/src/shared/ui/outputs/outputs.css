@@ -51,6 +51,21 @@
 .chart-takeaway { margin: 0; padding: var(--sp-2) var(--sp-5) var(--sp-3); font-size: var(--fs-3); color: var(--ink); }
 .chart-reason { margin-right: auto; }
 
+/* The compact chart, inside a card that titles and frames it. */
+.art-chart.is-compact { display: flex; flex-direction: column; flex: 1; overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.is-compact .chart-takeaway { padding: 0; margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
+.is-compact .chart-body { padding: var(--sp-3) 0 0; }
+.is-compact .chart-big { padding: 0; }
+.is-compact .chart-big strong { font-variant-numeric: normal; letter-spacing: -.02em; }
+.is-compact .chart-big span { display: none; }
+.is-compact .art-rows { margin-top: var(--sp-3); border: 0; border-radius: 0; box-shadow: none; }
+.is-compact .art-rows .art-foot { display: none; }
+.is-compact .art-scroll { max-height: 300px; }
+.is-compact .rows-cut, .is-compact .rows-error, .is-compact .output-error, .is-compact .mermaid-wait { padding: var(--sp-2) 0 0; }
+.chart-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: auto; padding-top: var(--sp-2); font-size: var(--fs-1); color: var(--ink-3); }
+.chart-foot .output-actions { gap: var(--sp-3); }
+.chart-foot .inspect-close { padding: var(--sp-1) 0; font-size: var(--fs-1); font-weight: var(--fw-bold); }
+
 /* Diagram */
 .mermaid-body { padding: var(--sp-4) var(--sp-5); overflow: auto; max-height: 560px; }
 .mermaid-body svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }

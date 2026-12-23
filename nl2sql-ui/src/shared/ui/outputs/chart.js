@@ -120,7 +120,7 @@ function dateLabeller(times) {
   };
 }
 
-function lines(spec, { width, height = 260 }) {
+function lines(spec, { width, height = 260, compact }) {
   const plot = { x0: 56, x1: width - 16, y0: 12, y1: height - 28 };
   const at = column(spec, spec.x);
   const rawX = spec.data.rows.map((r) => r[at]);
@@ -176,9 +176,10 @@ function lines(spec, { width, height = 260 }) {
     return { name: s.name, slot: s.slot, d, points };
   });
 
-  // At most six labels along the x axis, from the distinct positions, in order.
+  // At most six labels along the x axis, from the distinct positions, in order; a narrow tile holds fewer.
   const order = [...new Set(position)].sort((a, b) => a - b).map((p) => position.indexOf(p));
-  const every = Math.ceil(order.length / 6);
+  const room = compact ? Math.min(6, Math.floor((plot.x1 - plot.x0) / 64)) : 6;
+  const every = Math.ceil(order.length / room);
   const xTicks = order.filter((_, k) => k % every === 0).map((i) => ({ x: sx(position[i]), label: xLabel(i) }));
   return {
     kind: "line", width, height, plot, lines: built, xTicks,
@@ -189,9 +190,9 @@ function lines(spec, { width, height = 260 }) {
 
 // The geometry for a `line`, `bar` or `big_number` spec at the given width. A `table` spec has none: it is drawn as
 // the rows table.
-export function chartModel(spec, { width = 640, height } = {}) {
+export function chartModel(spec, { width = 640, height, compact } = {}) {
   if (spec.kind === "big_number") return bigNumber(spec);
   if (spec.kind === "bar") return bars(spec, { width });
-  if (spec.kind === "line") return lines(spec, { width, height });
+  if (spec.kind === "line") return lines(spec, { width, height, compact });
   return null;
 }
