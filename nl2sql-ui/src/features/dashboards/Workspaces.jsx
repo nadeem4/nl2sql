@@ -28,7 +28,7 @@ export default function Workspaces({ workspaces, selected, dashboards, drafts, c
   };
   const rename = (e) => {
     e.preventDefault();
-    if (text.trim()) act(async () => { await onRename(renaming, text.trim()); return renaming; });
+    if (text.trim()) act(async () => { await onRename(renaming, text.trim()); });
     setRenaming(null);
   };
 
