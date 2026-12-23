@@ -151,13 +151,23 @@ def _outcome(engine, turn, user_context) -> Optional[list]:
     return steps if any(any(rows) for _, rows in steps) else None
 
 
-def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None) -> Dict[str, list]:
+def _reason(turn) -> str:
+    """Why ``turn`` has no outcome: its status and error codes, never a message, which may quote the key."""
+    codes = [error["code"] for error in [turn.error, *(step.error for step in turn.steps)] if error]
+    codes += [error["error_code"] for step in turn.steps if step.result for error in step.result.errors]
+    if turn.status == "answered" and not codes:
+        return "answered, no rows"
+    return " ".join([turn.status, *dict.fromkeys(codes)])
+
+
+def record_conversations(engine, recorder, scripts: List[List[str]], *, user_context=None,
+                         reasons: Optional[Dict[str, str]] = None) -> Dict[str, list]:
     """Plays each script as a conversation; returns the outcome of each message answered with rows.
 
     Any other turn leaves the store as it was, and ends that conversation: its later messages would lean on a
-    turn that is gone.
+    turn that is gone. ``reasons`` gets why, by message.
     """
-    kept = {}
+    kept, reasons = {}, {} if reasons is None else reasons
     for script in scripts:
         conversation = engine.conversations.start(user_context=user_context)
         for message in script:
@@ -165,8 +175,11 @@ def record_conversations(engine, recorder, scripts: List[List[str]], *, user_con
             try:
                 turn = engine.conversations.ask(conversation.id, message, user_context=user_context)
                 outcome = _outcome(engine, turn, user_context)
+                if outcome is None:
+                    reasons[message] = f"live turn: {_reason(turn)}"
             except Exception as exc:  # one conversation failing must not lose the others
                 print(f"  failed: {message} ({type(exc).__name__})", file=sys.stderr)
+                reasons[message] = f"live turn: {type(exc).__name__}"
                 outcome = None
             if outcome is None:
                 recorder.store.restore(before)
@@ -175,7 +188,8 @@ def record_conversations(engine, recorder, scripts: List[List[str]], *, user_con
     return kept
 
 
-def replay(engine, shelf, store, script: List[str], user_context) -> Dict[str, list]:
+def replay(engine, shelf, store, script: List[str], user_context,
+           reasons: Optional[Dict[str, str]] = None) -> Dict[str, list]:
     """The outcomes of ``script`` asked of ``engine``, whose model replays ``shelf``, holding ``store``."""
     shelf.restore(store.snapshot())
     conversation = engine.conversations.start(user_context=user_context)
@@ -184,6 +198,8 @@ def replay(engine, shelf, store, script: List[str], user_context) -> Dict[str, l
         turn = engine.conversations.ask(conversation.id, message, user_context=user_context)
         outcome = _outcome(engine, turn, user_context)
         if outcome is None:
+            if reasons is not None:
+                reasons.setdefault(message, f"replay: {_reason(turn)}")
             break
         outcomes[message] = outcome
     return outcomes
@@ -242,7 +258,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             def caller(script):
                 return UserContext(user_id="recorder", roles=["viewer" if script[0] in viewer else "admin"])
 
-            attempted, played, chatted, skipped, stopped = [], {}, 0, 0, False
+            attempted, played, reasons, chatted, skipped, stopped = [], {}, {}, 0, 0, False
             # The viewer's questions first: the hosted demo depends on them if the cap stops the run.
             scripts = sorted(chat_scripts(list(DEMO_QUESTIONS)), key=lambda s: s[0] not in viewer)
             for script in scripts:
@@ -254,16 +270,18 @@ def main(argv: Optional[List[str]] = None) -> int:
                     stopped = True
                     break
                 question = script[0]
-                turns = record_conversations(engine, recorder, [script], user_context=caller(script))
+                turns = record_conversations(engine, recorder, [script], user_context=caller(script),
+                                             reasons=reasons)
                 chatted += len(turns)
                 attempted += script
                 if question in turns and not recorder.store.covered([question]):
                     record_answers(engine, recorder, [question], user_context=caller(script))
-                again = replay(visitor, shelf, recorder.store, list(turns), caller(script))
+                again = replay(visitor, shelf, recorder.store, list(turns), caller(script), reasons)
                 for message, outcome in turns.items():
                     if again.get(message) == outcome:
                         played[message] = outcome
                     else:
+                        reasons.setdefault(message, "replay: other rows")
                         recorder.store.discard(message)
                 save_recordings(recorder.store, old, [m for m in turns if m in played], args.out)
 
@@ -273,13 +291,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             saved = ReplayStore.load(args.out) if args.out.is_file() else ReplayStore()
             done, lost = set(), []
             for script in scripts:
-                again = replay(visitor, shelf, saved, script, caller(script))
+                again = replay(visitor, shelf, saved, script, caller(script), reasons)
                 for message in script:
                     if (message in again and again[message] == played.get(message, again[message])
                             and (message != script[0] or saved.covered([message]))):
                         done.add(message)
                     else:
                         lost.append(message)
+                        reasons.setdefault(message, "replay: other rows" if message in again
+                                           else "an earlier message of its conversation is missing")
                         if message in played:
                             saved.discard(message)
             if args.out.is_file():
@@ -297,7 +317,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"Recorded {len(done & set(DEMO_QUESTIONS))} of {len(DEMO_QUESTIONS)} guided questions to {args.out} "
           f"({chatted} chat messages this run, {skipped} conversations kept)")
     for message in missing:
-        print(f"  not recorded: {message}")
+        print(f"  not recorded: {message} ({reasons[message]})")
     if stopped:
         print(f"Stopped at the spend cap of ${args.max_usd:.2f}; --resume records the rest.")
     return 1 if missing or stopped else 0

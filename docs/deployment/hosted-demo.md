@@ -125,7 +125,8 @@ deliberate act, never part of CI. Either:
   aggregator would otherwise still count. Each conversation is replayed right
   after it is recorded, and all of them again from the written file at the
   end. The file is written with what passed, and every message that did not,
-  follow-ups included, is listed as not recorded.
+  follow-ups included, is listed as not recorded, with the status or error
+  code that kept it out.
 
   A run spends at most `--max-usd` (5 dollars by default) and prints what it
   spent. No question starts with less than 0.50 dollars left and no model call

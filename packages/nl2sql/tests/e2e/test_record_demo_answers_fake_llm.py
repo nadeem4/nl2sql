@@ -119,6 +119,8 @@ def test_a_recorded_chat_turn_replays_for_the_viewer_and_the_admin_with_no_key(s
     printed = capsys.readouterr()
     assert status == 1  # the customers question has no stand-in answer
     assert "Spent $" in printed.out
+    line = next(line for line in printed.out.splitlines() if f"not recorded: {CUSTOMERS}" in line)
+    assert "live turn: error" in line
     assert FAKE_KEY not in printed.out + printed.err + caplog.text + out.read_text(encoding="utf-8")
 
     with _visitor(tmp_path, out) as engine:
@@ -215,5 +217,5 @@ def test_a_question_whose_replay_returns_other_rows_is_not_recorded(script, demo
     status = script.main(["--out", str(out), "--dir", str(tmp_path / "demo")])
 
     assert status == 1
-    assert f"not recorded: {ARTIST}" in capsys.readouterr().out
+    assert f"not recorded: {ARTIST} (replay: other rows)" in capsys.readouterr().out
     assert ReplayStore.load(out).opening([ARTIST, TRACKS]) == [TRACKS]

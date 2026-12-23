@@ -136,8 +136,11 @@ def test_record_script_keeps_only_the_turns_answered_with_rows_and_what_was_alre
             if text != good:
                 recorder.store.add(Recording("DecomposerResponse", "Which albums?", {"v": "overwritten"}))
             step = SimpleNamespace(call=SimpleNamespace(name="ask"), status="ok", trace_id=text,
-                                   result=SimpleNamespace(result_manifest=[SimpleNamespace(node_id="n1")]))
-            return SimpleNamespace(status=statuses[text], steps=[step])
+                                   error=None, result=SimpleNamespace(
+                                       result_manifest=[SimpleNamespace(node_id="n1")],
+                                       errors=[{"error_code": "PLANNER_FAILED", "message": "secret"}]
+                                       if text == failed else []))
+            return SimpleNamespace(status=statuses[text], steps=[step], error=None)
 
     class Results:
         def page(self, run_id, result_id, limit=None, user_context=None):
@@ -145,9 +148,13 @@ def test_record_script_keeps_only_the_turns_answered_with_rows_and_what_was_alre
 
     engine = SimpleNamespace(conversations=Conversations(), results=Results())
 
-    kept = _load().record_conversations(engine, recorder, [[good], [failed], [clarify], [empty]])
+    reasons = {}
+
+    kept = _load().record_conversations(engine, recorder, [[good], [failed], [clarify], [empty]], reasons=reasons)
 
     assert list(kept) == [good]
+    assert reasons == {failed: "live turn: error PLANNER_FAILED", clarify: "live turn: needs_clarification",
+                       empty: "live turn: answered, no rows"}
     assert recorder.store.opening(statuses) == [good]
     assert recorder.store.find("DecomposerResponse", "User Query: Which albums?").payload == {"v": "finished"}
 
