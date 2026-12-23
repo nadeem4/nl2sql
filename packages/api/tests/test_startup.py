@@ -129,7 +129,7 @@ def test_api_lifespan_runs_the_scheduler(tmp_path, monkeypatch):
     """The API calls ``engine.dashboards.run_scheduled()`` every minute while it serves."""
     import time
 
-    from nl2sql.api.dashboards_api import DashboardsAPI
+    from nl2sql.dashboards.facade import DashboardsAPI
 
     calls = []
     monkeypatch.setenv("NL2SQL_CONFIG", str(_project(tmp_path, required=False)))

@@ -229,7 +229,7 @@ def test_grants_are_purged(state):
 
 
 def test_refresh_with_a_granted_id(ctx, approvals):
-    from nl2sql.api.dashboards_api import resolve_refresh_approvals
+    from nl2sql.dashboards.facade import resolve_refresh_approvals
 
     request = _request()
     approvals.submit([request])
@@ -330,7 +330,7 @@ def test_the_approver_is_not_part_of_what_callers_see(approvals):
 def test_refresh_facade_raises_before_any_chart_runs(ctx):
     from types import SimpleNamespace
 
-    from nl2sql.api.dashboards_api import DashboardsAPI
+    from nl2sql.dashboards.facade import DashboardsAPI
 
     api = DashboardsAPI.__new__(DashboardsAPI)
     api._ctx = ctx

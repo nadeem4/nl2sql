@@ -11,21 +11,19 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 from pydantic import ValidationError
 
-from nl2sql.answers.models import SavedAnswer, SaveReport
-from nl2sql.answers.store import AnswerStore
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.common.errors import AnswerLimitReached, ErrorCode, InvalidArgument, NotSavable, TraceNotFound
 from nl2sql.chat import ConversationStore
 from nl2sql.dashboards.edits import ask_step, plan_from_step
 from nl2sql.dashboards.filters import supply
-from nl2sql.dashboards.models import StepRef
+from nl2sql.dashboards.models import SavedAnswer, SaveReport, StepRef
 from nl2sql.dashboards.run import _classify
+from nl2sql.dashboards.store import AnswerStore
 from nl2sql.hooks.approval import Approval
 from nl2sql.ownership import Owner, owner_of
 from nl2sql.policies import UserContext
 
 _VALIDATOR = "logical_validator"
-_LOCK_TTL_S = 30
 
 
 class Answers:
@@ -50,7 +48,7 @@ class Answers:
         if found.trace_id != trace_id:
             raise NotSavable(f"Run '{trace_id}' is not the run of that step ({found.trace_id}).")
         # The cap is read then written: hold the owner's lock so two saves at the limit cannot both pass.
-        with self._ctx.state.lock(f"answers:{owner[0]}:{owner[1]}", ttl_s=_LOCK_TTL_S):
+        with self._store.locked(owner):
             mine = self._store.list(owner)
             answer = next((a for a in mine if a.trace_id == trace_id), None)  # saving twice keeps one answer
             cap = self._ctx.config.answers.max_per_user

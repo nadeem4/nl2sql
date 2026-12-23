@@ -4,9 +4,9 @@
 answer, not SQL and not rows, and runs it again on request. 
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/answers_api.py` (`AnswersAPI`, internal)
-- `packages/nl2sql/src/nl2sql/answers/` `models.py` (`SavedAnswer`, `SaveReport`), `store.py` (the owner check),
-  `service.py` (the logic)
+- `packages/nl2sql/src/nl2sql/dashboards/facade.py` (`AnswersAPI`, internal)
+- `packages/nl2sql/src/nl2sql/dashboards/` `models.py` (`SavedAnswer`, `SaveReport`), `store.py` (the owner check),
+  `answers.py` (the logic)
 
 ## Public Surface
 

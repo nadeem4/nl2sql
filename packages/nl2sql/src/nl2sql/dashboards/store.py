@@ -1,15 +1,17 @@
-"""Workspaces and dashboards in the state store: ownership, and the models behind the JSON documents.
+"""Workspaces, dashboards and saved answers in the state store: ownership, and the models behind the JSON documents.
 
-A workspace or a dashboard is its owner's, a ``(tenant_id, user_id)`` pair as for a conversation: another
-caller's is "not found", never "forbidden".
+Each is its owner's, a ``(tenant_id, user_id)`` pair as for a conversation: another caller's is "not found", never
+"forbidden". An admin reading a saved answer is another caller.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Optional
+from typing import Any, ContextManager, Iterable, Iterator, List, Optional
 
-from nl2sql.common.errors import DashboardNotFound, WorkspaceNotFound
-from nl2sql.dashboards.models import Dashboard, TileRun, Workspace
+from nl2sql.common.errors import AnswerNotFound, DashboardNotFound, WorkspaceNotFound
+from nl2sql.dashboards.models import Dashboard, SavedAnswer, TileRun, Workspace
 from nl2sql.ownership import Owner, owned_by, owner_of
+
+_ANSWERS_LOCK_TTL_S = 30
 
 
 def owner_for(user_context: Any, default_tenant: Optional[str]) -> Owner:
@@ -54,6 +56,20 @@ class DashboardStore:
         """The owner's dashboards of every status, newest first."""
         return [Dashboard.model_validate(doc) for doc in self._state.list_dashboards(*owner)]
 
+    def find(self, dashboard_id: str) -> Optional[Dashboard]:
+        """Whoever owns it: the scheduler, which has no caller."""
+        doc = self._state.get_dashboard(dashboard_id)
+        return Dashboard.model_validate(doc) if doc else None
+
+    def scheduled(self) -> Iterator[Dashboard]:
+        """Every owner's dashboards that have a schedule."""
+        for doc in self._state.list_scheduled_dashboards():
+            yield Dashboard.model_validate(doc)
+
+    def lock(self, dashboard_id: str, ttl_s: int) -> ContextManager[None]:
+        """The lease a refresh or an edit holds."""
+        return self._state.lock(f"dashboard-refresh:{dashboard_id}", ttl_s)
+
     def put(self, dashboard: Dashboard) -> None:
         self._state.put_dashboard(dashboard.model_dump(mode="json"))
 
@@ -82,3 +98,28 @@ class DashboardStore:
             if run.tile_id == tile_id:
                 return run
         return None
+
+
+class AnswerStore:
+    def __init__(self, state: Any) -> None:
+        self._state = state
+
+    def locked(self, owner: Owner) -> ContextManager[None]:
+        """The owner's lease, for a write that reads their answers first."""
+        return self._state.lock(f"answers:{owner[0]}:{owner[1]}", ttl_s=_ANSWERS_LOCK_TTL_S)
+
+    def put(self, answer: SavedAnswer) -> None:
+        self._state.put_saved_answer(answer.model_dump(mode="json"))
+
+    def get(self, answer_id: str, owner: Owner) -> SavedAnswer:
+        doc = self._state.get_saved_answer(answer_id)
+        if doc is None or not owned_by(owner, doc.get("tenant_id"), doc.get("user_id")):
+            raise AnswerNotFound(f"No saved answer '{answer_id}' for this caller.")
+        return SavedAnswer.model_validate(doc)
+
+    def list(self, owner: Owner) -> List[SavedAnswer]:
+        return [SavedAnswer.model_validate(d) for d in self._state.list_saved_answers(owner[0], owner[1])]
+
+    def delete(self, answer_id: str, owner: Owner) -> None:
+        self.get(answer_id, owner)  # another owner's is not found, and deletes nothing
+        self._state.delete_saved_answer(answer_id)

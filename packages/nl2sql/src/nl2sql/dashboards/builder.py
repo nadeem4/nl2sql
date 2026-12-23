@@ -14,13 +14,12 @@ from typing import Any, Callable, List, Literal, Optional, Sequence
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
-from nl2sql.api.types import TileProgress
 from nl2sql.common.cancellation import CancellationToken, RunCancelled
 from nl2sql.common.errors import InvalidArgument, NL2SQLError, NoTiles, WorkspaceNotEmpty
 from nl2sql.common.strict import StrictModel
 from nl2sql.dashboards.models import (
     AddSavedTile, AddTile, AddVerifiedTile, ChartChoice, Dashboard, DashboardFilter, SetFilters, SetTileChart,
-    StepRef,
+    StepRef, TileProgress,
 )
 from nl2sql.dashboards.roles import Source, column_roles
 from nl2sql.dashboards.templates import _cap, _slug, _words
@@ -144,7 +143,7 @@ class Builder:
                 if not q.required_params]  # a query that needs a value is not offered: nothing here asks for one
 
     def _saved(self, source: Source, user: UserContext) -> List[Any]:
-        from nl2sql.answers.service import Answers
+        from nl2sql.dashboards.answers import Answers
 
         return Answers(self._ctx).list(user_context=user, datasource_id=source.datasource_id)
 

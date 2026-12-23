@@ -3,10 +3,9 @@
 `engine.workspaces` and `engine.dashboards` store, open, refresh and generate dashboards, for applications that embed the engine ([Dashboards](../../dashboards/index.md)). A conversation builds and edits a draft with the `dashboard_edit` and `dashboard_pin` chat tools.
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/workspaces_api.py` (`WorkspacesAPI`, internal)
-- `packages/nl2sql/src/nl2sql/api/dashboards_api.py` (`DashboardsAPI`, internal)
-- `packages/nl2sql/src/nl2sql/dashboards/models.py` (`Workspace`, `Dashboard`, `Tile`, `DashboardEdit`)
-- `packages/nl2sql/src/nl2sql/dashboards/` `workspaces.py`, `api.py`, `edits.py`, `store.py`, `run.py` (running the
+- `packages/nl2sql/src/nl2sql/dashboards/facade.py` (`WorkspacesAPI`, `DashboardsAPI`, internal)
+- `packages/nl2sql/src/nl2sql/dashboards/models.py` (`Workspace`, `Dashboard`, `Tile`, `DashboardEdit`, `TileProgress`)
+- `packages/nl2sql/src/nl2sql/dashboards/` `workspaces.py`, `service.py`, `edits.py`, `store.py`, `run.py` (running the
   charts), `schedule.py`, and for the starter dashboard `roles.py`, `templates.py` and `layout.py` (the logic
   behind the two faces)
 

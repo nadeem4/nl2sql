@@ -14,7 +14,6 @@ import secrets
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from nl2sql.api.types import TileProgress
 from nl2sql.config.curated import fill_question
 from nl2sql.common.cancellation import CancellationToken
 from nl2sql.common.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
@@ -25,7 +24,7 @@ from nl2sql.dashboards.layout import arrange
 from nl2sql.dashboards.models import (
     Arrange, ChartChoice, ChartPlan, Dashboard, DashboardEdit, DashboardFilter, DashboardInfo, DashboardRun, DashboardView,
     MoveDashboard, RemoveTile, RenameDashboard, RenameTile, ScheduleIdentity, SetFilters, SetSchedule, SetTileChart,
-    SkippedTile, Tile, TileArrangement, TileLayout, TileRun,
+    SkippedTile, Tile, TileArrangement, TileLayout, TileProgress, TileRun,
 )
 from nl2sql.dashboards import schedule as scheduling
 from nl2sql.dashboards.roles import Source, column_roles
@@ -195,7 +194,7 @@ class Dashboards:
 
     def _saved(self, answer_id: str, user: UserContext) -> Tuple[str, ChartPlan, ChartChoice]:
         """A saved answer of the caller's own (another's is not found, an admin included)."""
-        from nl2sql.answers.service import Answers
+        from nl2sql.dashboards.answers import Answers
 
         answer = Answers(self._ctx).get(answer_id, user_context=user)
         return answer.question, answer.plan, answer.chart
@@ -310,8 +309,7 @@ class Dashboards:
             raise InvalidArgument("now must carry a timezone, such as datetime.now(timezone.utc).")
         now = now or datetime.now(timezone.utc)
         done: List[DashboardRun] = []
-        for doc in self._ctx.state.list_scheduled_dashboards():
-            candidate = Dashboard.model_validate(doc)
+        for candidate in self._store.scheduled():
             if not scheduling.is_due(candidate, now):
                 continue
             try:
@@ -328,8 +326,7 @@ class Dashboards:
 
     def _scheduled(self, dashboard_id: str, now: datetime) -> Optional[DashboardRun]:
         """One due dashboard, under its lock: its checks, then its run as the owner saved on the schedule."""
-        doc = self._ctx.state.get_dashboard(dashboard_id)
-        dashboard = Dashboard.model_validate(doc) if doc else None
+        dashboard = self._store.find(dashboard_id)
         if dashboard is None or not scheduling.is_due(dashboard, now):  # another process ran it first
             return None
         schedule = dashboard.schedule

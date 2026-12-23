@@ -446,6 +446,13 @@ def test_events_say_what_was_generated(engine, runs):
 
 # ------------------------------------------------------------------ suggest_questions
 
+def test_suggest_questions_reads_the_index_of_a_datasource_that_is_unavailable(engine):
+    before = engine.dashboards.suggest_questions("ds1", user_context=ANA)
+    engine._runtime.ds_registry.mark_unavailable("ds1", "the database is down")
+
+    assert engine.dashboards.suggest_questions("ds1", user_context=ANA) == before
+
+
 def test_suggest_questions_runs_nothing_and_are_the_first_charts_generate_would_choose(engine, runs):
     asked = engine.dashboards.suggest_questions("ds1", user_context=ANA, n=3)
 

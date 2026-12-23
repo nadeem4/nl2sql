@@ -13,8 +13,7 @@ from typing import Any, List
 import pytest
 
 from nl2sql import NL2SQL, UserContext
-from nl2sql.api.dashboards_api import DashboardsAPI
-from nl2sql.api.workspaces_api import WorkspacesAPI
+from nl2sql.dashboards.facade import DashboardsAPI, WorkspacesAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.common.errors import (ChartNotSupported, DashboardNotFound, ScheduleTooFrequent, WorkspaceNotEmpty, WorkspaceNotFound)
 from nl2sql.dashboards.models import (
