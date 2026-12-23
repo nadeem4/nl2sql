@@ -8915,7 +8915,7 @@
         ]
       },
       "get": {
-        "description": "The dashboard and the stored results of its charts, after the access check. It only reads: nothing is\nrefreshed and no query runs. `due` names the charts older than the schedule; call the refresh route for them.",
+        "description": "The dashboard and the stored results of its charts, after the access check. It only reads: nothing is\nrefreshed and no query runs. `due` names the charts that never ran or are older than the schedule; call the\nrefresh route for them.",
         "operationId": "open_dashboard_api_v1_dashboards__dashboard_id__get",
         "parameters": [
           {

@@ -531,9 +531,9 @@ def test_a_chart_with_no_stored_result_is_not_in_the_view(engine, runs):
     seed(engine)
     put_run(engine, "t2")
 
-    view = engine.dashboards.open("d1", user_context=ANA)
+    view = engine.dashboards.open("d1", user_context=ANA, refresh_due=False)
 
-    assert [r.tile_id for r in view.runs] == ["t2"] and len(runs.calls) == 1
+    assert [r.tile_id for r in view.runs] == ["t2"] and view.due == ["t1"] and len(runs.calls) == 1
 
 
 def test_open_refreshes_only_charts_older_than_the_schedule(engine, runs):
@@ -561,13 +561,32 @@ def test_open_can_leave_the_refresh_to_the_app(engine, runs):
     assert engine.dashboards.refresh("d1", tile_id=view.due[0], user_context=ANA).tiles[0].status == "ok"
 
 
-def test_a_dashboard_without_a_schedule_has_nothing_due(engine, runs):
+def test_without_a_schedule_only_charts_that_never_ran_are_due(engine, runs):
     seed(engine)
     put_run(engine, "t1", age=timedelta(days=30))
 
     view = engine.dashboards.open("d1", user_context=ANA)
 
-    assert view.due == [] and runs.refreshing() == []
+    assert [c["question"] for c in runs.refreshing()] == ["What is t2?"]
+    assert view.due == [] and {r.tile_id for r in view.runs} == {"t1", "t2"}
+
+
+def test_under_a_stopped_schedule_only_charts_that_never_ran_are_due(engine, runs):
+    seed(engine, schedule=_due_schedule().model_copy(update={"state": "stopped", "next_at": None}))
+    put_run(engine, "t1", age=timedelta(days=30))
+
+    view = engine.dashboards.open("d1", user_context=ANA, refresh_due=False)
+
+    assert view.due == ["t2"]
+
+
+def test_a_never_run_chart_the_viewer_may_not_read_comes_back_denied_without_rows(engine, runs):
+    seed(engine, tiles=[tile("t1")])
+    runs.respond = lambda call: failed("SECURITY_VIOLATION", "logical_validator", "No access to orders.")
+
+    [chart] = engine.dashboards.open("d1", user_context=ANA).runs
+
+    assert chart.status == "denied" and chart.chart is None
 
 
 def test_a_chart_never_run_is_due_when_there_is_a_schedule(engine, runs):
