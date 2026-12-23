@@ -71,7 +71,7 @@ that model on each model step, tagged **recorded**, until the visitor adds a
 key; then it shows the models their run will use, as before. Local replay mode
 (`nl2sql demo` with no key) does the same.
 
-**Verified answers replay too.** The image's demo project has the six
+**Verified answers replay too.** The image's demo project has the twelve
 verified queries of its `curated.yaml` indexed (see
 [Curated answers](../configuration/curated.md#in-the-demo)), so every question
 first asks the curated matcher's model call, `VerifiedQueryChoice`. The shipped

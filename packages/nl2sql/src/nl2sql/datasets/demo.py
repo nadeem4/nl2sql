@@ -21,11 +21,13 @@ from .support import (
     SUPPORT_DATASOURCE,
     SUPPORT_QUESTIONS,
     SUPPORT_ROLES,
+    SUPPORT_VERIFIED_QUERIES,
 )
 from .webanalytics import (
     WEBANALYTICS_DATASOURCE,
     WEBANALYTICS_QUESTIONS,
     WEBANALYTICS_ROLES,
+    WEBANALYTICS_VERIFIED_QUERIES,
 )
 
 # (datasource id, packaged file name, datasource config). The file name is both
@@ -46,10 +48,13 @@ DEMO_QUESTIONS_BY_DATASOURCE = {
     "webanalytics": list(WEBANALYTICS_QUESTIONS),
 }
 
-# The demo's ``curated`` section: verified queries by datasource. Only Chinook
-# has them.
+# The demo's ``curated`` section: verified queries by datasource.
 DEMO_CURATED = {
-    "datasources": {"chinook": {"verified_queries": CHINOOK_VERIFIED_QUERIES}},
+    "datasources": {
+        "chinook": {"verified_queries": CHINOOK_VERIFIED_QUERIES},
+        "support": {"verified_queries": SUPPORT_VERIFIED_QUERIES},
+        "webanalytics": {"verified_queries": WEBANALYTICS_VERIFIED_QUERIES},
+    },
 }
 
 # The guided questions the playground offers, and the list ``--record`` walks.

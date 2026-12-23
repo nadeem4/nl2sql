@@ -129,8 +129,8 @@ def save_recordings(new, old, drop, out: pathlib.Path) -> None:
 # The conversations recorded for Chat: each guided question, some with a follow-up that leans on it.
 FOLLOW_UPS = [
     ("Who are the top 5 customers by total spend?", "And the top 10?"),
-    ("Which genre sells the most tracks?", "Show that by year instead."),
-    ("Which artist has the most albums?", "And which has the fewest?"),
+    ("Which genre sells the most tracks?", "And the top 3?"),
+    ("Which artist has the most albums?", "And the top 5?"),
 ]
 
 

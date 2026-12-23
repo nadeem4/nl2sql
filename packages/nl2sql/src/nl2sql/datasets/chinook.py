@@ -72,9 +72,8 @@ CHINOOK_QUESTIONS = [
 
 # The demo's verified queries, its ``curated`` section (see
 # docs/configuration/curated.md). Questions a visitor is likely to ask, each
-# with several phrasings; the guided questions "What is the total revenue per
-# year?" and "Which genre sells the most tracks?" are among them. Revenue is
-# invoiced revenue (unit price times quantity, which equals Invoice.Total in
+# with several phrasings; six of the guided questions are among them. Revenue
+# is invoiced revenue (unit price times quantity, which equals Invoice.Total in
 # Chinook). Invoices run from 2009 to 2013, hence the examples.
 CHINOOK_VERIFIED_QUERIES = [
     {
@@ -198,6 +197,89 @@ CHINOOK_VERIFIED_QUERIES = [
             "GROUP BY ar.ArtistId, ar.Name\n"
             "ORDER BY tracks_sold DESC, ar.Name\n"
             "LIMIT :n\n"
+        ),
+    },
+    {
+        "id": "longest_track_per_genre",
+        "description": "The longest track of each genre, with its length in minutes",
+        "questions": [
+            "What is the longest track in each genre?",
+            "Longest song by genre",
+            "Which track runs longest in every genre?",
+        ],
+        "sql": (
+            "SELECT genre, track, minutes\n"
+            "FROM (\n"
+            "  SELECT g.Name AS genre,\n"
+            "         t.Name AS track,\n"
+            "         ROUND(t.Milliseconds / 60000.0, 2) AS minutes,\n"
+            "         ROW_NUMBER() OVER (PARTITION BY g.GenreId ORDER BY t.Milliseconds DESC, t.TrackId) AS place\n"
+            "  FROM Genre g\n"
+            "  JOIN Track t ON t.GenreId = g.GenreId\n"
+            ") ranked\n"
+            "WHERE place = 1\n"
+            "ORDER BY minutes DESC, genre\n"
+        ),
+    },
+    {
+        "id": "playlists_by_genre_count",
+        "description": "Playlists whose tracks span more than a given number of genres, with the genre count",
+        "questions": [
+            "Which playlists contain tracks from more than three genres?",
+            "Playlists with more than {genres} genres",
+            "Which playlists mix more than {genres} different genres?",
+        ],
+        "params": {"genres": {"type": "int", "default": 3, "min": 0, "max": 25}},
+        "sql": (
+            "SELECT p.PlaylistId,\n"
+            "       p.Name AS playlist,\n"
+            "       COUNT(DISTINCT t.GenreId) AS genres\n"
+            "FROM Playlist p\n"
+            "JOIN PlaylistTrack pt ON pt.PlaylistId = p.PlaylistId\n"
+            "JOIN Track t          ON t.TrackId = pt.TrackId\n"
+            "GROUP BY p.PlaylistId, p.Name\n"
+            "HAVING COUNT(DISTINCT t.GenreId) > :genres\n"
+            "ORDER BY genres DESC, p.PlaylistId\n"
+        ),
+    },
+    {
+        "id": "employees_by_customers_supported",
+        "description": "Employees ranked by the number of customers they support",
+        "questions": [
+            "Which employees support the most customers?",
+            "How many customers does each support rep look after?",
+            "Employees by number of customers supported",
+        ],
+        "sql": (
+            "SELECT e.FirstName || ' ' || e.LastName AS employee,\n"
+            "       COUNT(*) AS customers\n"
+            "FROM Employee e\n"
+            "JOIN Customer c ON c.SupportRepId = e.EmployeeId\n"
+            "GROUP BY e.EmployeeId, employee\n"
+            "ORDER BY customers DESC, e.EmployeeId\n"
+        ),
+    },
+    {
+        "id": "monthly_revenue_by_country",
+        "description": "Invoiced revenue for each month of a calendar year from the customers of one country",
+        "questions": [
+            "What was the monthly revenue in {year} for customers in the {country}?",
+            "Revenue by month in {year} from {country} customers",
+            "How much did {country} customers spend each month in {year}?",
+        ],
+        "params": {
+            "year": {"type": "int", "min": 2009, "max": 2013, "example": 2013},
+            "country": {"type": "string", "example": "USA"},
+        },
+        "sql": (
+            "SELECT strftime('%Y-%m', i.InvoiceDate) AS month,\n"
+            "       ROUND(SUM(i.Total), 2) AS revenue\n"
+            "FROM Invoice i\n"
+            "JOIN Customer c ON c.CustomerId = i.CustomerId\n"
+            "WHERE CAST(strftime('%Y', i.InvoiceDate) AS INTEGER) = :year\n"
+            "  AND c.Country = :country\n"
+            "GROUP BY month\n"
+            "ORDER BY month\n"
         ),
     },
 ]

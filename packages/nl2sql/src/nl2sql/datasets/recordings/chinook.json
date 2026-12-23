@@ -3,8 +3,1252 @@
   "model": "claude-opus-5",
   "recordings": [
     {
+      "name": "ModelStep",
+      "when": "\"Which artist has the most albums?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which artist has the most albums?"
+          }
+        }
+      }
+    },
+    {
       "name": "VerifiedQueryChoice",
-      "when": "How many customers do we have, by country?",
+      "when": "Which artist has the most albums?",
+      "payload": {
+        "query_id": "none_of_these",
+        "reason": "No query ranks artists by album count; the artist query ranks by tracks sold."
+      }
+    },
+    {
+      "name": "AnswerabilityResponse",
+      "when": "Which artist has the most albums?",
+      "payload": {
+        "answerable_datasource_ids": [
+          "chinook"
+        ],
+        "reason": "The chinook datasource has Artist and Album tables to count albums per artist."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "Which artist has the most albums?",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "chinook",
+            "intent": "the artist with the most albums",
+            "metrics": [
+              {
+                "name": "album_count",
+                "aggregation": "count"
+              }
+            ],
+            "filters": [],
+            "group_by": [
+              {
+                "attribute": "artist"
+              }
+            ],
+            "order_by": [
+              {
+                "attribute": "album_count",
+                "direction": "desc"
+              }
+            ],
+            "limit": 1,
+            "expected_schema": [
+              {
+                "name": "artist",
+                "dtype": "string"
+              },
+              {
+                "name": "album_count",
+                "dtype": "int"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "the artist with the most albums",
+      "payload": {
+        "plan": {
+          "reasoning": "Join Artist to Album, count albums per artist, order desc, keep top 1.",
+          "tables": [
+            {
+              "name": "Artist",
+              "alias": "t1"
+            },
+            {
+              "name": "Album",
+              "alias": "t2"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "ArtistId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "ArtistId"
+                }
+              }
+            }
+          ],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              },
+              "alias": "artist"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "alias": "album_count"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "direction": "desc"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'artist', 'dtype': 'string'}, {'name': 'album_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"artist\"}], \"limit\": 1, \"metrics\": [{\"aggregation\": \"count\", \"name\": \"album_count\"}], \"order_by\": [{\"attribute\": \"album_count\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which artist has the most albums?",
+      "payload": {
+        "summary": "Iron Maiden has the most albums, with 21.",
+        "format_type": "text",
+        "content": "Iron Maiden is the artist with the most albums, holding 21 albums in the catalog."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which artist has the most albums?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Iron Maiden has the most albums, with 21.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 5?\" (turn 2, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which 5 artists have the most albums? List the top 5 artists by album count."
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which 5 artists have the most albums? List the top 5 artists by album count.",
+      "payload": {
+        "query_id": "none_of_these",
+        "reason": "No query ranks artists by album count; the artist query ranks by tracks sold."
+      }
+    },
+    {
+      "name": "AnswerabilityResponse",
+      "when": "Which 5 artists have the most albums? List the top 5 artists by album count.",
+      "payload": {
+        "answerable_datasource_ids": [
+          "chinook"
+        ],
+        "reason": "The chinook datasource has Artist and Album tables to count albums per artist."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "Which 5 artists have the most albums? List the top 5 artists by album count.",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "chinook",
+            "intent": "the five artists with the highest number of albums",
+            "metrics": [
+              {
+                "name": "album_count",
+                "aggregation": "count",
+                "description": "number of albums per artist"
+              }
+            ],
+            "group_by": [
+              {
+                "attribute": "artist"
+              }
+            ],
+            "order_by": [
+              {
+                "attribute": "album_count",
+                "direction": "desc"
+              }
+            ],
+            "limit": 5,
+            "expected_schema": [
+              {
+                "name": "artist",
+                "dtype": "string"
+              },
+              {
+                "name": "album_count",
+                "dtype": "int"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "the five artists with the highest number of albums",
+      "payload": {
+        "plan": {
+          "reasoning": "Join Album to Artist, count albums per artist, order desc, take top 5.",
+          "tables": [
+            {
+              "name": "Artist",
+              "alias": "t1"
+            },
+            {
+              "name": "Album",
+              "alias": "t2"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "ArtistId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "ArtistId"
+                }
+              }
+            }
+          ],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              },
+              "alias": "artist"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "alias": "album_count"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "direction": "desc"
+            }
+          ],
+          "limit": 5
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'artist', 'dtype': 'string'}, {'name': 'album_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"artist\"}], \"limit\": 5, \"metrics\": [{\"aggregation\": \"count\", \"description\": \"number of albums per artist\", \"name\": \"album_count\"}], \"order_by\": [{\"attribute\": \"album_count\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which 5 artists have the most albums? List the top 5 artists by album count.",
+      "payload": {
+        "summary": "Iron Maiden leads with 21 albums, followed by Led Zeppelin (14), Deep Purple (11), and Metallica and U2 (10 each).",
+        "format_type": "list",
+        "content": "The top 5 artists by album count are:\n\n- **Iron Maiden** — 21 albums\n- **Led Zeppelin** — 14 albums\n- **Deep Purple** — 11 albums\n- **Metallica** — 10 albums\n- **U2** — 10 albums\n\nIron Maiden is well ahead of the rest, with Metallica and U2 tied at 10 for fourth place."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 5?\" (turn 2, step 2)",
+      "payload": {
+        "reply": "Top 5 artists by album count: Iron Maiden (21), Led Zeppelin (14), Deep Purple (11), then Metallica and U2 with 10 each.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the longest track in each genre?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "For each genre, what is the longest track (track name and its duration)?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "For each genre, what is the longest track (track name and its duration)?",
+      "payload": {
+        "query_id": "chinook.longest_track_per_genre",
+        "params": [],
+        "reason": "This query returns the longest track per genre with its length, exactly as asked."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "For each genre, what is the longest track (track name and its duration)?",
+      "payload": {
+        "summary": "The longest track in each of the 25 genres, with its length in minutes.",
+        "format_type": "list",
+        "content": "The result covers 25 genres, each with its single longest track and that track's length in minutes. From the first rows of the preview:\n\n- **TV Shows** — \"Occupation / Precipice\", 88.12 minutes (the longest shown)\n- **Drama** — \"Through a Looking Glass\", 84.81 minutes\n- **Sci Fi & Fantasy** — \"Greetings from Earth, Pt. 1\", 49.34 minutes\n- **Science Fiction** — \"Hero\", 45.23 minutes\n- **Comedy** — \"The Job\", 42.36 minutes\n- **Rock** — \"Dazed And Confused\", 26.87 minutes\n- **Jazz** — \"My Funny Valentine (Live)\", 15.13 minutes\n- **Metal** — \"Rime of the Ancient Mariner\", 13.61 minutes\n\nVideo-oriented genres (TV Shows, Drama, Sci Fi & Fantasy, Science Fiction, Comedy) top the list, while music genres such as Soundtrack (\"Always Forever Now\", 6.40 minutes) sit lower in the preview. The full list of all 25 genres is in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the longest track in each genre?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "I pulled the longest track for each of the 25 genres, along with its length in minutes.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "table",
+              "step": 1
+            }
+          },
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "What is the longest track in each genre?",
+      "payload": {
+        "query_id": "chinook.longest_track_per_genre",
+        "params": [],
+        "reason": "This query directly returns the longest track per genre."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "What is the longest track in each genre?",
+      "payload": {
+        "summary": "The longest track in each of the 25 genres, with length in minutes.",
+        "format_type": "list",
+        "content": "There are 25 genres, each with its longest track listed in the full table below. The top of the list (longest tracks overall):\n\n- TV Shows — \"Occupation / Precipice\" — 88.12 minutes\n- Drama — \"Through a Looking Glass\" — 84.81 minutes\n- Sci Fi & Fantasy — \"Greetings from Earth, Pt. 1\" — 49.34 minutes\n- Science Fiction — \"Hero\" — 45.23 minutes\n- Comedy — \"The Job\" — 42.36 minutes\n\nAmong music genres, the longest entries are Rock with \"Dazed And Confused\" (26.87 minutes), Jazz with \"My Funny Valentine (Live)\" (15.13 minutes) and Metal with \"Rime of the Ancient Mariner\" (13.61 minutes). The preview shows the first 20 of the 25 rows; see the table for the remaining genres."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which playlists contain tracks from more than three genres?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which playlists contain tracks from more than three distinct genres? List the playlist name and its number of distinct genres."
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which playlists contain tracks from more than three distinct genres? List the playlist name and its number of distinct genres.",
+      "payload": {
+        "query_id": "chinook.playlists_by_genre_count",
+        "params": [
+          {
+            "name": "genres",
+            "value": "3"
+          }
+        ],
+        "reason": "This query lists playlists spanning more than a given number of genres with their genre count."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which playlists contain tracks from more than three distinct genres? List the playlist name and its number of distinct genres.",
+      "payload": {
+        "summary": "Five playlists contain tracks from more than three distinct genres, led by the two \"Music\" playlists with 20 genres each.",
+        "format_type": "table",
+        "content": "| PlaylistId | Playlist | Distinct genres |\n|---|---|---|\n| 1 | Music | 20 |\n| 8 | Music | 20 |\n| 5 | 90’s Music | 16 |\n| 3 | TV Shows | 5 |\n| 10 | TV Shows | 5 |\n\nNote that two playlist names (\"Music\" and \"TV Shows\") each appear twice under different PlaylistIds."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which playlists contain tracks from more than three genres?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Five playlists span more than three genres — the two \"Music\" playlists lead with 20 genres each.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which playlists contain tracks from more than three genres?",
+      "payload": {
+        "query_id": "chinook.playlists_by_genre_count",
+        "params": [
+          {
+            "name": "genres",
+            "value": "3"
+          }
+        ],
+        "reason": "This query lists playlists whose tracks span more than the given number of genres."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which playlists contain tracks from more than three genres?",
+      "payload": {
+        "format_type": "list",
+        "summary": "Five playlists contain tracks spanning more than three genres, led by the two \"Music\" playlists with 20 genres each.",
+        "content": "Five playlists have tracks spanning more than three genres:\n\n- **Music** (PlaylistId 1) — 20 genres\n- **Music** (PlaylistId 8) — 20 genres\n- **90’s Music** (PlaylistId 5) — 16 genres\n- **TV Shows** (PlaylistId 3) — 5 genres\n- **TV Shows** (PlaylistId 10) — 5 genres\n\nNote that \"Music\" and \"TV Shows\" each appear twice under different playlist IDs."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which pages were viewed the most in 2013?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which pages had the most views in 2013? List the top pages by view count."
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which pages had the most views in 2013? List the top pages by view count.",
+      "payload": {
+        "query_id": "webanalytics.most_viewed_pages",
+        "params": [
+          {
+            "name": "year",
+            "value": "2013"
+          }
+        ],
+        "reason": "This query ranks pages by view count for a given calendar year."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which pages had the most views in 2013? List the top pages by view count.",
+      "payload": {
+        "summary": "Pricing led all pages in 2013 with 40 views, followed by Your account (39) and Classical (38), across the 10 top pages returned.",
+        "format_type": "list",
+        "content": "Top pages by view count in 2013 (10 pages returned):\n\n- /pricing — Pricing: 40 views\n- /account — Your account: 39 views\n- /catalog/classical — Classical: 38 views\n- /albums — Albums: 37 views\n- /signup — Create an account: 36 views\n\nThe remaining pages range down to /catalog/jazz (Jazz) with 30 views; the full ranking is in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which pages were viewed the most in 2013?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "In 2013 the most-viewed page was Pricing with 40 views, followed by Your account (39) and Classical (38). The counts are tightly packed across the top 10 pages.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which pages were viewed the most in 2013?",
+      "payload": {
+        "query_id": "webanalytics.most_viewed_pages",
+        "params": [
+          {
+            "name": "year",
+            "value": "2013"
+          }
+        ],
+        "reason": "This query ranks pages by views for a given calendar year."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which pages were viewed the most in 2013?",
+      "payload": {
+        "summary": "In 2013, /pricing (Pricing) was the most viewed page with 40 views, followed by /account (39) and /catalog/classical (38).",
+        "format_type": "list",
+        "content": "Top pages by views in 2013 (10 pages in the full result, shown in the table below):\n\n- **/pricing** — Pricing: 40 views\n- **/account** — Your account: 39 views\n- **/catalog/classical** — Classical: 38 views\n- **/albums** — Albums: 37 views\n- **/signup** — Create an account: 36 views\n\nThe remaining pages range down to /catalog/jazz (Jazz) with 30 views, so the top ten are tightly bunched between 30 and 40 views."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which genre sells the most tracks?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which genre has the highest total number of tracks sold?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which genre has the highest total number of tracks sold?",
+      "payload": {
+        "query_id": "chinook.best_selling_genres",
+        "params": [
+          {
+            "name": "n",
+            "value": "1"
+          }
+        ],
+        "reason": "This query ranks genres by tracks sold; limiting to 1 gives the top genre."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which genre has the highest total number of tracks sold?",
+      "payload": {
+        "summary": "Rock is the top-selling genre with 835 tracks sold and 826.65 in invoiced revenue.",
+        "format_type": "text",
+        "content": "Rock is the highest-selling genre, with 835 tracks sold and invoiced revenue of 826.65. This comes from the verified query that ranks genres by number of tracks sold alongside their invoiced revenue."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which genre sells the most tracks?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Rock is the top-selling genre, with 835 tracks sold (826.65 in invoiced revenue).",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 3?\" (turn 2, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which 3 genres have the highest total number of tracks sold, with their tracks sold and invoiced revenue?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which 3 genres have the highest total number of tracks sold, with their tracks sold and invoiced revenue?",
+      "payload": {
+        "query_id": "chinook.best_selling_genres",
+        "params": [
+          {
+            "name": "n",
+            "value": "3"
+          }
+        ],
+        "reason": "This query ranks genres by tracks sold with revenue, limited to the top 3."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which 3 genres have the highest total number of tracks sold, with their tracks sold and invoiced revenue?",
+      "payload": {
+        "summary": "Rock, Latin and Metal are the top 3 genres by tracks sold, led by Rock with 835 tracks sold and 826.65 in invoiced revenue.",
+        "format_type": "list",
+        "content": "- **Rock** — 835 tracks sold, 826.65 invoiced revenue\n- **Latin** — 386 tracks sold, 382.14 invoiced revenue\n- **Metal** — 264 tracks sold, 261.36 invoiced revenue\n\nRock is well ahead of the other two, selling more than twice as many tracks as Latin, with invoiced revenue tracking closely to tracks sold in each genre."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 3?\" (turn 2, step 2)",
+      "payload": {
+        "reply": "The top 3 genres by tracks sold are Rock (835 tracks, 826.65 revenue), then Latin and Metal.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which genre sells the most tracks?",
+      "payload": {
+        "query_id": "chinook.best_selling_genres",
+        "params": [
+          {
+            "name": "n",
+            "value": "1"
+          }
+        ],
+        "reason": "This query ranks genres by tracks sold; top 1 gives the best-selling genre."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which genre sells the most tracks?",
+      "payload": {
+        "summary": "Rock is the best-selling genre with 835 tracks sold and 826.65 in invoiced revenue.",
+        "format_type": "text",
+        "content": "Rock is the top-selling genre, with 835 tracks sold and invoiced revenue of 826.65. This comes from the verified query ranking genres by number of tracks sold alongside their invoiced revenue."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which employees support the most customers?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which employees support the most customers? List each support representative employee with the number of customers assigned to them, ordered from most to fewest."
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which employees support the most customers? List each support representative employee with the number of customers assigned to them, ordered from most to fewest.",
+      "payload": {
+        "query_id": "chinook.employees_by_customers_supported",
+        "params": [],
+        "reason": "This query ranks employees by number of customers they support, exactly as asked."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which employees support the most customers? List each support representative employee with the number of customers assigned to them, ordered from most to fewest.",
+      "payload": {
+        "summary": "Three employees act as support representatives; Jane Peacock supports the most customers (21), followed by Margaret Park (20) and Steve Johnson (18).",
+        "format_type": "list",
+        "content": "Employees ranked by the number of customers they support:\n\n- Jane Peacock — 21 customers\n- Margaret Park — 20 customers\n- Steve Johnson — 18 customers\n\nOnly these 3 employees have customers assigned to them, and the counts are closely grouped from 18 to 21."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which employees support the most customers?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Three employees work as support reps: Jane Peacock leads with 21 customers, then Margaret Park with 20 and Steve Johnson with 18 — so the load is split fairly evenly.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which employees support the most customers?",
+      "payload": {
+        "query_id": "chinook.employees_by_customers_supported",
+        "params": [],
+        "reason": "This query ranks employees by number of customers supported, exactly as asked."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which employees support the most customers?",
+      "payload": {
+        "summary": "Jane Peacock supports the most customers (21), followed by Margaret Park (20) and Steve Johnson (18).",
+        "format_type": "list",
+        "content": "Only three employees support customers, ranked by number of customers supported:\n\n- **Jane Peacock** — 21 customers\n- **Margaret Park** — 20 customers\n- **Steve Johnson** — 18 customers"
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What was the monthly revenue in 2013 for customers in the USA?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "What was the monthly revenue in 2013 for customers in the USA?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "What was the monthly revenue in 2013 for customers in the USA?",
+      "payload": {
+        "query_id": "chinook.monthly_revenue_by_country",
+        "params": [
+          {
+            "name": "country",
+            "value": "USA"
+          },
+          {
+            "name": "year",
+            "value": "2013"
+          }
+        ],
+        "reason": "This query gives monthly invoiced revenue for one country in a given year."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "What was the monthly revenue in 2013 for customers in the USA?",
+      "payload": {
+        "summary": "USA customers generated invoiced revenue in 9 months of 2013, peaking at 22.77 in October.",
+        "format_type": "text",
+        "content": "Invoiced revenue from USA customers in 2013 appears in 9 months (the full month-by-month breakdown is in the table below). The strongest month was 2013-10 with 22.77, followed by 2013-04 with 18.81 and 2013-07 with 14.85. The lowest months were 2013-05, 2013-08 and 2013-11, each at 0.99. Months with no invoiced revenue do not appear in the result."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What was the monthly revenue in 2013 for customers in the USA?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "In 2013, USA customers were invoiced in 9 of the 12 months, with October the strongest at 22.77. Want me to chart the monthly trend?",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "line",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which support agents resolved the most tickets?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which support agents resolved the most tickets? List agents by number of resolved tickets, highest first."
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which support agents resolved the most tickets? List agents by number of resolved tickets, highest first.",
+      "payload": {
+        "query_id": "support.agents_by_tickets_resolved",
+        "params": [],
+        "reason": "This query ranks support agents by resolved ticket count, exactly as asked."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which support agents resolved the most tickets? List agents by number of resolved tickets, highest first.",
+      "payload": {
+        "summary": "Diego Santos resolved the most tickets (25), ahead of Elena Petrova (16) and Claire Dubois (15); 10 agents in total.",
+        "format_type": "list",
+        "content": "Support agents ranked by number of tickets resolved (10 agents in total):\n\n- **Diego Santos** (Accounts) — 25 tickets resolved, clearly the top performer\n- **Elena Petrova** (Billing) — 16\n- **Claire Dubois** (Accounts) — 15\n- **Priya Raman** (Billing) — 14\n- Tomas Novak (Billing), Aisha Bello (Technical) and Samuel Okoro (Technical) are tied at 11 each\n\nThe lowest in the ranking is Yuki Tanaka (Accounts) with 8 resolved tickets. The full ranking is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which support agents resolved the most tickets?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Diego Santos resolved the most tickets, with 25 — ahead of Elena Petrova (16) and Claire Dubois (15). Ten agents in all have resolved tickets.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which support agents resolved the most tickets?",
+      "payload": {
+        "query_id": "support.agents_by_tickets_resolved",
+        "params": [],
+        "reason": "This query ranks support agents by tickets resolved, exactly what was asked."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which support agents resolved the most tickets?",
+      "payload": {
+        "summary": "Diego Santos (Accounts) resolved the most tickets at 25, ahead of Elena Petrova (16) and Claire Dubois (15); 10 agents are ranked in total.",
+        "format_type": "list",
+        "content": "Top resolvers by tickets resolved:\n\n- **Diego Santos** (Accounts) — 25\n- **Elena Petrova** (Billing) — 16\n- **Claire Dubois** (Accounts) — 15\n- **Priya Raman** (Billing) — 14\n- **Tomas Novak** (Billing), **Aisha Bello** (Technical), **Samuel Okoro** (Technical) — 11 each\n\nDiego Santos leads by a wide margin, resolving 25 tickets compared with 16 for the next agent. The lowest in the ranking is Yuki Tanaka (Accounts) with 8. All 10 agents are shown in the table below."
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "the artist with the highest number of albums",
+      "payload": {
+        "plan": {
+          "reasoning": "Join Artist to Album on ArtistId, count albums per artist, order desc, take top 1.",
+          "tables": [
+            {
+              "name": "Artist",
+              "alias": "t1"
+            },
+            {
+              "name": "Album",
+              "alias": "t2"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "ArtistId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "ArtistId"
+                }
+              }
+            }
+          ],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              },
+              "alias": "artist"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "alias": "album_count"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "AlbumId"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "direction": "desc"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'artist', 'dtype': 'string'}, {'name': 'album_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"artist\"}], \"limit\": 1, \"metrics\": [{\"aggregation\": \"count\", \"name\": \"album_count\"}], \"order_by\": [{\"attribute\": \"album_count\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "AnswerabilityResponse",
+      "when": "Which playlists contain tracks from more than three distinct genres? List the playlist name and its number of distinct genres.",
+      "payload": {
+        "answerable_datasource_ids": [
+          "chinook"
+        ],
+        "reason": "Playlist, PlaylistTrack, Track and Genre tables in chinook cover playlist-genre relationships."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "Which playlists contain tracks from more than three distinct genres? List the playlist name and its number of distinct genres.",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "chinook",
+            "intent": "playlists whose tracks span more than three distinct genres, with the playlist name and its count of distinct genres",
+            "metrics": [
+              {
+                "name": "distinct_genre_count",
+                "aggregation": "count",
+                "description": "number of distinct genres among the playlist's tracks"
+              }
+            ],
+            "filters": [
+              {
+                "attribute": "distinct_genre_count",
+                "operator": ">",
+                "value": 3
+              }
+            ],
+            "group_by": [
+              {
+                "attribute": "playlist_name"
+              }
+            ],
+            "expected_schema": [
+              {
+                "name": "playlist_name",
+                "dtype": "string"
+              },
+              {
+                "name": "distinct_genre_count",
+                "dtype": "int"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "playlists whose tracks span more than three distinct genres, with the playlist name and its count of distinct genres",
+      "payload": {
+        "plan": {
+          "reasoning": "Join Playlist to PlaylistTrack to Track, group by playlist name, count distinct GenreId, keep groups with more than 3.",
+          "tables": [
+            {
+              "name": "Playlist",
+              "alias": "t1"
+            },
+            {
+              "name": "PlaylistTrack",
+              "alias": "t2"
+            },
+            {
+              "name": "Track",
+              "alias": "t3"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "PlaylistId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "PlaylistId"
+                }
+              }
+            },
+            {
+              "left_alias": "t2",
+              "right_alias": "t3",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "TrackId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t3",
+                  "column_name": "TrackId"
+                }
+              }
+            }
+          ],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              },
+              "alias": "playlist_name"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t3",
+                    "column_name": "GenreId"
+                  }
+                ],
+                "is_aggregate": true,
+                "distinct": true
+              },
+              "alias": "distinct_genre_count"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Name"
+              }
+            }
+          ],
+          "having": {
+            "kind": "binary",
+            "op": ">",
+            "left": {
+              "kind": "func",
+              "func_name": "COUNT",
+              "args": [
+                {
+                  "kind": "column",
+                  "alias": "t3",
+                  "column_name": "GenreId"
+                }
+              ],
+              "is_aggregate": true,
+              "distinct": true
+            },
+            "right": {
+              "kind": "literal",
+              "value": 3
+            }
+          },
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t3",
+                    "column_name": "GenreId"
+                  }
+                ],
+                "is_aggregate": true,
+                "distinct": true
+              },
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'playlist_name', 'dtype': 'string'}, {'name': 'distinct_genre_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"filters\": [{\"attribute\": \"distinct_genre_count\", \"operator\": \">\", \"value\": 3}], \"group_by\": [{\"attribute\": \"playlist_name\"}], \"metrics\": [{\"aggregation\": \"count\", \"description\": \"number of distinct genres among the playlist's tracks\", \"name\": \"distinct_genre_count\"}]}"
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many customers do we have, by country?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "How many customers are there in each country?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "How many customers are there in each country?",
       "payload": {
         "query_id": "chinook.sales_by_country",
         "params": [],
@@ -13,11 +1257,57 @@
     },
     {
       "name": "AggregatedResponse",
+      "when": "How many customers are there in each country?",
+      "payload": {
+        "summary": "Customers are spread across 24 billing countries, led by the USA with 13 customers, Canada with 8, and France and Brazil with 5 each.",
+        "format_type": "text",
+        "content": "The result covers 24 billing countries, each with its customer count (plus invoices and invoiced revenue), ordered by revenue from highest to lowest. The largest customer bases in the preview are the USA with 13 customers, Canada with 8, France and Brazil with 5 each, Germany with 4, and the United Kingdom with 3; Czech Republic, Portugal and India have 2 each, while Chile, Hungary, Ireland, Austria, Finland, Netherlands, Norway, Sweden, Argentina, Australia and Belgium each have 1. The full country-by-country breakdown is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many customers do we have, by country?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "You have 59 customers across 24 billing countries. The USA leads with 13, followed by Canada with 8, and France and Brazil with 5 each.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
       "when": "How many customers do we have, by country?",
       "payload": {
-        "summary": "Customers are spread across 24 billing countries, led by the USA with 13.",
+        "query_id": "chinook.sales_by_country",
+        "params": [],
+        "reason": "It reports customer counts per billing country."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "How many customers do we have, by country?",
+      "payload": {
+        "summary": "Customers are spread across 24 billing countries, led by the USA with 13 customers.",
         "format_type": "list",
-        "content": "Your customer base covers 24 billing countries (24 rows in the full result, sorted by invoiced revenue, highest first). The top countries by customer count in the preview are:\n\n- USA — 13 customers (91 invoices, 523.06 revenue)\n- Canada — 8 customers (56 invoices, 303.96 revenue)\n- France — 5 customers (35 invoices, 195.10 revenue)\n- Brazil — 5 customers (35 invoices, 190.10 revenue)\n- Germany — 4 customers (28 invoices, 156.48 revenue)\n- United Kingdom — 3 customers (21 invoices, 112.86 revenue)\n- Czech Republic, Portugal and India — 2 customers each\n\nThe remaining countries shown have 1 customer each. The full per-country breakdown (customers, invoices and invoiced revenue) is in the table below."
+        "content": "Customer counts are broken out across 24 billing countries (full list in the table below, ordered by invoiced revenue, highest first). The top of the list:\n\n- USA — 13 customers (91 invoices, 523.06 revenue)\n- Canada — 8 customers (56 invoices, 303.96 revenue)\n- France — 5 customers (35 invoices, 195.1 revenue)\n- Brazil — 5 customers (35 invoices, 190.1 revenue)\n- Germany — 4 customers (28 invoices, 156.48 revenue)\n- United Kingdom — 3 customers (21 invoices, 112.86 revenue)\n\nSeveral countries — including Czech Republic, Portugal and India — have 2 customers, and many others, such as Chile, Hungary, Ireland, Austria, Finland, Netherlands, Norway, Sweden, Argentina, Australia and Belgium, have 1 customer each."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Who are the top 5 customers by total spend?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Who are the top 5 customers by total spend?"
+          }
+        }
       }
     },
     {
@@ -26,7 +1316,7 @@
       "payload": {
         "query_id": "none_of_these",
         "params": [],
-        "reason": "The customer ranking query requires a specific calendar year, which the question does not provide (it asks for all-time total spend)."
+        "reason": "The customer ranking query requires a specific calendar year, but the question asks for all-time total spend."
       }
     },
     {
@@ -36,7 +1326,7 @@
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "Chinook holds customers and invoices, enabling ranking by total spend."
+        "reason": "Chinook holds customers and invoices, so total spend per customer can be computed and ranked."
       }
     },
     {
@@ -100,7 +1390,7 @@
       "when": "the five customers with the highest total spend",
       "payload": {
         "plan": {
-          "reasoning": "Join Customer to Invoice, sum invoice totals per customer, concatenate first and last name as customer label, order by total spend desc, limit 5.",
+          "reasoning": "Join Customer to Invoice, sum invoice totals per customer, exclude test accounts with @example.com emails, order desc and keep top 5. Customer name is FirstName || ' ' || LastName.",
           "tables": [
             {
               "name": "Customer",
@@ -132,6 +1422,23 @@
               }
             }
           ],
+          "where": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
+              "kind": "binary",
+              "op": "LIKE",
+              "left": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Email"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "%@example.com"
+              }
+            }
+          },
           "select_items": [
             {
               "expr": {
@@ -226,73 +1533,99 @@
           ],
           "limit": 5
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'total_spend', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 5, \"metrics\": [{\"aggregation\": \"sum\", \"name\": \"total_spend\"}], \"order_by\": [{\"attribute\": \"total_spend\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "Who are the top 5 customers by total spend?",
       "payload": {
-        "summary": "Helena Holý is the top customer with $49.62 in total spend, followed by Richard Cunningham, Luis Rojas, and a tie between Hugh O'Reilly and Ladislav Kovács.",
+        "summary": "The top 5 customers by total spend are led by Helena Holý at 49.62, followed by Richard Cunningham, Luis Rojas, and a tie between Hugh O'Reilly and Ladislav Kovács.",
         "format_type": "list",
-        "content": "The top 5 customers by total spend are:\n\n1. Helena Holý — $49.62\n2. Richard Cunningham — $47.62\n3. Luis Rojas — $46.62\n4. Hugh O'Reilly — $45.62 (tied)\n5. Ladislav Kovács — $45.62 (tied)\n\nSpend is tightly clustered, with only $4.00 separating first from fifth place."
+        "content": "- Helena Holý — 49.62\n- Richard Cunningham — 47.62\n- Luis Rojas — 46.62\n- Hugh O'Reilly — 45.62\n- Ladislav Kovács — 45.62\n\nHugh O'Reilly and Ladislav Kovács are tied at 45.62."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Who are the top 5 customers by total spend?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "The top 5 customers by total spend are led by Helena Holý at 49.62, then Richard Cunningham, Luis Rojas, and Hugh O'Reilly and Ladislav Kovács tied at the end of the list.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 10?\" (turn 2, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Who are the top 10 customers by total spend?"
+          }
+        }
       }
     },
     {
       "name": "VerifiedQueryChoice",
-      "when": "Which artist has the most albums?",
+      "when": "Who are the top 10 customers by total spend?",
       "payload": {
         "query_id": "none_of_these",
-        "reason": "No query ranks artists by album count; the artist query ranks by tracks sold."
+        "reason": "The only customer ranking query requires a specific calendar year, which the question does not give (it asks for all-time total spend)."
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "Which artist has the most albums?",
+      "when": "Who are the top 10 customers by total spend?",
       "payload": {
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "Chinook holds Artist and Album tables needed to count albums per artist."
+        "reason": "Chinook holds customers and invoices, enabling ranking customers by total spend."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "Which artist has the most albums?",
+      "when": "Who are the top 10 customers by total spend?",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "chinook",
-            "intent": "the artist with the highest number of albums",
-            "kind": "scan",
+            "intent": "the ten customers with the highest total spend",
             "metrics": [
               {
-                "name": "album_count",
-                "aggregation": "count",
-                "description": "number of albums per artist"
+                "name": "total_spend",
+                "aggregation": "sum"
               }
             ],
-            "filters": [],
             "group_by": [
               {
-                "attribute": "artist"
+                "attribute": "customer"
               }
             ],
             "order_by": [
               {
-                "attribute": "album_count",
+                "attribute": "total_spend",
                 "direction": "desc"
               }
             ],
-            "limit": 1,
+            "limit": 10,
             "expected_schema": [
               {
-                "name": "artist",
+                "name": "customer",
                 "dtype": "string"
               },
               {
-                "name": "album_count",
-                "dtype": "int"
+                "name": "total_spend",
+                "dtype": "float"
               }
             ]
           }
@@ -316,17 +1649,17 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "the artist with the highest number of albums",
+      "when": "the ten customers with the highest total spend",
       "payload": {
         "plan": {
-          "reasoning": "Join Album to Artist, count albums per artist, order desc, limit 1.",
+          "reasoning": "Join Customer to Invoice, sum Invoice.Total per customer, exclude test accounts with email ending in @example.com, order desc and keep top 10. Customer name is FirstName || ' ' || LastName.",
           "tables": [
             {
-              "name": "Artist",
+              "name": "Customer",
               "alias": "t1"
             },
             {
-              "name": "Album",
+              "name": "Invoice",
               "alias": "t2"
             }
           ],
@@ -341,39 +1674,73 @@
                 "left": {
                   "kind": "column",
                   "alias": "t1",
-                  "column_name": "ArtistId"
+                  "column_name": "CustomerId"
                 },
                 "right": {
                   "kind": "column",
                   "alias": "t2",
-                  "column_name": "ArtistId"
+                  "column_name": "CustomerId"
                 }
               }
             }
           ],
+          "where": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
+              "kind": "binary",
+              "op": "LIKE",
+              "left": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Email"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "%@example.com"
+              }
+            }
+          },
           "select_items": [
             {
               "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "Name"
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "LastName"
+                }
               },
-              "alias": "artist"
+              "alias": "customer"
             },
             {
               "expr": {
                 "kind": "func",
-                "func_name": "COUNT",
+                "func_name": "SUM",
                 "args": [
                   {
                     "kind": "column",
                     "alias": "t2",
-                    "column_name": "AlbumId"
+                    "column_name": "Total"
                   }
                 ],
                 "is_aggregate": true
               },
-              "alias": "album_count"
+              "alias": "total_spend"
             }
           ],
           "group_by": [
@@ -381,38 +1748,90 @@
               "expr": {
                 "kind": "column",
                 "alias": "t1",
-                "column_name": "Name"
+                "column_name": "CustomerId"
+              }
+            },
+            {
+              "expr": {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "LastName"
+                }
               }
             }
           ],
           "order_by": [
             {
-              "direction": "desc",
               "expr": {
                 "kind": "func",
-                "func_name": "COUNT",
+                "func_name": "SUM",
                 "args": [
                   {
                     "kind": "column",
                     "alias": "t2",
-                    "column_name": "AlbumId"
+                    "column_name": "Total"
                   }
                 ],
                 "is_aggregate": true
-              }
+              },
+              "direction": "desc"
             }
           ],
-          "limit": 1
+          "limit": 10
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'total_spend', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 10, \"metrics\": [{\"aggregation\": \"sum\", \"name\": \"total_spend\"}], \"order_by\": [{\"attribute\": \"total_spend\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
-      "when": "Which artist has the most albums?",
+      "when": "Who are the top 10 customers by total spend?",
       "payload": {
-        "summary": "Iron Maiden has the most albums, with 21.",
-        "format_type": "text",
-        "content": "Iron Maiden is the artist with the most albums, with 21 albums in the catalog. This was the single top result returned by the query."
+        "summary": "Helena Holý leads the top 10 customers with 49.62 in total spend, followed by Richard Cunningham (47.62) and Luis Rojas (46.62).",
+        "format_type": "list",
+        "content": "The top 10 customers by total spend are:\n\n- Helena Holý — 49.62\n- Richard Cunningham — 47.62\n- Luis Rojas — 46.62\n- Hugh O'Reilly — 45.62\n- Ladislav Kovács — 45.62\n- Frank Ralston — 43.62\n- Fynn Zimmermann — 43.62\n- Julia Barnett — 43.62\n- Astrid Gruber — 42.62\n- Victor Stevens — 42.62\n\nSpend across these ten ranges from 42.62 to 49.62, with several ties (45.62, 43.62 and 42.62 each shared by multiple customers). The full result is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"And the top 10?\" (turn 2, step 2)",
+      "payload": {
+        "reply": "Here are the top 10 customers by total spend: Helena Holý leads at 49.62, followed by Richard Cunningham (47.62) and Luis Rojas (46.62). The spread across the top 10 is narrow — only a few units separate first from tenth.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the total revenue per year?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "What is the total revenue per year?"
+          }
+        }
       }
     },
     {
@@ -428,14 +1847,29 @@
       "name": "AggregatedResponse",
       "when": "What is the total revenue per year?",
       "payload": {
-        "format_type": "table",
-        "summary": "Invoiced revenue by calendar year, 2009–2013 (5 years), ranging from 449.46 to 481.45.",
-        "content": "Invoiced revenue and invoice counts are available for 5 calendar years (2009–2013):\n\n| Year | Revenue | Invoices |\n|---|---|---|\n| 2009 | 449.46 | 83 |\n| 2010 | 481.45 | 83 |\n| 2011 | 469.58 | 83 |\n| 2012 | 477.53 | 83 |\n| 2013 | 450.58 | 80 |\n\nRevenue is fairly stable year to year, peaking in 2010 at 481.45 and lowest in 2009 at 449.46. Invoice volume is 83 per year except 2013, which has 80."
+        "format_type": "list",
+        "summary": "Invoiced revenue and invoice counts for each of the 5 years from 2009 to 2013, peaking in 2010 at 481.45.",
+        "content": "Invoiced revenue by calendar year (with number of invoices):\n\n- 2009: 449.46 revenue across 83 invoices\n- 2010: 481.45 revenue across 83 invoices\n- 2011: 469.58 revenue across 83 invoices\n- 2012: 477.53 revenue across 83 invoices\n- 2013: 450.58 revenue across 80 invoices\n\nThe highest year is 2010 (481.45) and the lowest is 2009 (449.46). Invoice volume is steady at 83 per year except 2013, which has 80."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the total revenue per year?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Revenue runs across five years, 2009 to 2013, with 2010 the strongest at 481.45 invoiced. The yearly totals come with invoice counts alongside them.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "line"
+            }
+          }
+        ]
       }
     },
     {
       "name": "VerifiedQueryChoice",
-      "when": "Which genre sells the most tracks?",
+      "when": "Which genre has the highest number of tracks sold?",
       "payload": {
         "query_id": "chinook.best_selling_genres",
         "params": [
@@ -444,16 +1878,28 @@
             "value": "1"
           }
         ],
-        "reason": "This query ranks genres by tracks sold; top result answers which genre sells most."
+        "reason": "This query ranks genres by tracks sold; top 1 gives the highest."
       }
     },
     {
       "name": "AggregatedResponse",
-      "when": "Which genre sells the most tracks?",
+      "when": "Which genre has the highest number of tracks sold?",
       "payload": {
-        "summary": "Rock is the best-selling genre, with 835 tracks sold and $826.65 in invoiced revenue.",
+        "summary": "Rock is the top-selling genre with 835 tracks sold and 826.65 in invoiced revenue.",
         "format_type": "text",
-        "content": "Rock is the top-selling genre, accounting for 835 tracks sold and $826.65 in invoiced revenue. This comes from the verified \"best selling genres\" query, which ranks genres by number of tracks sold alongside their invoiced revenue."
+        "content": "Rock is the highest-selling genre, with 835 tracks sold and 826.65 in invoiced revenue. This comes from the verified query that ranks genres by number of tracks sold."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the average invoice total by billing country?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "What is the average invoice total by billing country?"
+          }
+        }
       }
     },
     {
@@ -461,8 +1907,7 @@
       "when": "What is the average invoice total by billing country?",
       "payload": {
         "query_id": "none_of_these",
-        "params": [],
-        "reason": "The country query returns total revenue and invoice counts, not average invoice total per country."
+        "reason": "The country query gives total revenue and invoice counts, not average invoice total per country."
       }
     },
     {
@@ -472,7 +1917,7 @@
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "The chinook Invoice table holds invoice totals and billing country."
+        "reason": "The Invoice table contains billing country and total fields needed to compute averages."
       }
     },
     {
@@ -486,12 +1931,10 @@
             "intent": "average invoice total for each billing country",
             "metrics": [
               {
-                "name": "average_invoice_total",
-                "aggregation": "avg",
-                "description": "Average total amount per invoice"
+                "name": "avg_invoice_total",
+                "aggregation": "avg"
               }
             ],
-            "filters": [],
             "group_by": [
               {
                 "attribute": "billing_country"
@@ -503,7 +1946,7 @@
                 "dtype": "string"
               },
               {
-                "name": "average_invoice_total",
+                "name": "avg_invoice_total",
                 "dtype": "float"
               }
             ]
@@ -531,14 +1974,55 @@
       "when": "average invoice total for each billing country",
       "payload": {
         "plan": {
-          "reasoning": "Group invoices by BillingCountry and compute the average of Total.",
+          "reasoning": "Average Invoice.Total grouped by BillingCountry. Business rule: exclude test customers whose email ends in @example.com, so join Invoice to Customer and filter those out.",
           "tables": [
             {
               "name": "Invoice",
               "alias": "t1"
+            },
+            {
+              "name": "Customer",
+              "alias": "t2"
             }
           ],
-          "joins": [],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "CustomerId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "CustomerId"
+                }
+              }
+            }
+          ],
+          "where": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
+              "kind": "binary",
+              "op": "LIKE",
+              "left": {
+                "kind": "column",
+                "alias": "t2",
+                "column_name": "Email"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "%@example.com"
+              }
+            }
+          },
           "select_items": [
             {
               "expr": {
@@ -561,7 +2045,7 @@
                 ],
                 "is_aggregate": true
               },
-              "alias": "average_invoice_total"
+              "alias": "avg_invoice_total"
             }
           ],
           "group_by": [
@@ -584,30 +2068,38 @@
             }
           ]
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'billing_country', 'dtype': 'string'}, {'name': 'avg_invoice_total', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"billing_country\"}], \"metrics\": [{\"aggregation\": \"avg\", \"name\": \"avg_invoice_total\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "What is the average invoice total by billing country?",
       "payload": {
-        "summary": "Average invoice total is broken out across 24 billing countries, with previewed values mostly between about $5.37 and $6.66.",
+        "summary": "Average invoice total is broken out across 24 billing countries, with the previewed values ranging from 5.374285714285714 (Argentina, Australia, Belgium, Denmark, Italy, Poland) up to 6.659999999999999 (Chile).",
         "format_type": "text",
-        "content": "The query returns average invoice totals for 24 billing countries (full list in the table below). In the first 20 rows shown, averages cluster in a fairly narrow band: several countries — Argentina, Australia, Belgium, Denmark, Italy and Poland — all sit at about $5.37, while the highest previewed values are Chile (~$6.66), Hungary and Ireland (~$6.52 each) and Czech Republic (~$6.45). Other previewed countries fall in between, such as Austria (~$6.09), Finland (~$5.95), Netherlands (~$5.80), India (~$5.79), Norway (~$5.66) and Canada (~$5.43). Because only 20 of the 24 rows are previewed, the overall ranking and any totals should be read from the complete table."
+        "content": "The result contains 24 billing countries with their average invoice total; the full list is shown in the table below. In the first 20 rows previewed (Argentina through Portugal), the lowest average shown is 5.374285714285714, shared by Argentina, Australia, Belgium, Denmark, Italy and Poland, while the highest shown is 6.659999999999999 for Chile, followed by Hungary and Ireland at 6.517142857142857 and the Czech Republic at 6.445714285714286. Since the preview covers only part of the result, the remaining countries may fall outside this previewed span — see the table for the complete breakdown."
       }
     },
     {
-      "name": "VerifiedQueryChoice",
-      "when": "Which employees support the most customers?",
+      "name": "ModelStep",
+      "when": "\"What is the average invoice total by billing country?\" (turn 1, step 2)",
       "payload": {
-        "query_id": "none_of_these",
-        "reason": "No query groups customers by supporting employee; available ones cover customers, countries, years, and artists."
+        "reply": "Average invoice totals span 24 billing countries, and they're all fairly close together: from about $5.37 (Argentina, Australia, Belgium, Denmark, Italy, Poland) up to about $6.66 in Chile. So no country stands out dramatically — the spread is roughly $1.30 per invoice.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "Which employees support the most customers?",
+      "when": "Which employees support the most customers? List each support representative employee with the number of customers assigned to them, ordered from most to fewest.",
       "payload": {
-        "reason": "Chinook holds Employee and Customer tables with support rep assignments.",
+        "reason": "Chinook has Employee and Customer tables with SupportRepId linking customers to support representatives.",
         "answerable_datasource_ids": [
           "chinook"
         ]
@@ -615,24 +2107,23 @@
     },
     {
       "name": "DecomposerResponse",
-      "when": "Which employees support the most customers?",
+      "when": "Which employees support the most customers? List each support representative employee with the number of customers assigned to them, ordered from most to fewest.",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "chinook",
-            "intent": "employees ranked by the number of customers they support, highest first",
+            "intent": "each support representative employee with the number of customers assigned to them, ordered from most to fewest customers",
             "metrics": [
               {
                 "name": "customer_count",
                 "aggregation": "count",
-                "description": "number of customers supported by the employee"
+                "description": "number of customers assigned to the support representative"
               }
             ],
-            "filters": [],
             "group_by": [
               {
-                "attribute": "employee"
+                "attribute": "support_representative_employee"
               }
             ],
             "order_by": [
@@ -641,10 +2132,9 @@
                 "direction": "desc"
               }
             ],
-            "limit": 1,
             "expected_schema": [
               {
-                "name": "employee",
+                "name": "support_representative_employee",
                 "dtype": "string"
               },
               {
@@ -673,10 +2163,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "employees ranked by the number of customers they support, highest first",
+      "when": "each support representative employee with the number of customers assigned to them, ordered from most to fewest customers",
       "payload": {
         "plan": {
-          "reasoning": "Join Employee to Customer via SupportRepId, count customers per employee, order desc. Semantic context specifies limit 1, so return the top employee. Employee name is FirstName || ' ' || LastName.",
+          "reasoning": "Join Customer to Employee on SupportRepId = EmployeeId, exclude test customers with @example.com emails, group by employee name (first || ' ' || last), count customers, order desc.",
           "tables": [
             {
               "name": "Employee",
@@ -708,6 +2198,23 @@
               }
             }
           ],
+          "where": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
+              "kind": "binary",
+              "op": "LIKE",
+              "left": {
+                "kind": "column",
+                "alias": "t2",
+                "column_name": "Email"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "%@example.com"
+              }
+            }
+          },
           "select_items": [
             {
               "expr": {
@@ -732,7 +2239,7 @@
                   "column_name": "LastName"
                 }
               },
-              "alias": "employee"
+              "alias": "support_representative_employee"
             },
             {
               "expr": {
@@ -785,6 +2292,7 @@
           ],
           "order_by": [
             {
+              "direction": "desc",
               "expr": {
                 "kind": "func",
                 "func_name": "COUNT",
@@ -796,257 +2304,57 @@
                   }
                 ],
                 "is_aggregate": true
-              },
-              "direction": "desc"
+              }
             }
-          ],
-          "limit": 1
+          ]
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'support_representative_employee', 'dtype': 'string'}, {'name': 'customer_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"support_representative_employee\"}], \"metrics\": [{\"aggregation\": \"count\", \"description\": \"number of customers assigned to the support representative\", \"name\": \"customer_count\"}], \"order_by\": [{\"attribute\": \"customer_count\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which 5 customers bought the most jazz tracks?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which 5 customers purchased the most tracks in the Jazz genre, by number of jazz tracks bought?"
+          }
         }
       }
     },
     {
-      "name": "AggregatedResponse",
-      "when": "Which employees support the most customers?",
-      "payload": {
-        "summary": "Jane Peacock supports the most customers, with 21.",
-        "format_type": "text",
-        "content": "Jane Peacock supports the most customers, with 21 customers assigned to her. The result contains just this single row, so no other employees appear as top supporters."
-      }
-    },
-    {
       "name": "VerifiedQueryChoice",
-      "when": "What is the longest track in each genre?",
+      "when": "Which 5 customers purchased the most tracks in the Jazz genre, by number of jazz tracks bought?",
       "payload": {
         "query_id": "none_of_these",
-        "reason": "No query returns the longest track per genre; genre query ranks by tracks sold."
+        "reason": "No query ranks customers by tracks bought within a specific genre."
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "What is the longest track in each genre?",
+      "when": "Which 5 customers purchased the most tracks in the Jazz genre, by number of jazz tracks bought?",
       "payload": {
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "Chinook holds Track durations and Genre associations."
+        "reason": "Chinook holds Customer, Invoice, InvoiceLine, Track and Genre tables needed to count jazz tracks per customer."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "What is the longest track in each genre?",
+      "when": "Which 5 customers purchased the most tracks in the Jazz genre, by number of jazz tracks bought?",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "chinook",
-            "intent": "the track with the longest duration in each genre",
-            "metrics": [
-              {
-                "name": "max_track_duration",
-                "aggregation": "max",
-                "description": "longest track duration within the genre"
-              }
-            ],
-            "filters": [],
-            "group_by": [
-              {
-                "attribute": "genre"
-              },
-              {
-                "attribute": "track"
-              }
-            ],
-            "order_by": [
-              {
-                "attribute": "max_track_duration",
-                "direction": "desc"
-              }
-            ],
-            "limit": 1,
-            "expected_schema": [
-              {
-                "name": "genre",
-                "dtype": "string"
-              },
-              {
-                "name": "track",
-                "dtype": "string"
-              },
-              {
-                "name": "max_track_duration",
-                "dtype": "float"
-              }
-            ]
-          }
-        ],
-        "combine_groups": [
-          {
-            "group_id": "cg_1",
-            "operation": "standalone",
-            "inputs": [
-              {
-                "subquery_id": "sq_1",
-                "role": "base"
-              }
-            ],
-            "join_keys": []
-          }
-        ],
-        "post_combine_ops": [],
-        "unmapped_subqueries": []
-      }
-    },
-    {
-      "name": "PlannerAnswer",
-      "when": "the track with the longest duration in each genre",
-      "payload": {
-        "plan": {
-          "reasoning": "Join Track to Genre, group by genre name and track name, take MAX(Milliseconds) as the duration metric, order descending and limit to 1 as specified by the semantic context.",
-          "tables": [
-            {
-              "name": "Track",
-              "alias": "t1"
-            },
-            {
-              "name": "Genre",
-              "alias": "t2"
-            }
-          ],
-          "joins": [
-            {
-              "left_alias": "t1",
-              "right_alias": "t2",
-              "join_type": "inner",
-              "condition": {
-                "kind": "binary",
-                "op": "=",
-                "left": {
-                  "kind": "column",
-                  "alias": "t1",
-                  "column_name": "GenreId"
-                },
-                "right": {
-                  "kind": "column",
-                  "alias": "t2",
-                  "column_name": "GenreId"
-                }
-              }
-            }
-          ],
-          "select_items": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t2",
-                "column_name": "Name"
-              },
-              "alias": "genre"
-            },
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "Name"
-              },
-              "alias": "track"
-            },
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "MAX",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "Milliseconds"
-                  }
-                ],
-                "is_aggregate": true
-              },
-              "alias": "max_track_duration"
-            }
-          ],
-          "group_by": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t2",
-                "column_name": "Name"
-              }
-            },
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "Name"
-              }
-            }
-          ],
-          "order_by": [
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "MAX",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "Milliseconds"
-                  }
-                ],
-                "is_aggregate": true
-              },
-              "direction": "desc"
-            }
-          ],
-          "limit": 1
-        }
-      }
-    },
-    {
-      "name": "AggregatedResponse",
-      "when": "What is the longest track in each genre?",
-      "payload": {
-        "format_type": "text",
-        "summary": "Only one genre row was returned: TV Shows, whose longest track is \"Occupation / Precipice\" at 5,286,953 ms (~88 minutes).",
-        "content": "The result contains just 1 row. For the genre **TV Shows**, the longest track is \"Occupation / Precipice\", with a duration of 5,286,953 milliseconds (roughly 88 minutes). No other genres appear in the result, so this is the only genre-level maximum available here — if you expected a row per genre, the underlying query may have aggregated across all genres rather than grouping by each one.",
-        "warnings": [
-          "Only one genre is present in the result; other genres were not returned, so this may not reflect a full per-genre breakdown."
-        ]
-      }
-    },
-    {
-      "name": "VerifiedQueryChoice",
-      "when": "Which 5 customers bought the most jazz tracks?",
-      "payload": {
-        "query_id": "none_of_these",
-        "reason": "No query ranks customers by tracks purchased within a specific genre."
-      }
-    },
-    {
-      "name": "AnswerabilityResponse",
-      "when": "Which 5 customers bought the most jazz tracks?",
-      "payload": {
-        "reason": "Chinook holds customers, invoices, invoice lines, tracks and genres needed to rank jazz purchases.",
-        "answerable_datasource_ids": [
-          "chinook"
-        ]
-      }
-    },
-    {
-      "name": "DecomposerResponse",
-      "when": "Which 5 customers bought the most jazz tracks?",
-      "payload": {
-        "sub_queries": [
-          {
-            "id": "sq_1",
-            "datasource_id": "chinook",
-            "intent": "the five customers who purchased the greatest number of tracks in the jazz genre",
+            "intent": "the five customers who bought the most tracks in the Jazz genre, by number of jazz tracks purchased",
             "metrics": [
               {
                 "name": "jazz_tracks_purchased",
                 "aggregation": "sum",
-                "description": "total number of jazz genre tracks bought"
+                "description": "number of jazz tracks bought"
               }
             ],
             "filters": [
@@ -1099,10 +2407,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "the five customers who purchased the greatest number of tracks in the jazz genre",
+      "when": "the five customers who bought the most tracks in the Jazz genre, by number of jazz tracks purchased",
       "payload": {
         "plan": {
-          "reasoning": "Join Customer -> Invoice -> InvoiceLine -> Track -> Genre, filter Genre.Name = 'Jazz', sum quantity per customer, order desc, limit 5. Customer name built by concatenating first and last name.",
+          "reasoning": "Join Customer -> Invoice -> InvoiceLine -> Track -> Genre, filter Genre.Name = 'Jazz', exclude test accounts (@example.com emails), sum the quantity of jazz tracks per customer, order desc, take 5. Customer name is FirstName || ' ' || LastName.",
           "tables": [
             {
               "name": "Customer",
@@ -1205,15 +2513,36 @@
           ],
           "where": {
             "kind": "binary",
-            "op": "=",
+            "op": "AND",
             "left": {
-              "kind": "column",
-              "alias": "t5",
-              "column_name": "Name"
+              "kind": "binary",
+              "op": "=",
+              "left": {
+                "kind": "column",
+                "alias": "t5",
+                "column_name": "Name"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "Jazz"
+              }
             },
             "right": {
-              "kind": "literal",
-              "value": "Jazz"
+              "kind": "unary",
+              "op": "NOT",
+              "expr": {
+                "kind": "binary",
+                "op": "LIKE",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "Email"
+                },
+                "right": {
+                  "kind": "literal",
+                  "value": "%@example.com"
+                }
+              }
             }
           },
           "select_items": [
@@ -1310,7 +2639,352 @@
           ],
           "limit": 5
         }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'jazz_tracks_purchased', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"filters\": [{\"attribute\": \"genre\", \"operator\": \"=\", \"value\": \"Jazz\"}], \"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 5, \"metrics\": [{\"aggregation\": \"sum\", \"description\": \"number of jazz tracks bought\", \"name\": \"jazz_tracks_purchased\"}], \"order_by\": [{\"attribute\": \"jazz_tracks_purchased\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which 5 customers purchased the most tracks in the Jazz genre, by number of jazz tracks bought?",
+      "payload": {
+        "summary": "Dominique Lefebvre leads with 6 jazz tracks purchased, followed by three customers with 5 each and Dan Miller with 4.",
+        "format_type": "list",
+        "content": "The top 5 customers by number of Jazz tracks purchased:\n\n- Dominique Lefebvre — 6\n- François Tremblay — 5\n- Manoj Pareek — 5\n- Puja Srivastava — 5\n- Dan Miller — 4\n\nFrançois Tremblay, Manoj Pareek and Puja Srivastava are tied at 5 tracks each."
       }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which 5 customers bought the most jazz tracks?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "The top jazz buyers are Dominique Lefebvre with 6 jazz tracks, then three customers tied at 5 each, and Dan Miller with 4. The counts are all quite close, so it's a tight race at the top.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "Which 5 customers bought the most jazz tracks?",
+      "payload": {
+        "query_id": "none_of_these",
+        "reason": "No query ranks customers by tracks bought within a specific genre."
+      }
+    },
+    {
+      "name": "AnswerabilityResponse",
+      "when": "Which 5 customers bought the most jazz tracks?",
+      "payload": {
+        "answerable_datasource_ids": [
+          "chinook"
+        ],
+        "reason": "Chinook holds customers, invoices, invoice lines, tracks and genres needed to rank jazz purchases."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "Which 5 customers bought the most jazz tracks?",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "chinook",
+            "intent": "the five customers who purchased the greatest number of jazz genre tracks",
+            "metrics": [
+              {
+                "name": "jazz_tracks_purchased",
+                "aggregation": "sum",
+                "description": "total quantity of tracks purchased in the Jazz genre"
+              }
+            ],
+            "filters": [
+              {
+                "attribute": "genre",
+                "operator": "=",
+                "value": "Jazz"
+              }
+            ],
+            "group_by": [
+              {
+                "attribute": "customer"
+              }
+            ],
+            "order_by": [
+              {
+                "attribute": "jazz_tracks_purchased",
+                "direction": "desc"
+              }
+            ],
+            "limit": 5,
+            "expected_schema": [
+              {
+                "name": "customer",
+                "dtype": "string"
+              },
+              {
+                "name": "jazz_tracks_purchased",
+                "dtype": "int"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "the five customers who purchased the greatest number of jazz genre tracks",
+      "payload": {
+        "plan": {
+          "reasoning": "Join Customer -> Invoice -> InvoiceLine -> Track -> Genre, filter Genre.Name = 'Jazz', exclude test accounts with @example.com emails, sum InvoiceLine.Quantity per customer, order desc, limit 5.",
+          "tables": [
+            {
+              "name": "Customer",
+              "alias": "t1"
+            },
+            {
+              "name": "Invoice",
+              "alias": "t2"
+            },
+            {
+              "name": "InvoiceLine",
+              "alias": "t3"
+            },
+            {
+              "name": "Track",
+              "alias": "t4"
+            },
+            {
+              "name": "Genre",
+              "alias": "t5"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "CustomerId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "CustomerId"
+                }
+              }
+            },
+            {
+              "left_alias": "t2",
+              "right_alias": "t3",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "InvoiceId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t3",
+                  "column_name": "InvoiceId"
+                }
+              }
+            },
+            {
+              "left_alias": "t3",
+              "right_alias": "t4",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t3",
+                  "column_name": "TrackId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t4",
+                  "column_name": "TrackId"
+                }
+              }
+            },
+            {
+              "left_alias": "t4",
+              "right_alias": "t5",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t4",
+                  "column_name": "GenreId"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t5",
+                  "column_name": "GenreId"
+                }
+              }
+            }
+          ],
+          "where": {
+            "kind": "binary",
+            "op": "AND",
+            "left": {
+              "kind": "binary",
+              "op": "=",
+              "left": {
+                "kind": "column",
+                "alias": "t5",
+                "column_name": "Name"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "Jazz"
+              }
+            },
+            "right": {
+              "kind": "unary",
+              "op": "NOT",
+              "expr": {
+                "kind": "binary",
+                "op": "LIKE",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "Email"
+                },
+                "right": {
+                  "kind": "literal",
+                  "value": "%@example.com"
+                }
+              }
+            }
+          },
+          "select_items": [
+            {
+              "expr": {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "LastName"
+                }
+              },
+              "alias": "customer"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "SUM",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t3",
+                    "column_name": "Quantity"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "alias": "jazz_tracks_purchased"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "CustomerId"
+              }
+            },
+            {
+              "expr": {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "LastName"
+                }
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "SUM",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t3",
+                    "column_name": "Quantity"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "direction": "desc"
+            }
+          ],
+          "limit": 5
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'jazz_tracks_purchased', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"filters\": [{\"attribute\": \"genre\", \"operator\": \"=\", \"value\": \"Jazz\"}], \"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 5, \"metrics\": [{\"aggregation\": \"sum\", \"description\": \"total quantity of tracks purchased in the Jazz genre\", \"name\": \"jazz_tracks_purchased\"}], \"order_by\": [{\"attribute\": \"jazz_tracks_purchased\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
@@ -1318,74 +2992,74 @@
       "payload": {
         "summary": "Dominique Lefebvre leads with 6 jazz tracks purchased, followed by three customers with 5 each and Dan Miller with 4.",
         "format_type": "list",
-        "content": "- Dominique Lefebvre — 6 jazz tracks\n- François Tremblay — 5\n- Manoj Pareek — 5\n- Puja Srivastava — 5\n- Dan Miller — 4\n\nPurchase volumes are low and closely bunched, so the ranking below first place is effectively a three-way tie at 5 tracks."
+        "content": "The top 5 jazz-buying customers are:\n\n- Dominique Lefebvre — 6 jazz tracks\n- François Tremblay — 5 jazz tracks\n- Manoj Pareek — 5 jazz tracks\n- Puja Srivastava — 5 jazz tracks\n- Dan Miller — 4 jazz tracks\n\nThe counts are close together, with a three-way tie at 5 tracks for second place."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Who are the top customers by total spend?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Who are the top customers by total spend? List customers ranked by their total spend, highest first."
+          }
+        }
       }
     },
     {
       "name": "VerifiedQueryChoice",
-      "when": "What was the monthly revenue in 2013 for customers in the USA?",
+      "when": "Who are the top customers by total spend? List customers ranked by their total spend, highest first.",
       "payload": {
         "query_id": "none_of_these",
-        "reason": "The monthly revenue query has no country filter, and no query combines month-level revenue with a USA restriction."
+        "reason": "The available customer ranking query requires a specific calendar year, while the question asks for all-time total spend."
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "What was the monthly revenue in 2013 for customers in the USA?",
+      "when": "Who are the top customers by total spend? List customers ranked by their total spend, highest first.",
       "payload": {
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "Chinook holds invoices with dates and amounts plus customer country, enabling monthly 2013 USA revenue."
+        "reason": "Chinook holds customers and invoices, allowing total spend per customer to be ranked."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "What was the monthly revenue in 2013 for customers in the USA?",
+      "when": "Who are the top customers by total spend? List customers ranked by their total spend, highest first.",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "chinook",
-            "intent": "Monthly revenue in 2013 from customers located in the USA",
-            "kind": "scan",
+            "intent": "customers ranked by their total spend, highest first",
             "metrics": [
               {
-                "name": "total_revenue",
+                "name": "total_spend",
                 "aggregation": "sum",
-                "description": "Total revenue from customer purchases"
+                "description": "total amount spent by the customer"
               }
             ],
-            "filters": [
-              {
-                "attribute": "year",
-                "operator": "=",
-                "value": 2013
-              },
-              {
-                "attribute": "customer_country",
-                "operator": "=",
-                "value": "USA"
-              }
-            ],
+            "filters": [],
             "group_by": [
               {
-                "attribute": "month"
+                "attribute": "customer"
               }
             ],
             "order_by": [
               {
-                "attribute": "month",
-                "direction": "asc"
+                "attribute": "total_spend",
+                "direction": "desc"
               }
             ],
             "expected_schema": [
               {
-                "name": "month",
+                "name": "customer",
                 "dtype": "string"
               },
               {
-                "name": "total_revenue",
+                "name": "total_spend",
                 "dtype": "float"
               }
             ]
@@ -1410,17 +3084,17 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "Monthly revenue in 2013 from customers located in the USA",
+      "when": "customers ranked by their total spend, highest first",
       "payload": {
         "plan": {
-          "reasoning": "Sum Invoice.Total by month for 2013, joining Customer to filter Country = 'USA'. Month expressed via DATE_TRUNC('month', InvoiceDate), ordered ascending. 2013 is within the InvoiceDate range (2009-01-01 to 2013-12-22).",
+          "reasoning": "Join Customer to Invoice, sum invoice totals per customer, exclude test accounts with @example.com emails, order by total spend descending. Customer name is first + last name concatenated.",
           "tables": [
             {
-              "name": "Invoice",
+              "name": "Customer",
               "alias": "t1"
             },
             {
-              "name": "Customer",
+              "name": "Invoice",
               "alias": "t2"
             }
           ],
@@ -1446,63 +3120,47 @@
             }
           ],
           "where": {
-            "kind": "binary",
-            "op": "AND",
-            "left": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
               "kind": "binary",
-              "op": "=",
-              "left": {
-                "kind": "func",
-                "func_name": "DATE_PART",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "year"
-                  },
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceDate"
-                  }
-                ]
-              },
-              "right": {
-                "kind": "literal",
-                "value": 2013
-              }
-            },
-            "right": {
-              "kind": "binary",
-              "op": "=",
+              "op": "LIKE",
               "left": {
                 "kind": "column",
-                "alias": "t2",
-                "column_name": "Country"
+                "alias": "t1",
+                "column_name": "Email"
               },
               "right": {
                 "kind": "literal",
-                "value": "USA"
+                "value": "%@example.com"
               }
             }
           },
           "select_items": [
             {
               "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
                     "kind": "column",
                     "alias": "t1",
-                    "column_name": "InvoiceDate"
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
                   }
-                ]
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "LastName"
+                }
               },
-              "alias": "month"
+              "alias": "customer"
             },
             {
               "expr": {
@@ -1511,285 +3169,92 @@
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t1",
+                    "alias": "t2",
                     "column_name": "Total"
                   }
                 ],
                 "is_aggregate": true
               },
-              "alias": "total_revenue"
+              "alias": "total_spend"
             }
           ],
           "group_by": [
             {
               "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceDate"
-                  }
-                ]
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "CustomerId"
               }
-            }
-          ],
-          "order_by": [
+            },
             {
               "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
                     "kind": "column",
                     "alias": "t1",
-                    "column_name": "InvoiceDate"
+                    "column_name": "FirstName"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
                   }
-                ]
-              },
-              "direction": "asc"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "name": "AggregatedResponse",
-      "when": "What was the monthly revenue in 2013 for customers in the USA?",
-      "payload": {
-        "summary": "USA customers generated revenue in 9 months of 2013, peaking in October ($22.77); January, March and June had no sales.",
-        "format_type": "text",
-        "content": "In 2013, customers in the USA produced revenue in only 9 of the 12 months (January, March and June have no rows, i.e. no sales). The strongest month was October at $22.77, followed by April at $18.81, July at $14.85 and February at $13.86. December came in at $7.92 and September at $3.96, while May, August and November each recorded just $0.99. The complete month-by-month breakdown is shown in the table below."
-      }
-    },
-    {
-      "name": "VerifiedQueryChoice",
-      "when": "Which playlists contain tracks from more than three genres?",
-      "payload": {
-        "query_id": "none_of_these",
-        "reason": "No verified query analyzes playlists or genre counts per playlist."
-      }
-    },
-    {
-      "name": "AnswerabilityResponse",
-      "when": "Which playlists contain tracks from more than three genres?",
-      "payload": {
-        "answerable_datasource_ids": [
-          "chinook"
-        ],
-        "reason": "Chinook holds Playlist, PlaylistTrack, Track and Genre tables needed to count distinct genres per playlist."
-      }
-    },
-    {
-      "name": "DecomposerResponse",
-      "when": "Which playlists contain tracks from more than three genres?",
-      "payload": {
-        "sub_queries": [
-          {
-            "id": "sq_1",
-            "datasource_id": "chinook",
-            "intent": "playlists whose tracks span more than three distinct genres",
-            "metrics": [
-              {
-                "name": "distinct_genre_count",
-                "aggregation": "count",
-                "description": "number of distinct genres among the tracks in the playlist"
-              }
-            ],
-            "filters": [
-              {
-                "attribute": "distinct_genre_count",
-                "operator": ">",
-                "value": 3
-              }
-            ],
-            "group_by": [
-              {
-                "attribute": "playlist"
-              }
-            ],
-            "expected_schema": [
-              {
-                "name": "playlist",
-                "dtype": "string"
-              },
-              {
-                "name": "distinct_genre_count",
-                "dtype": "int"
-              }
-            ]
-          }
-        ],
-        "combine_groups": [
-          {
-            "group_id": "cg_1",
-            "operation": "standalone",
-            "inputs": [
-              {
-                "subquery_id": "sq_1",
-                "role": "base"
-              }
-            ],
-            "join_keys": []
-          }
-        ],
-        "post_combine_ops": [],
-        "unmapped_subqueries": []
-      }
-    },
-    {
-      "name": "PlannerAnswer",
-      "when": "playlists whose tracks span more than three distinct genres",
-      "payload": {
-        "plan": {
-          "reasoning": "Join Playlist -> PlaylistTrack -> Track, group by playlist name, count distinct GenreId, keep groups with more than 3 distinct genres.",
-          "tables": [
-            {
-              "name": "Playlist",
-              "alias": "t1"
-            },
-            {
-              "name": "PlaylistTrack",
-              "alias": "t2"
-            },
-            {
-              "name": "Track",
-              "alias": "t3"
-            }
-          ],
-          "joins": [
-            {
-              "left_alias": "t1",
-              "right_alias": "t2",
-              "join_type": "inner",
-              "condition": {
-                "kind": "binary",
-                "op": "=",
-                "left": {
+                },
+                "right": {
                   "kind": "column",
                   "alias": "t1",
-                  "column_name": "PlaylistId"
-                },
-                "right": {
-                  "kind": "column",
-                  "alias": "t2",
-                  "column_name": "PlaylistId"
-                }
-              }
-            },
-            {
-              "left_alias": "t2",
-              "right_alias": "t3",
-              "join_type": "inner",
-              "condition": {
-                "kind": "binary",
-                "op": "=",
-                "left": {
-                  "kind": "column",
-                  "alias": "t2",
-                  "column_name": "TrackId"
-                },
-                "right": {
-                  "kind": "column",
-                  "alias": "t3",
-                  "column_name": "TrackId"
+                  "column_name": "LastName"
                 }
               }
             }
           ],
-          "select_items": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "Name"
-              },
-              "alias": "playlist"
-            },
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "COUNT",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t3",
-                    "column_name": "GenreId"
-                  }
-                ],
-                "is_aggregate": true,
-                "distinct": true
-              },
-              "alias": "distinct_genre_count"
-            }
-          ],
-          "group_by": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "Name"
-              }
-            }
-          ],
-          "having": {
-            "kind": "binary",
-            "op": ">",
-            "left": {
-              "kind": "func",
-              "func_name": "COUNT",
-              "args": [
-                {
-                  "kind": "column",
-                  "alias": "t3",
-                  "column_name": "GenreId"
-                }
-              ],
-              "is_aggregate": true,
-              "distinct": true
-            },
-            "right": {
-              "kind": "literal",
-              "value": 3
-            }
-          },
           "order_by": [
             {
               "expr": {
                 "kind": "func",
-                "func_name": "COUNT",
+                "func_name": "SUM",
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t3",
-                    "column_name": "GenreId"
+                    "alias": "t2",
+                    "column_name": "Total"
                   }
                 ],
-                "is_aggregate": true,
-                "distinct": true
+                "is_aggregate": true
               },
               "direction": "desc"
             }
           ]
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'total_spend', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"metrics\": [{\"aggregation\": \"sum\", \"description\": \"total amount spent by the customer\", \"name\": \"total_spend\"}], \"order_by\": [{\"attribute\": \"total_spend\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
-      "when": "Which playlists contain tracks from more than three genres?",
+      "when": "Who are the top customers by total spend? List customers ranked by their total spend, highest first.",
       "payload": {
-        "summary": "Three playlists contain tracks spanning more than three genres: Music (20 genres), 90's Music (16), and TV Shows (5).",
+        "summary": "59 customers ranked by total spend, led by Helena Holý at 49.62.",
         "format_type": "list",
-        "content": "Only 3 playlists have tracks from more than three distinct genres:\n\n- **Music** — 20 distinct genres\n- **90's Music** — 16 distinct genres\n- **TV Shows** — 5 distinct genres\n\nMusic and 90's Music are by far the most genre-diverse; every other playlist covers three genres or fewer."
+        "content": "The ranking covers 59 customers, highest spend first. The top of the list:\n\n- Helena Holý — 49.62\n- Richard Cunningham — 47.62\n- Luis Rojas — 46.62\n- Hugh O'Reilly — 45.62\n- Ladislav Kovács — 45.62\n\nBelow these, spend tapers off gradually, with several customers tied at the same amounts (e.g. Frank Ralston, Fynn Zimmermann and Julia Barnett all at 43.62). The full ranking of all 59 customers is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Who are the top customers by total spend?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Across 59 customers, the top spender is Helena Holý at 49.62, with the rest ranked just below her — spending is fairly evenly spread, with no single dominant customer.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
       }
     },
     {
@@ -1797,7 +3262,7 @@
       "when": "Who are the top customers by total spend?",
       "payload": {
         "query_id": "none_of_these",
-        "reason": "The only top-customers query requires a specific calendar year, which the question does not give."
+        "reason": "The only customer ranking query requires a calendar year, which the question does not state (it asks for all-time total spend)."
       }
     },
     {
@@ -1807,7 +3272,7 @@
         "answerable_datasource_ids": [
           "chinook"
         ],
-        "reason": "Chinook holds customers and invoices, enabling total spend per customer."
+        "reason": "Chinook holds customers and invoices, enabling ranking customers by total spend."
       }
     },
     {
@@ -1818,15 +3283,13 @@
           {
             "id": "sq_1",
             "datasource_id": "chinook",
-            "intent": "the top customers ranked by total amount spent",
+            "intent": "the customers with the highest total spend",
             "metrics": [
               {
                 "name": "total_spend",
-                "aggregation": "sum",
-                "description": "total amount spent by the customer"
+                "aggregation": "sum"
               }
             ],
-            "filters": [],
             "group_by": [
               {
                 "attribute": "customer"
@@ -1870,10 +3333,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "the top customers ranked by total amount spent",
+      "when": "the customers with the highest total spend",
       "payload": {
         "plan": {
-          "reasoning": "Join Customer to Invoice, sum invoice totals per customer, concatenate first and last name as the customer label, rank descending and keep the top 10.",
+          "reasoning": "Join Customer to Invoice, sum invoice totals per customer, exclude test accounts with @example.com emails, order desc and keep top 10 per semantic context. Customer name is first+last concatenated.",
           "tables": [
             {
               "name": "Customer",
@@ -1905,6 +3368,23 @@
               }
             }
           ],
+          "where": {
+            "kind": "unary",
+            "op": "NOT",
+            "expr": {
+              "kind": "binary",
+              "op": "LIKE",
+              "left": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "Email"
+              },
+              "right": {
+                "kind": "literal",
+                "value": "%@example.com"
+              }
+            }
+          },
           "select_items": [
             {
               "expr": {
@@ -1999,47 +3479,58 @@
           ],
           "limit": 10
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'total_spend', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 10, \"metrics\": [{\"aggregation\": \"sum\", \"name\": \"total_spend\"}], \"order_by\": [{\"attribute\": \"total_spend\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "Who are the top customers by total spend?",
       "payload": {
-        "summary": "Helena Holý is the top customer at $49.62 total spend, followed by Richard Cunningham ($47.62) and Luis Rojas ($46.62); the result lists 10 customers.",
+        "summary": "Helena Holý is the top customer by total spend at 49.62, followed by Richard Cunningham (47.62) and Luis Rojas (46.62), across 10 customers returned.",
         "format_type": "list",
-        "content": "Top customers by total spend (10 rows in all, shown in the table below):\n\n- Helena Holý — $49.62\n- Richard Cunningham — $47.62\n- Luis Rojas — $46.62\n- Hugh O'Reilly — $45.62 (tied with Ladislav Kovács)\n- Ladislav Kovács — $45.62\n\nSpend is tightly clustered: the remaining five customers (Frank Ralston, Fynn Zimmermann, Julia Barnett at $43.62, and Astrid Gruber, Victor Stevens at $42.62) are within about $7 of the leader."
+        "content": "The result lists 10 top customers by total spend:\n\n- **Helena Holý** — 49.62\n- **Richard Cunningham** — 47.62\n- **Luis Rojas** — 46.62\n- **Hugh O'Reilly** — 45.62 (tied with Ladislav Kovács at 45.62)\n- **Frank Ralston**, **Fynn Zimmermann** and **Julia Barnett** — 43.62 each\n- **Astrid Gruber** and **Victor Stevens** — 42.62 each\n\nSpend ranges from 49.62 at the top down to 42.62 at the bottom of this group, so the customers are closely bunched. The full result is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many support tickets are still open, by priority?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "How many support tickets are still open, grouped by priority?"
+          }
+        }
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "How many support tickets are still open, by priority?",
+      "when": "How many support tickets are still open, grouped by priority?",
       "payload": {
         "answerable_datasource_ids": [
           "support"
         ],
-        "reason": "The support datasource holds tickets with status and priority fields."
+        "reason": "The support datasource's tickets table holds ticket status and priority, enabling a count of open tickets by priority."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "How many support tickets are still open, by priority?",
+      "when": "How many support tickets are still open, grouped by priority?",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "support",
-            "intent": "count of support tickets that are still open, grouped by priority",
-            "kind": "scan",
+            "intent": "count of support tickets with open status, grouped by priority",
             "metrics": [
               {
                 "name": "open_ticket_count",
-                "aggregation": "count",
-                "description": "number of support tickets with open status"
+                "aggregation": "count"
               }
             ],
             "filters": [
               {
-                "attribute": "ticket_status",
+                "attribute": "status",
                 "operator": "=",
                 "value": "open"
               }
@@ -2080,10 +3571,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "count of support tickets that are still open, grouped by priority",
+      "when": "count of support tickets with open status, grouped by priority",
       "payload": {
         "plan": {
-          "reasoning": "Filter tickets to status = 'open', group by priority, count tickets per priority. Ordered by count descending for readability.",
+          "reasoning": "Filter tickets to status = 'open', group by priority, count tickets.",
           "tables": [
             {
               "name": "tickets",
@@ -2120,8 +3611,7 @@
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t1",
-                    "column_name": "ticket_id"
+                    "column_name": "*"
                   }
                 ],
                 "is_aggregate": true
@@ -2146,8 +3636,7 @@
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t1",
-                    "column_name": "ticket_id"
+                    "column_name": "*"
                   }
                 ],
                 "is_aggregate": true
@@ -2156,70 +3645,80 @@
             }
           ]
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'priority', 'dtype': 'string'}, {'name': 'open_ticket_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"filters\": [{\"attribute\": \"status\", \"operator\": \"=\", \"value\": \"open\"}], \"group_by\": [{\"attribute\": \"priority\"}], \"metrics\": [{\"aggregation\": \"count\", \"name\": \"open_ticket_count\"}]}"
     },
     {
       "name": "AggregatedResponse",
-      "when": "How many support tickets are still open, by priority?",
+      "when": "How many support tickets are still open, grouped by priority?",
       "payload": {
-        "summary": "41 tickets are still open, most of them medium priority (19), followed by low (13), high (5) and urgent (4).",
         "format_type": "list",
-        "content": "Open tickets by priority (4 priority levels, 41 open tickets in total):\n\n- Medium: 19\n- Low: 13\n- High: 5\n- Urgent: 4\n\nMedium-priority tickets dominate the open backlog, while only 9 open tickets are high or urgent."
+        "summary": "Open support tickets break down across four priority levels, led by medium (19) and low (13).",
+        "content": "Open tickets by priority:\n\n- Medium: 19\n- Low: 13\n- High: 5\n- Urgent: 4\n\nMedium priority accounts for the most open tickets, while urgent has the fewest."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many support tickets are still open, by priority?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Open tickets split across four priority levels, with medium highest at 19 and low next at 13. Want me to chart it?",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "Which support agents resolved the most tickets?",
+      "when": "How many support tickets are still open, by priority?",
       "payload": {
         "answerable_datasource_ids": [
           "support"
         ],
-        "reason": "The support datasource holds agents and tickets with resolution status, enabling a count of resolved tickets per agent."
+        "reason": "The support datasource's tickets table holds status and priority fields needed to count open tickets by priority."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "Which support agents resolved the most tickets?",
+      "when": "How many support tickets are still open, by priority?",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "support",
-            "intent": "support agents ranked by the number of tickets they resolved, highest first",
+            "intent": "count of support tickets with open status, grouped by priority",
             "kind": "scan",
             "metrics": [
               {
-                "name": "resolved_ticket_count",
+                "name": "open_ticket_count",
                 "aggregation": "count",
-                "description": "Number of resolved tickets per agent"
+                "description": "number of tickets still open"
               }
             ],
             "filters": [
               {
-                "attribute": "ticket_status",
+                "attribute": "status",
                 "operator": "=",
-                "value": "resolved"
+                "value": "open"
               }
             ],
             "group_by": [
               {
-                "attribute": "support_agent"
+                "attribute": "priority"
               }
             ],
-            "order_by": [
-              {
-                "attribute": "resolved_ticket_count",
-                "direction": "desc"
-              }
-            ],
-            "limit": 1,
             "expected_schema": [
               {
-                "name": "support_agent",
+                "name": "priority",
                 "dtype": "string"
               },
               {
-                "name": "resolved_ticket_count",
+                "name": "open_ticket_count",
                 "dtype": "int"
               }
             ]
@@ -2244,41 +3743,17 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "support agents ranked by the number of tickets they resolved, highest first",
+      "when": "count of support tickets with open status, grouped by priority",
       "payload": {
         "plan": {
-          "reasoning": "Join tickets to agents, filter status = 'resolved', count tickets per agent, order by count desc. Semantic context specifies limit 1 (highest).",
+          "reasoning": "Filter tickets to status = 'open', group by priority, count tickets per priority.",
           "tables": [
             {
               "name": "tickets",
               "alias": "t1"
-            },
-            {
-              "name": "agents",
-              "alias": "t2"
             }
           ],
-          "joins": [
-            {
-              "left_alias": "t1",
-              "right_alias": "t2",
-              "join_type": "inner",
-              "condition": {
-                "kind": "binary",
-                "op": "=",
-                "left": {
-                  "kind": "column",
-                  "alias": "t1",
-                  "column_name": "agent_id"
-                },
-                "right": {
-                  "kind": "column",
-                  "alias": "t2",
-                  "column_name": "agent_id"
-                }
-              }
-            }
-          ],
+          "joins": [],
           "where": {
             "kind": "binary",
             "op": "=",
@@ -2289,17 +3764,17 @@
             },
             "right": {
               "kind": "literal",
-              "value": "resolved"
+              "value": "open"
             }
           },
           "select_items": [
             {
               "expr": {
                 "kind": "column",
-                "alias": "t2",
-                "column_name": "full_name"
+                "alias": "t1",
+                "column_name": "priority"
               },
-              "alias": "support_agent"
+              "alias": "priority"
             },
             {
               "expr": {
@@ -2308,21 +3783,20 @@
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t1",
-                    "column_name": "ticket_id"
+                    "column_name": "*"
                   }
                 ],
                 "is_aggregate": true
               },
-              "alias": "resolved_ticket_count"
+              "alias": "open_ticket_count"
             }
           ],
           "group_by": [
             {
               "expr": {
                 "kind": "column",
-                "alias": "t2",
-                "column_name": "full_name"
+                "alias": "t1",
+                "column_name": "priority"
               }
             }
           ],
@@ -2334,26 +3808,233 @@
                 "args": [
                   {
                     "kind": "column",
-                    "alias": "t1",
-                    "column_name": "ticket_id"
+                    "column_name": "*"
                   }
                 ],
                 "is_aggregate": true
               },
               "direction": "desc"
             }
-          ],
-          "limit": 1
+          ]
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'priority', 'dtype': 'string'}, {'name': 'open_ticket_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"filters\": [{\"attribute\": \"status\", \"operator\": \"=\", \"value\": \"open\"}], \"group_by\": [{\"attribute\": \"priority\"}], \"metrics\": [{\"aggregation\": \"count\", \"description\": \"number of tickets still open\", \"name\": \"open_ticket_count\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "How many support tickets are still open, by priority?",
+      "payload": {
+        "format_type": "list",
+        "summary": "There are 41 open support tickets across 4 priority levels, with medium priority the most common (19).",
+        "content": "Open tickets by priority:\n- Medium: 19\n- Low: 13\n- High: 5\n- Urgent: 4\n\nMedium priority accounts for the most open tickets, while urgent has the fewest."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the average time to close a ticket, by category?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "What is the average time to close a ticket, broken down by ticket category?"
+          }
         }
       }
     },
     {
-      "name": "AggregatedResponse",
-      "when": "Which support agents resolved the most tickets?",
+      "name": "AnswerabilityResponse",
+      "when": "What is the average time to close a ticket, broken down by ticket category?",
       "payload": {
-        "summary": "Diego Santos is the only agent returned, with 25 resolved tickets.",
+        "answerable_datasource_ids": [
+          "support"
+        ],
+        "reason": "The support datasource's tickets table holds categories, open/close timestamps and resolution times."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "What is the average time to close a ticket, broken down by ticket category?",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "support",
+            "intent": "average time to close a ticket by ticket category",
+            "metrics": [
+              {
+                "name": "avg_time_to_close",
+                "aggregation": "avg",
+                "description": "average duration from ticket opened to ticket closed"
+              }
+            ],
+            "group_by": [
+              {
+                "attribute": "ticket_category"
+              }
+            ],
+            "expected_schema": [
+              {
+                "name": "ticket_category",
+                "dtype": "string"
+              },
+              {
+                "name": "avg_time_to_close",
+                "dtype": "float"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "average time to close a ticket by ticket category",
+      "payload": {
+        "plan": {
+          "reasoning": "Average elapsed days from opened_at to closed_at per ticket category, using DATE_DIFF('day', opened_at, closed_at). Only tickets with a closed_at are counted.",
+          "tables": [
+            {
+              "name": "tickets",
+              "alias": "t1"
+            }
+          ],
+          "joins": [],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "category"
+              },
+              "alias": "ticket_category"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "AVG",
+                "is_aggregate": true,
+                "args": [
+                  {
+                    "kind": "func",
+                    "func_name": "DATE_DIFF",
+                    "args": [
+                      {
+                        "kind": "literal",
+                        "value": "day"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "opened_at"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "closed_at"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "alias": "avg_time_to_close"
+            }
+          ],
+          "where": {
+            "kind": "binary",
+            "op": "IS NOT",
+            "left": {
+              "kind": "column",
+              "alias": "t1",
+              "column_name": "closed_at"
+            },
+            "right": {
+              "kind": "literal",
+              "is_null": true
+            }
+          },
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "category"
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "AVG",
+                "is_aggregate": true,
+                "args": [
+                  {
+                    "kind": "func",
+                    "func_name": "DATE_DIFF",
+                    "args": [
+                      {
+                        "kind": "literal",
+                        "value": "day"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "opened_at"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "closed_at"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'ticket_category', 'dtype': 'string'}, {'name': 'avg_time_to_close', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"ticket_category\"}], \"metrics\": [{\"aggregation\": \"avg\", \"description\": \"average duration from ticket opened to ticket closed\", \"name\": \"avg_time_to_close\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "What is the average time to close a ticket, broken down by ticket category?",
+      "payload": {
+        "summary": "Average time to close ranges from 3.618472222207735 (Account access) to 5.747958754132869 (Mobile app) across 10 ticket categories.",
         "format_type": "text",
-        "content": "The result contains a single support agent: **Diego Santos**, with **25 resolved tickets**. No other agents appear in the result, so Diego Santos is the top (and only) resolver listed."
+        "content": "Across all 10 ticket categories, Mobile app tickets take the longest to close on average at 5.747958754132869, followed by Other at 5.611553030342541 and Payment method at 5.371223958267365. Account access closes fastest at 3.618472222207735, with Playback at 4.354071969737891 next quickest. The remaining categories — Download, Feature request, Subscription, Billing and Refund request — fall in between. The full breakdown is in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the average time to close a ticket, by category?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Across the 10 ticket categories, average time to close ranges from about 3.6 (Account access, the fastest) to about 5.7 (Mobile app, the slowest) — likely days, per the support tickets table.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
       }
     },
     {
@@ -2363,7 +4044,7 @@
         "answerable_datasource_ids": [
           "support"
         ],
-        "reason": "The support datasource holds tickets with category, open/close timestamps and resolution times."
+        "reason": "The support datasource's tickets table holds category, open/close timestamps and resolution times."
       }
     },
     {
@@ -2374,16 +4055,14 @@
           {
             "id": "sq_1",
             "datasource_id": "support",
-            "intent": "average time to close a support ticket, broken down by ticket category",
-            "kind": "scan",
+            "intent": "average time to close a ticket, grouped by ticket category",
             "metrics": [
               {
                 "name": "avg_time_to_close",
                 "aggregation": "avg",
-                "description": "Average elapsed time from ticket creation to ticket closure"
+                "description": "average elapsed time between ticket open and close"
               }
             ],
-            "filters": [],
             "group_by": [
               {
                 "attribute": "category"
@@ -2420,10 +4099,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "average time to close a support ticket, broken down by ticket category",
+      "when": "average time to close a ticket, grouped by ticket category",
       "payload": {
         "plan": {
-          "reasoning": "Single table `tickets` has category, opened_at and closed_at. Average elapsed days to close computed with the whitelisted DATE_PART over the difference of the two timestamps (columns are TEXT 'YYYY-MM-DD HH:MM:SS'). JULIANDAY removed per feedback. Only tickets with a non-null closed_at contribute (IS NOT NULL test). Grouped by category, ordered by the average descending.",
+          "reasoning": "Average elapsed days between opened_at and closed_at per ticket category, using DATE_DIFF('day', opened_at, closed_at). Only tickets with a close timestamp count, so closed_at must not be null.",
           "tables": [
             {
               "name": "tickets",
@@ -2431,19 +4110,6 @@
             }
           ],
           "joins": [],
-          "where": {
-            "kind": "binary",
-            "op": "IS NOT",
-            "left": {
-              "kind": "column",
-              "alias": "t1",
-              "column_name": "closed_at"
-            },
-            "right": {
-              "kind": "literal",
-              "is_null": true
-            }
-          },
           "select_items": [
             {
               "expr": {
@@ -2461,25 +4127,21 @@
                 "args": [
                   {
                     "kind": "func",
-                    "func_name": "DATE_PART",
+                    "func_name": "DATE_DIFF",
                     "args": [
                       {
                         "kind": "literal",
                         "value": "day"
                       },
                       {
-                        "kind": "binary",
-                        "op": "-",
-                        "left": {
-                          "kind": "column",
-                          "alias": "t1",
-                          "column_name": "closed_at"
-                        },
-                        "right": {
-                          "kind": "column",
-                          "alias": "t1",
-                          "column_name": "opened_at"
-                        }
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "opened_at"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "closed_at"
                       }
                     ]
                   }
@@ -2488,6 +4150,19 @@
               "alias": "avg_time_to_close"
             }
           ],
+          "where": {
+            "kind": "binary",
+            "op": "IS NOT",
+            "left": {
+              "kind": "column",
+              "alias": "t1",
+              "column_name": "closed_at"
+            },
+            "right": {
+              "kind": "literal",
+              "is_null": true
+            }
+          },
           "group_by": [
             {
               "expr": {
@@ -2506,25 +4181,21 @@
                 "args": [
                   {
                     "kind": "func",
-                    "func_name": "DATE_PART",
+                    "func_name": "DATE_DIFF",
                     "args": [
                       {
                         "kind": "literal",
                         "value": "day"
                       },
                       {
-                        "kind": "binary",
-                        "op": "-",
-                        "left": {
-                          "kind": "column",
-                          "alias": "t1",
-                          "column_name": "closed_at"
-                        },
-                        "right": {
-                          "kind": "column",
-                          "alias": "t1",
-                          "column_name": "opened_at"
-                        }
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "opened_at"
+                      },
+                      {
+                        "kind": "column",
+                        "alias": "t1",
+                        "column_name": "closed_at"
                       }
                     ]
                   }
@@ -2534,46 +4205,54 @@
             }
           ]
         }
-      }
-    },
-    {
-      "name": "plain",
-      "when": "\"average time to close a support ticket, broken down by ticket category\"",
-      "payload": "### Diagnosis\nThe only blocking issue is the use of `JULIANDAY`, which is not in the allowed function whitelist. Everything else (table choice, grouping, NULL filter) is sound — `tickets` alone has `category`, `opened_at`, `closed_at`, and no joins are needed.\n\n### Fixes for the Planner\n\n1. **Remove both `JULIANDAY(...)` calls.** Replace the duration expression with a whitelisted date function. Preferred form:\n   `AVG(DATE_PART('day', CAST(t1.closed_at AS TIMESTAMP) - CAST(t1.opened_at AS TIMESTAMP)))`\n   — `DATE_PART` and `CAST` are permitted; the timestamp subtraction yields an interval whose `'day'` part is the elapsed days.\n2. **Cast explicitly.** `opened_at` and `closed_at` are stored as `TEXT` (\"YYYY-MM-DD HH:MM:SS\"), so the plan must wrap each column in a `cast` node to `TIMESTAMP` before subtracting; do not rely on implicit text arithmetic.\n3. **If finer granularity is wanted**, use `DATE_PART('hour', ...)` on the same interval, or express the result in hours/days consistently and label the alias accordingly (e.g. `avg_days_to_close`), so the output unit is unambiguous.\n4. **Keep the ORDER BY consistent with SELECT.** Rather than repeating the whole aggregate expression in `order_by`, reference the select alias (`avg_days_to_close`) descending — this avoids duplicating the fixed expression in two places and re-introducing the bad function.\n5. **Retain the NULL filter**, but express it as a proper `IS NOT NULL` unary/null-test on `t1.closed_at` instead of a binary `IS NOT` against a NULL literal, so only genuinely closed tickets contribute to the average.\n6. **Keep the plan single-table**: `tickets` (alias `t1`), `GROUP BY t1.category`, select `category` + the average duration. No joins to `agents`/`customers` are required."
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'category', 'dtype': 'string'}, {'name': 'avg_time_to_close', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"category\"}], \"metrics\": [{\"aggregation\": \"avg\", \"description\": \"average elapsed time between ticket open and close\", \"name\": \"avg_time_to_close\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "What is the average time to close a ticket, by category?",
       "payload": {
-        "format_type": "text",
-        "summary": "Average time to close is essentially 24 hours across all 10 categories, with only marginal differences.",
-        "content": "Across all 10 ticket categories, the average time to close clusters tightly around 24 hours. Download is slightly highest at 24.07, followed by Payment method (24.06), Playback (24.05) and Mobile app (24.03); Account access, Billing, Feature request, Other, Refund request and Subscription all average exactly 24.0. The spread between the fastest and slowest category is less than 0.08 of a unit, so category has virtually no effect on closing time — a pattern that may be worth verifying against the underlying data. The full breakdown is in the table below."
+        "summary": "Average time to close ranges from 3.618472222207735 (Account access) to 5.747958754132869 (Mobile app) across 10 categories.",
+        "format_type": "list",
+        "content": "All 10 ticket categories are covered; the full breakdown is in the table below. Key points:\n\n- Slowest to close: **Mobile app** at 5.747958754132869, followed by **Other** (5.611553030342541) and **Payment method** (5.371223958267365).\n- Mid-range: **Download** (5.122172619049836), **Feature request** (5.086666666716337), **Subscription** (4.75713888887316), **Billing** (4.685633680579485), **Refund request** (4.6694097222294655).\n- Fastest to close: **Account access** at 3.618472222207735, with **Playback** next at 4.354071969737891."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which customers raised the most support tickets?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "Which customers raised the most support tickets? List customers ranked by their number of support tickets."
+          }
+        }
       }
     },
     {
       "name": "AnswerabilityResponse",
-      "when": "Which customers raised the most support tickets?",
+      "when": "Which customers raised the most support tickets? List customers ranked by their number of support tickets.",
       "payload": {
         "answerable_datasource_ids": [
           "support"
         ],
-        "reason": "The support datasource holds tickets linked to customers, allowing a count per customer."
+        "reason": "The support datasource has tickets and customers tables, allowing ticket counts per customer."
       }
     },
     {
       "name": "DecomposerResponse",
-      "when": "Which customers raised the most support tickets?",
+      "when": "Which customers raised the most support tickets? List customers ranked by their number of support tickets.",
       "payload": {
         "sub_queries": [
           {
             "id": "sq_1",
             "datasource_id": "support",
-            "intent": "customers with the highest number of support tickets raised",
+            "intent": "customers ranked by the number of support tickets they raised, highest first",
             "metrics": [
               {
                 "name": "ticket_count",
                 "aggregation": "count",
-                "description": "number of support tickets raised"
+                "description": "number of support tickets raised by the customer"
               }
             ],
             "filters": [],
@@ -2588,7 +4267,6 @@
                 "direction": "desc"
               }
             ],
-            "limit": 1,
             "expected_schema": [
               {
                 "name": "customer",
@@ -2620,10 +4298,234 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "customers with the highest number of support tickets raised",
+      "when": "customers ranked by the number of support tickets they raised, highest first",
       "payload": {
         "plan": {
-          "reasoning": "Count tickets per customer, joining tickets to customers to build the customer full name. Order by ticket count descending and keep the top row.",
+          "reasoning": "Join tickets to customers on customer_id, group by customer full name, count tickets, order by count desc.",
+          "tables": [
+            {
+              "name": "customers",
+              "alias": "t1"
+            },
+            {
+              "name": "tickets",
+              "alias": "t2"
+            }
+          ],
+          "joins": [
+            {
+              "left_alias": "t1",
+              "right_alias": "t2",
+              "join_type": "inner",
+              "condition": {
+                "kind": "binary",
+                "op": "=",
+                "left": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "customer_id"
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t2",
+                  "column_name": "customer_id"
+                }
+              }
+            }
+          ],
+          "select_items": [
+            {
+              "expr": {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "first_name"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "last_name"
+                }
+              },
+              "alias": "customer"
+            },
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "ticket_id"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "alias": "ticket_count"
+            }
+          ],
+          "group_by": [
+            {
+              "expr": {
+                "kind": "column",
+                "alias": "t1",
+                "column_name": "customer_id"
+              }
+            },
+            {
+              "expr": {
+                "kind": "binary",
+                "op": "||",
+                "left": {
+                  "kind": "binary",
+                  "op": "||",
+                  "left": {
+                    "kind": "column",
+                    "alias": "t1",
+                    "column_name": "first_name"
+                  },
+                  "right": {
+                    "kind": "literal",
+                    "value": " "
+                  }
+                },
+                "right": {
+                  "kind": "column",
+                  "alias": "t1",
+                  "column_name": "last_name"
+                }
+              }
+            }
+          ],
+          "order_by": [
+            {
+              "expr": {
+                "kind": "func",
+                "func_name": "COUNT",
+                "args": [
+                  {
+                    "kind": "column",
+                    "alias": "t2",
+                    "column_name": "ticket_id"
+                  }
+                ],
+                "is_aggregate": true
+              },
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'ticket_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"metrics\": [{\"aggregation\": \"count\", \"description\": \"number of support tickets raised by the customer\", \"name\": \"ticket_count\"}], \"order_by\": [{\"attribute\": \"ticket_count\", \"direction\": \"desc\"}]}"
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "Which customers raised the most support tickets? List customers ranked by their number of support tickets.",
+      "payload": {
+        "summary": "51 customers raised support tickets; Luís Gonçalves leads with 10.",
+        "format_type": "list",
+        "content": "A total of 51 customers appear in the ranking of support tickets. The top of the list:\n\n- Luís Gonçalves — 10 tickets\n- Fernanda Ramos — 9\n- Martha Silk — 9\n- Patrick Gray — 9\n- Wyatt Girard — 9\n- Then a group with 8 tickets each: Alexandre Rocha, Bjørn Hansen, František Wichterlová, Jennifer Peterson, Lucas Mancini, Marc Dubois, Puja Srivastava, Steve Murray and Victor Stevens.\n\nFurther down the preview, counts drop to 7 (Emma Jones, Kara Nielsen, Ladislav Kovács, Leonie Köhler, Robert Brown) and 6 (Aaron Mitchell). The complete ranking of all 51 customers is shown in the table below."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"Which customers raised the most support tickets?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "51 customers have raised support tickets. Luís Gonçalves tops the list with 10 tickets, and the rest follow below him in the ranking.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AnswerabilityResponse",
+      "when": "Which customers raised the most support tickets?",
+      "payload": {
+        "answerable_datasource_ids": [
+          "support"
+        ],
+        "reason": "The support datasource has customers and tickets tables to count tickets per customer."
+      }
+    },
+    {
+      "name": "DecomposerResponse",
+      "when": "Which customers raised the most support tickets?",
+      "payload": {
+        "sub_queries": [
+          {
+            "id": "sq_1",
+            "datasource_id": "support",
+            "intent": "the customers with the most support tickets raised",
+            "metrics": [
+              {
+                "name": "ticket_count",
+                "aggregation": "count"
+              }
+            ],
+            "group_by": [
+              {
+                "attribute": "customer"
+              }
+            ],
+            "order_by": [
+              {
+                "attribute": "ticket_count",
+                "direction": "desc"
+              }
+            ],
+            "limit": 10,
+            "expected_schema": [
+              {
+                "name": "customer",
+                "dtype": "string"
+              },
+              {
+                "name": "ticket_count",
+                "dtype": "int"
+              }
+            ]
+          }
+        ],
+        "combine_groups": [
+          {
+            "group_id": "cg_1",
+            "operation": "standalone",
+            "inputs": [
+              {
+                "subquery_id": "sq_1",
+                "role": "base"
+              }
+            ],
+            "join_keys": []
+          }
+        ],
+        "post_combine_ops": [],
+        "unmapped_subqueries": []
+      }
+    },
+    {
+      "name": "PlannerAnswer",
+      "when": "the customers with the most support tickets raised",
+      "payload": {
+        "plan": {
+          "reasoning": "Join tickets to customers, group by customer full name, count tickets, order desc, limit 10.",
           "tables": [
             {
               "name": "tickets",
@@ -2747,200 +4649,40 @@
               "direction": "desc"
             }
           ],
-          "limit": 1
+          "limit": 10
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'customer', 'dtype': 'string'}, {'name': 'ticket_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"customer\"}], \"limit\": 10, \"metrics\": [{\"aggregation\": \"count\", \"name\": \"ticket_count\"}], \"order_by\": [{\"attribute\": \"ticket_count\", \"direction\": \"desc\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "Which customers raised the most support tickets?",
       "payload": {
-        "summary": "Luís Gonçalves is the top ticket raiser with 10 support tickets.",
-        "format_type": "text",
-        "content": "Only one customer came back in the result: Luís Gonçalves, with 10 support tickets — the highest count of any customer."
+        "summary": "Luís Gonçalves raised the most support tickets (10), followed by four customers tied at 9.",
+        "format_type": "list",
+        "content": "Top ticket-raising customers (10 rows in all, shown in the table below):\n\n- Luís Gonçalves — 10 tickets (highest)\n- Fernanda Ramos, Martha Silk, Patrick Gray, Wyatt Girard — 9 tickets each\n- Alexandre Rocha, Bjørn Hansen, František Wichterlová, Jennifer Peterson, Lucas Mancini — 8 tickets each\n\nThe counts range from 10 at the top down to 8 for the rest of the list."
       }
     },
     {
-      "name": "AnswerabilityResponse",
-      "when": "Which pages were viewed the most last year?",
+      "name": "ModelStep",
+      "when": "\"How many sessions came from each marketing channel?\" (turn 1, step 1)",
       "payload": {
-        "answerable_datasource_ids": [
-          "webanalytics"
-        ],
-        "reason": "Page view counts by page and date are in the webanalytics page_views/sessions tables."
-      }
-    },
-    {
-      "name": "DecomposerResponse",
-      "when": "Which pages were viewed the most last year?",
-      "payload": {
-        "sub_queries": [
-          {
-            "id": "sq_1",
-            "datasource_id": "webanalytics",
-            "intent": "the pages with the most views last year",
-            "metrics": [
-              {
-                "name": "page_views",
-                "aggregation": "count"
-              }
-            ],
-            "filters": [
-              {
-                "attribute": "time_period",
-                "operator": "=",
-                "value": "last_year"
-              }
-            ],
-            "group_by": [
-              {
-                "attribute": "page"
-              }
-            ],
-            "order_by": [
-              {
-                "attribute": "page_views",
-                "direction": "desc"
-              }
-            ],
-            "limit": 10,
-            "expected_schema": [
-              {
-                "name": "page",
-                "dtype": "string"
-              },
-              {
-                "name": "page_views",
-                "dtype": "int"
-              }
-            ]
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "How many sessions came from each marketing channel?"
           }
-        ],
-        "combine_groups": [
-          {
-            "group_id": "cg_1",
-            "operation": "standalone",
-            "inputs": [
-              {
-                "subquery_id": "sq_1",
-                "role": "base"
-              }
-            ],
-            "join_keys": []
-          }
-        ],
-        "post_combine_ops": [],
-        "unmapped_subqueries": []
-      }
-    },
-    {
-      "name": "PlannerAnswer",
-      "when": "the pages with the most views last year",
-      "payload": {
-        "plan": {
-          "reasoning": "Count page views per page_path, restricted to \"last year\". The data ends 2013-12-21, so the latest full year in range is 2013; filter DATE_PART('year', viewed_at) = 2013 instead of 2025. Order by count desc, top 10.",
-          "tables": [
-            {
-              "name": "page_views",
-              "alias": "t1"
-            }
-          ],
-          "joins": [],
-          "select_items": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "page_path"
-              },
-              "alias": "page"
-            },
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "COUNT",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "page_view_id"
-                  }
-                ],
-                "is_aggregate": true
-              },
-              "alias": "page_views"
-            }
-          ],
-          "where": {
-            "kind": "binary",
-            "op": "=",
-            "left": {
-              "kind": "func",
-              "func_name": "DATE_PART",
-              "args": [
-                {
-                  "kind": "literal",
-                  "value": "year"
-                },
-                {
-                  "kind": "column",
-                  "alias": "t1",
-                  "column_name": "viewed_at"
-                }
-              ]
-            },
-            "right": {
-              "kind": "literal",
-              "value": 2013
-            }
-          },
-          "group_by": [
-            {
-              "expr": {
-                "kind": "column",
-                "alias": "t1",
-                "column_name": "page_path"
-              }
-            }
-          ],
-          "order_by": [
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "COUNT",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "page_view_id"
-                  }
-                ],
-                "is_aggregate": true
-              },
-              "direction": "desc"
-            }
-          ],
-          "limit": 10
         }
       }
     },
     {
-      "name": "AggregatedResponse",
-      "when": "Which pages were viewed the most last year?",
-      "payload": {
-        "summary": "The top 10 most-viewed pages last year were led by /pricing (40 views), /account (39) and /catalog/classical (38).",
-        "format_type": "list",
-        "content": "Last year's most-viewed pages (10 rows in total, all shown in the table below):\n\n- /pricing — 40 views\n- /account — 39 views\n- /catalog/classical — 38 views\n- /albums — 37 views\n- /signup — 36 views\n\nView counts are tightly clustered, ranging from 40 at the top down to 30 for /catalog/jazz, so no single page dominates traffic."
-      }
-    },
-    {
       "name": "AnswerabilityResponse",
       "when": "How many sessions came from each marketing channel?",
       "payload": {
         "answerable_datasource_ids": [
           "webanalytics"
         ],
-        "reason": "Web analytics holds sessions and referrer marketing channel data."
+        "reason": "The webanalytics datasource tracks sessions and their referrer marketing channels."
       }
     },
     {
@@ -2951,12 +4693,11 @@
           {
             "id": "sq_1",
             "datasource_id": "webanalytics",
-            "intent": "count of sessions by marketing channel",
+            "intent": "count of sessions per marketing channel",
             "metrics": [
               {
                 "name": "session_count",
-                "aggregation": "count",
-                "description": "Number of sessions"
+                "aggregation": "count"
               }
             ],
             "group_by": [
@@ -2995,10 +4736,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "count of sessions by marketing channel",
+      "when": "count of sessions per marketing channel",
       "payload": {
         "plan": {
-          "reasoning": "Join sessions to referrers via referrer_id, group by channel and count sessions.",
+          "reasoning": "Join sessions to referrers (allowed join on referrer_id) to get the marketing channel, then count sessions per channel.",
           "tables": [
             {
               "name": "sessions",
@@ -3082,15 +4823,43 @@
             }
           ]
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'marketing_channel', 'dtype': 'string'}, {'name': 'session_count', 'dtype': 'int'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"marketing_channel\"}], \"metrics\": [{\"aggregation\": \"count\", \"name\": \"session_count\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "How many sessions came from each marketing channel?",
       "payload": {
-        "summary": "Sessions are spread across 6 marketing channels, led by organic (199) and social (189).",
+        "summary": "Sessions split across 6 marketing channels, led by organic (199) and social (189).",
         "format_type": "list",
-        "content": "Session counts by marketing channel (6 channels total):\n\n- Organic: 199\n- Social: 189\n- Referral: 147\n- Direct: 83\n- Paid: 83\n- Email: 67\n\nOrganic and social together account for the bulk of traffic, while email contributes the fewest sessions. Direct and paid are tied at 83 each."
+        "content": "Session counts by marketing channel (all 6 channels shown):\n\n- Organic: 199\n- Social: 189\n- Referral: 147\n- Direct: 83\n- Paid: 83\n- Email: 67\n\nOrganic is the largest source and email the smallest, with direct and paid tied at 83 each."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many sessions came from each marketing channel?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Sessions are split across 6 marketing channels, led by organic with 199 and social with 189.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the bounce rate by device type?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "What is the bounce rate by device type?"
+          }
+        }
       }
     },
     {
@@ -3100,7 +4869,7 @@
         "answerable_datasource_ids": [
           "webanalytics"
         ],
-        "reason": "Web analytics holds sessions with bounce flags and device data."
+        "reason": "Sessions carry a bounce flag and devices table provides device type."
       }
     },
     {
@@ -3111,8 +4880,7 @@
           {
             "id": "sq_1",
             "datasource_id": "webanalytics",
-            "intent": "bounce rate broken down by device type",
-            "kind": "scan",
+            "intent": "bounce rate of sessions broken down by device type",
             "metrics": [
               {
                 "name": "bounce_rate",
@@ -3120,7 +4888,6 @@
                 "description": "share of sessions that bounced"
               }
             ],
-            "filters": [],
             "group_by": [
               {
                 "attribute": "device_type"
@@ -3157,10 +4924,10 @@
     },
     {
       "name": "PlannerAnswer",
-      "when": "bounce rate broken down by device type",
+      "when": "bounce rate of sessions broken down by device type",
       "payload": {
         "plan": {
-          "reasoning": "Join sessions to devices on device_id, group by device_type, and compute bounce rate as AVG(is_bounce) (share of sessions that bounced). No date filter requested.",
+          "reasoning": "Join sessions to devices on device_id, group by device_type, and compute bounce rate as the average of the is_bounce flag (share of sessions that bounced).",
           "tables": [
             {
               "name": "sessions",
@@ -3244,15 +5011,43 @@
             }
           ]
         }
-      }
+      },
+      "context": "[EXPECTED_SCHEMA]\n[{'name': 'device_type', 'dtype': 'string'}, {'name': 'bounce_rate', 'dtype': 'float'}]\n\n[SEMANTIC_CONTEXT]\n{\"group_by\": [{\"attribute\": \"device_type\"}], \"metrics\": [{\"aggregation\": \"avg\", \"description\": \"share of sessions that bounced\", \"name\": \"bounce_rate\"}]}"
     },
     {
       "name": "AggregatedResponse",
       "when": "What is the bounce rate by device type?",
       "payload": {
-        "summary": "Mobile has the highest bounce rate (23.6%), followed by desktop (19.8%) and tablet (18.8%).",
+        "summary": "Bounce rate is highest on mobile (0.23577235772357724) and lowest on tablet (0.1875), with desktop in between (0.1984126984126984).",
         "format_type": "list",
-        "content": "Bounce rate across the three device types:\n\n- **Mobile** — 23.6% (highest)\n- **Desktop** — 19.8%\n- **Tablet** — 18.8% (lowest)\n\nMobile visitors bounce about 4.8 percentage points more often than tablet visitors, while desktop and tablet are fairly close together."
+        "content": "Bounce rate by device type (all 3 device types):\n\n- Mobile: 0.23577235772357724\n- Desktop: 0.1984126984126984\n- Tablet: 0.1875\n\nMobile visitors bounce most often, while tablet visitors bounce least."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"What is the bounce rate by device type?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "Bounce rate is highest on mobile at about 23.6%, with desktop at 19.8% and tablet lowest at 18.8%.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "How many purchases were there per month in 2013?"
+          }
+        }
       }
     },
     {
@@ -3266,203 +5061,33 @@
             "value": "2013"
           }
         ],
-        "reason": "This query gives the invoice count (purchases) per month for a given year."
+        "reason": "This query gives invoice counts (purchases) by month for a given year."
       }
     },
     {
       "name": "AggregatedResponse",
       "when": "How many purchases were there per month in 2013?",
       "payload": {
-        "summary": "In 2013 there were 7 invoices in most months, with February (5) and April (5) the exceptions; all 12 months are shown in the table.",
+        "summary": "In 2013 there were 7 invoices in most months, with February (5) and April (5) the lowest; all 12 months are covered.",
         "format_type": "text",
-        "content": "Across all 12 months of 2013, the invoice count was 7 per month in every month except February and April, which each had 5 invoices. Invoiced revenue was mostly 37.62 per month, with the lower months at 27.72 (February) and 33.66 (April), and the highest in November (49.62) and December (38.62). The full month-by-month breakdown of invoices and revenue is in the table below."
+        "content": "The result covers all 12 months of 2013 (one row per month). Monthly invoice counts were 7 in January, March, May, June, July, August, September, October, November and December, and 5 in February and April. Accompanying invoiced revenue ranges from 27.72 in February to 49.62 in November. The full month-by-month breakdown, including revenue, is in the table below."
       }
     },
     {
-      "name": "AnswerabilityResponse",
-      "when": "How many purchases were there per month in 2013?",
+      "name": "ModelStep",
+      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 2)",
       "payload": {
-        "answerable_datasource_ids": [
-          "chinook",
-          "webanalytics"
-        ],
-        "reason": "Purchases per month could come from Chinook invoices or from webanalytics purchase conversion events."
-      }
-    },
-    {
-      "name": "DecomposerResponse",
-      "when": "How many purchases were there per month in 2013?",
-      "payload": {
-        "sub_queries": [
+        "reply": "In 2013 purchases were spread evenly across the year: most months had 7 invoices, with February and April the lowest at 5 each. All 12 months have data.",
+        "offers": [
           {
-            "id": "sq_1",
-            "datasource_id": "chinook",
-            "intent": "count of purchases per month in 2013",
-            "metrics": [
-              {
-                "name": "purchase_count",
-                "aggregation": "count",
-                "description": "number of purchases"
-              }
-            ],
-            "filters": [
-              {
-                "attribute": "purchase_year",
-                "operator": "=",
-                "value": 2013
-              }
-            ],
-            "group_by": [
-              {
-                "attribute": "purchase_month"
-              }
-            ],
-            "order_by": [
-              {
-                "attribute": "purchase_month",
-                "direction": "asc"
-              }
-            ],
-            "expected_schema": [
-              {
-                "name": "purchase_month",
-                "dtype": "string"
-              },
-              {
-                "name": "purchase_count",
-                "dtype": "int"
-              }
-            ]
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "turn": 1,
+              "step": 1
+            }
           }
-        ],
-        "combine_groups": [
-          {
-            "group_id": "cg_1",
-            "operation": "standalone",
-            "inputs": [
-              {
-                "subquery_id": "sq_1",
-                "role": "base"
-              }
-            ],
-            "join_keys": []
-          }
-        ],
-        "post_combine_ops": [],
-        "unmapped_subqueries": []
-      }
-    },
-    {
-      "name": "PlannerAnswer",
-      "when": "count of purchases per month in 2013",
-      "payload": {
-        "plan": {
-          "reasoning": "Count invoices (purchases) per month for year 2013. Filter with DATE_PART('year', InvoiceDate) = 2013, group by DATE_TRUNC('month', InvoiceDate) to get the month label, ordered ascending.",
-          "tables": [
-            {
-              "name": "Invoice",
-              "alias": "t1"
-            }
-          ],
-          "joins": [],
-          "where": {
-            "kind": "binary",
-            "op": "=",
-            "left": {
-              "kind": "func",
-              "func_name": "DATE_PART",
-              "args": [
-                {
-                  "kind": "literal",
-                  "value": "year"
-                },
-                {
-                  "kind": "column",
-                  "alias": "t1",
-                  "column_name": "InvoiceDate"
-                }
-              ]
-            },
-            "right": {
-              "kind": "literal",
-              "value": 2013
-            }
-          },
-          "select_items": [
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceDate"
-                  }
-                ]
-              },
-              "alias": "purchase_month"
-            },
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "COUNT",
-                "args": [
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceId"
-                  }
-                ],
-                "is_aggregate": true
-              },
-              "alias": "purchase_count"
-            }
-          ],
-          "group_by": [
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceDate"
-                  }
-                ]
-              }
-            }
-          ],
-          "order_by": [
-            {
-              "expr": {
-                "kind": "func",
-                "func_name": "DATE_TRUNC",
-                "args": [
-                  {
-                    "kind": "literal",
-                    "value": "month"
-                  },
-                  {
-                    "kind": "column",
-                    "alias": "t1",
-                    "column_name": "InvoiceDate"
-                  }
-                ]
-              },
-              "direction": "asc"
-            }
-          ]
-        }
+        ]
       }
     }
   ]

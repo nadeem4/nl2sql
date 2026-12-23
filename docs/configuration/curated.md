@@ -10,7 +10,7 @@ The section is loaded and checked at startup and with
 `nl2sql index` indexes their questions. A question is matched to a verified
 query and answered by it (see
 [What happens at question time](#what-happens-at-question-time)), and the web
-app badges such an answer *Verified*. The demo ships six verified queries
+app badges such an answer *Verified*. The demo ships twelve verified queries
 ([In the demo](#in-the-demo)). Preferred tables ([below](#preferred-tables))
 and proposals from thumbs-up feedback
 ([From feedback to verified queries](#from-feedback-to-verified-queries))
@@ -41,7 +41,7 @@ The matching knobs are in the [`settings` section](settings.md):
 ## Writing the file
 
 One section covers every datasource, keyed by the datasource `id`. This is
-one of the demo's verified queries (`nl2sql init --demo` writes all six):
+one of the demo's verified queries (`nl2sql init --demo` writes all twelve):
 
 ```yaml
 # curated.yaml
@@ -297,7 +297,8 @@ does not is never run (`capability_missing`).
 ## In the demo
 
 `nl2sql init --demo` (which `nl2sql demo` runs the first time) writes
-`curated.yaml` with six verified queries on Chinook and includes it from
+`curated.yaml` with twelve verified queries, ten on Chinook and one each on
+`support` and `webanalytics`, and includes it from
 `nl2sql.yaml`; `nl2sql demo` indexes their questions with the schema:
 
 | Query | One of its phrasings | Params |
@@ -308,19 +309,25 @@ does not is never run (`capability_missing`).
 | `sales_by_country` | "What are total sales by country?" | none |
 | `best_selling_genres` | "Which genre sells the most tracks?" | `n` (default 5) |
 | `top_artists_by_tracks_sold` | "Who are the top {n} artists by tracks sold?" | `n` (default 10) |
+| `longest_track_per_genre` | "What is the longest track in each genre?" | none |
+| `playlists_by_genre_count` | "Playlists with more than {genres} genres" | `genres` (default 3) |
+| `employees_by_customers_supported` | "Which employees support the most customers?" | none |
+| `monthly_revenue_by_country` | "What was the monthly revenue in {year} for customers in the {country}?" | `year` (example 2013), `country` (example USA) |
+| `agents_by_tickets_resolved` (`support`) | "Which support agents resolved the most tickets?" | none |
+| `most_viewed_pages` (`webanalytics`) | "Which pages were viewed the most in {year}?" | `n` (default 10), `year` (example 2013) |
 
-Two of the guided questions, "What is the total revenue per year?" and "Which
-genre sells the most tracks?", are phrasings of these, so with a key they come
-back verified. Check and run them with
+Eight of the guided questions are phrasings of these, among them "What is the
+total revenue per year?" and "What is the longest track in each genre?", so
+with a key they come back verified. Check and run them with
 `nl2sql --config nl2sql-demo/nl2sql.yaml curated validate` and
 `nl2sql --config nl2sql-demo/nl2sql.yaml curated test`.
 
 The keyless demo (a hosted Space with no key, or `nl2sql demo` replaying
 recordings) answers from recorded model answers, and those include the
 matcher's `VerifiedQueryChoice` for every guided question. So without a key,
-"What is the total revenue per year?", "Which genre sells the most tracks?",
-"How many customers do we have, by country?" and "How many purchases were
-there per month in 2013?" come back verified, and the rest generated.
+the eight questions above come back verified, and so do "How many customers do
+we have, by country?" and "How many purchases were there per month in 2013?",
+for which the model picked a verified query; the rest are generated.
 
 ## Preferred tables
 
@@ -399,7 +406,7 @@ written: export the proposals and edit by hand. See
 - Startup check: `packages/nl2sql/src/nl2sql/runtime.py`
 - Facade: `packages/nl2sql/src/nl2sql/api/curated_api.py`
 - Command: `nl2sql-cli/src/nl2sql_cli/commands/curated.py`
-- The demo's verified queries: `CHINOOK_VERIFIED_QUERIES` in `packages/nl2sql/src/nl2sql/datasets/chinook.py`
+- The demo's verified queries: `DEMO_CURATED` in `packages/nl2sql/src/nl2sql/datasets/demo.py`, from the module of each database
 - The web app badge: `verifiedSource()` in `nl2sql-ui/src/shared/ui/outputs/results.js`
 - Matching and running: `packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/`
 - Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue and the

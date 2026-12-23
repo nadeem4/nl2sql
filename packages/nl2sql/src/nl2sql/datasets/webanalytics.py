@@ -43,3 +43,29 @@ WEBANALYTICS_QUESTIONS = [
     "What is the bounce rate by device type?",
     "How many purchases were there per month in 2013?",
 ]
+
+WEBANALYTICS_VERIFIED_QUERIES = [
+    {
+        "id": "most_viewed_pages",
+        "description": "Pages ranked by the number of views in a calendar year",
+        "questions": [
+            "Which pages were viewed the most in {year}?",
+            "Top {n} pages by views in {year}",
+            "Most popular pages of {year}",
+        ],
+        "params": {
+            "n": {"type": "int", "default": 10, "min": 1, "max": 100},
+            "year": {"type": "int", "example": 2013},
+        },
+        "sql": (
+            "SELECT page_path,\n"
+            "       page_title,\n"
+            "       COUNT(*) AS views\n"
+            "FROM page_views\n"
+            "WHERE CAST(strftime('%Y', viewed_at) AS INTEGER) = :year\n"
+            "GROUP BY page_path, page_title\n"
+            "ORDER BY views DESC, page_path\n"
+            "LIMIT :n\n"
+        ),
+    },
+]
