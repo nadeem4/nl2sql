@@ -267,5 +267,5 @@ Each call publishes `dashboard.generated` (the counts, no titles) and the first 
 ## Configuration
 
 `dashboards:` in `nl2sql.yaml` (`max_tiles`, `min_refresh_minutes`, `schedule_identity_max_age_days`) is
-accepted; `max_tiles` is read by `generate` and `suggest_questions`, `min_refresh_minutes` by `set_schedule` and
+accepted; `max_tiles` is read by `generate`, `suggest_questions` and the guided builder, `min_refresh_minutes` by `set_schedule` and
 `schedule_identity_max_age_days` by the scheduler.
