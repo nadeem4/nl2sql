@@ -60,6 +60,9 @@ class MissingProviderKey(NL2SQLError):
     code, status = "MISSING_PROVIDER_KEY", 422
 
     def __init__(self, agent: str, provider: str) -> None:
+        from .failures import redact_keys  # failures imports the registry, which imports this module
+
+        agent, provider = redact_keys(agent), redact_keys(provider)  # either may be text a caller typed
         self.agent = agent
         self.provider = provider
         super().__init__(f"No API key was supplied for provider '{provider}', "

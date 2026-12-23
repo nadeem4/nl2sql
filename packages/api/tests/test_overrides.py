@@ -45,6 +45,12 @@ def test_a_model_on_a_provider_with_no_request_key_is_refused():
     assert (refused.value.agent, refused.value.provider, refused.value.status) == ("ast_planner", "anthropic", 422)
 
 
+def test_a_key_pasted_where_the_provider_goes_is_not_quoted_back():
+    with pytest.raises(MissingProviderKey) as refused:
+        parse_override({MODELS: f'{{"ast_planner": "{KEY}:claude-opus-5"}}'}, request_llm=True)
+    assert KEY not in f"{refused.value} {refused.value.fix} {refused.value.provider}"
+
+
 def test_model_providers_are_lowercased_like_the_key_headers():
     headers = {"X-NL2SQL-Api-Key-anthropic": KEY, MODELS: '{"ast_planner": "Anthropic:claude-opus-5"}'}
     assert parse_override(headers, request_llm=True).models == {"ast_planner": ("anthropic", "claude-opus-5")}

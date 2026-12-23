@@ -247,7 +247,8 @@ What it does **not** do:
 
 A question with no key at all is never a `401`: it replays, or it is a replay
 miss that asks for a key (see [above](#recorded-answers-without-a-key)). A
-malformed `X-NL2SQL-Models` answers `422`. A key the provider refuses ends the
+malformed `X-NL2SQL-Models` answers `422`, with any key pasted into it cut out.
+A key the provider refuses ends the
 question with an error that never quotes it.
 
 ## Serving it with `nl2sql-api`
