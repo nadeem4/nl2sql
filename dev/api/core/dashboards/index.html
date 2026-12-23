@@ -6280,8 +6280,8 @@
 <li><code>packages/nl2sql/src/nl2sql/dashboards/facade.py</code> (<code>WorkspacesAPI</code>, <code>DashboardsAPI</code>, internal)</li>
 <li><code>packages/nl2sql/src/nl2sql/dashboards/models.py</code> (<code>Workspace</code>, <code>Dashboard</code>, <code>Tile</code>, <code>DashboardEdit</code>, <code>TileProgress</code>)</li>
 <li><code>packages/nl2sql/src/nl2sql/dashboards/</code> <code>workspaces.py</code>, <code>service.py</code>, <code>edits.py</code>, <code>store.py</code>, <code>run.py</code> (running the
-  charts), <code>schedule.py</code>, and for the starter dashboard <code>roles.py</code>, <code>templates.py</code> and <code>layout.py</code> (the logic
-  behind the two faces)</li>
+  charts), <code>filters.py</code> (filter values and predicates), <code>schedule.py</code>, <code>builder.py</code> (the guided builder), and for
+  the starter dashboard <code>roles.py</code>, <code>templates.py</code> and <code>layout.py</code></li>
 </ul>
 <h2 id="public-surface">Public Surface</h2>
 <p>Every method takes <code>user_context</code> keyword-only and required, except <code>run_scheduled</code>, which runs each
@@ -6339,8 +6339,8 @@ dashboard as its stored owner. Another owner's workspace or dashboard is <code>W
   no other error; otherwise the check's result (<code>denied</code>, <code>needs_fixing</code>, <code>error</code>, ...) without rows. A denial
   wins: a chart with one query refused, or one a hook dropped, is <code>denied</code>. A result another process stored after
   the check is not served; the chart stays in <code>due</code>. With
-  <code>refresh_due</code>, the charts with no result or one older than the schedule are then refreshed (<code>trigger="open"</code>,
-  as the caller, never approving); <code>due</code> lists the ids still due (an app that passed <code>False</code>, a chart waiting for
+  <code>refresh_due</code> and an active schedule, the charts with no result or one older than the schedule are then refreshed
+  (<code>trigger="open"</code>, as the caller, never approving); <code>due</code> lists the ids still due (an app that passed <code>False</code>, a chart waiting for
   approval, or a dashboard another process is refreshing).</li>
 <li><strong><code>refresh(dashboard_id, tile_id=None, approvals=())</code></strong> runs the stored plans of one chart or all, in layout
   order, as the caller, and stores each result (<code>TileRun</code>: <code>at</code>, <code>status</code>, the chart with its rows, the
@@ -6396,7 +6396,7 @@ description. All take <code>user_context</code>, and the ids
 they offer are limited to what the caller's scope reaches.</p>
 <ul>
 <li><strong><code>builder_options(datasource_id, *, user_context) -&gt; BuilderOptions</code></strong> returns <code>curated</code> (the datasource's
-  verified queries with no required parameter, <code>VerifiedQueryInfo</code>), <code>saved</code> (the caller's own saved answers),
+  verified queries with no required parameter), <code>saved</code> (the caller's own saved answers; both are <code>BuilderQuestion</code>: <code>id</code>, <code>question</code>, <code>datasource_id</code>),
   <code>metrics</code> (glossary terms whose columns the caller may read; a term with any hidden column is left out whole),
   <code>dimensions</code> and <code>time_columns</code> (from the column roles) and <code>ranges</code> (<code>last_7_days</code>, <code>last_30_days</code>,
   <code>last_90_days</code>, <code>last_12_months</code>, <code>this_year</code>). It calls no model.</li>
@@ -6413,8 +6413,8 @@ they offer are limited to what the caller's scope reaches.</p>
   afterwards). A question that cannot be answered is reported in <code>BuildReport.skipped</code> (<code>question</code>, <code>code</code>,
   <code>message</code>) and the rest are kept; nothing built raises <code>NoTiles</code>; a cancel or failure leaves nothing behind.
   With <code>time_column</code> a <code>between</code> filter on it is added. It then pins the draft, publishes <code>dashboard.generated</code>
-  and returns <code>BuildReport(dashboard, built, skipped)</code>. It does not run the tiles; opening refreshes them. <code>on_tile</code>
-  receives a <code>TileProgress</code> per tile.</li>
+  and returns <code>BuildReport(dashboard, built, skipped)</code>. It does not run the charts: call <code>refresh</code> to fill
+  them, since <code>open</code> refreshes only under an active schedule. <code>on_tile</code> receives a <code>TileProgress</code> per tile.</li>
 <li><strong><code>engine.curated.list(*, user_context, datasource_id=None) -&gt; list[VerifiedQueryInfo]</code></strong> lists the verified
   queries the caller's scope reaches, with their parameters.</li>
 </ul>
@@ -6436,7 +6436,10 @@ they offer are limited to what the caller's scope reaches.</p>
 <td><code>dashboards.pin(dashboard_id, *, user_context, workspace_id=None, title=None)</code>, <code>move(dashboard_id, workspace_id, *, user_context)</code></td>
 </tr>
 <tr>
-<td><code>dashboards.edit(dashboard_id, edits, *, user_context)</code> and the named edits <code>rename</code>, <code>rename_tile</code>, <code>set_tile_chart</code>, <code>remove_tile</code>, <code>arrange</code>, <code>set_filters</code>, <code>set_schedule</code></td>
+<td><code>dashboards.create_draft(*, user_context, title=None, workspace_id=None, conversation_id=None) -&gt; Dashboard</code></td>
+</tr>
+<tr>
+<td><code>dashboards.edit(dashboard_id, edits, *, user_context, conversation=None)</code> and the named edits <code>rename</code>, <code>rename_tile</code>, <code>set_tile_chart</code>, <code>remove_tile</code>, <code>arrange</code>, <code>set_filters</code>, <code>set_schedule</code></td>
 </tr>
 <tr>
 <td><code>dashboards.open(dashboard_id, *, user_context, refresh_due=True) -&gt; DashboardView</code></td>

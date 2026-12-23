@@ -6347,7 +6347,7 @@
 <p>Using them is covered in <a href="../../dashboards/">Dashboards</a>; the methods are in <a href="../../api/core/dashboards/">Dashboards API</a> and <a href="../../api/core/answers/">Saved answers API</a>.</p>
 <h2 id="a-dashboard-holds-plans-not-sql-or-rows">A dashboard holds plans, not SQL or rows</h2>
 <p>A <code>Dashboard</code> (<code>packages/nl2sql/src/nl2sql/dashboards/models.py</code>) has a title, a workspace, tiles, filters and an optional schedule. Each tile holds the typed plan that produced its chart (or, for a verified chart, the verified query id and its values). The last result of each tile is a separate record with a timestamp, capped at <code>charts.max_points</code> rows.</p>
-<p>Because a tile keeps a plan, a dashboard can be re-run later by anyone with access, on a changed schema, without asking the model again.</p>
+<p>Because a tile keeps a plan, a dashboard can be re-run later, under its owner's current roles and on a changed schema, without asking the model again.</p>
 <h2 id="whole-dashboards-in-workspaces">Whole dashboards, in workspaces</h2>
 <p>A dashboard built in a conversation is a <strong>draft</strong> tied to that conversation. <code>pin</code> saves the whole dashboard into a workspace: a chart is never pinned alone. Drafts are purged after <code>conversations.max_age_days</code>; saved dashboards are never purged. A workspace is a private, named folder, and a dashboard lives in exactly one. Every change a person makes (title, layout, filters, schedule, a chart's kind) is a typed edit in <code>dashboards/edits.py</code> that calls no model.</p>
 <h2 id="refresh-costs-no-tokens">Refresh costs no tokens</h2>
@@ -6367,7 +6367,7 @@
 <p>"Yes, this answered it" under a chat answer saves a <strong>saved answer</strong>: the question, the datasource and a <code>ChartPlan</code> (the same shape a tile holds), owned by the person who saved it (<code>packages/nl2sql/src/nl2sql/dashboards/answers.py</code>). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.</p>
 <ul>
 <li>A saved answer runs again as the viewer, every time, through the same path as a tile.</li>
-<li>It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so a shared dashboard never exposes another person's saved answer.</li>
+<li>It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so deleting the answer leaves the tile working.</li>
 <li><code>answers.max_per_user</code> (100) bounds the store; a full store refuses the next save by name rather than dropping one.</li>
 </ul>
 <h2 id="the-guided-builder">The guided builder</h2>
@@ -6378,7 +6378,7 @@
 </ol>
 <p>Only the third source calls a model, so the first two work with no key.</p>
 <h2 id="why">Why</h2>
-<p>Storing the plan makes refresh cheap, repeatable and safe to hand to someone else: the plan is checked again for each viewer, so the dashboard cannot widen anyone's access. See <a href="../access-and-security/">Access and security</a> and <a href="../plans-and-sql/">Plans and SQL</a>.</p>
+<p>Storing the plan makes refresh cheap and repeatable, and keeps it safe: the plan is checked again under the caller's current roles at every run, so a dashboard cannot widen anyone's access. See <a href="../access-and-security/">Access and security</a> and <a href="../plans-and-sql/">Plans and SQL</a>.</p>
 
 
 

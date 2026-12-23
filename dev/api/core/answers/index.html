@@ -6261,17 +6261,17 @@ answer, not SQL and not rows, and runs it again on request. </p>
 <td>Newest first.</td>
 </tr>
 <tr>
-<td><code>get(id, *, user_context)</code></td>
+<td><code>get(answer_id, *, user_context)</code></td>
 <td><code>SavedAnswer</code></td>
 <td></td>
 </tr>
 <tr>
-<td><code>delete(id, *, user_context)</code></td>
+<td><code>delete(answer_id, *, user_context)</code></td>
 <td><code>None</code></td>
 <td></td>
 </tr>
 <tr>
-<td><code>run(id, *, user_context, llm_override=None, approvals=None)</code></td>
+<td><code>run(answer_id, *, user_context, llm_override=None, approvals=None)</code></td>
 <td><code>QueryResult</code></td>
 <td>Runs the plan again as the caller, with no model call (<code>answer=False</code>, as a tile), so it works with no key.</td>
 </tr>

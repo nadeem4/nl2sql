@@ -6769,8 +6769,8 @@ reason=None)</code>. The asker's re-run names a granted id in <code>approvals=</
 <code>conversations.retry</code> and <code>dashboards.refresh</code>. See <a href="../query/#approval">Query API → Approval</a>.</p>
 <h3 id="saved-answers">Saved answers</h3>
 <p><code>engine.answers</code> keeps a person's own answers: <code>save(*, trace_id, conversation_id, step, user_context, note=None)</code>,
-<code>list(*, user_context, datasource_id=None)</code>, <code>get(id, *, user_context)</code>, <code>delete(id, *, user_context)</code> and
-<code>run(id, *, user_context, llm_override=None, approvals=None)</code>. See <a href="../answers/">Saved answers</a>.</p>
+<code>list(*, user_context, datasource_id=None)</code>, <code>get(answer_id, *, user_context)</code>, <code>delete(answer_id, *, user_context)</code> and
+<code>run(answer_id, *, user_context, llm_override=None, approvals=None)</code>. See <a href="../answers/">Saved answers</a>.</p>
 <h3 id="storage">Storage</h3>
 <p><code>engine.storage.info()</code> returns each store slot's <code>type</code> and <code>location</code> (and
 <code>max_age_days</code> for the traces and results stores that have it) and the current

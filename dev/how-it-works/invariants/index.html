@@ -6666,15 +6666,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#saved-answers-run-as-the-caller" class="md-nav__link">
+  <a href="#conversations-dashboards-and-saved-answers-run-as-the-caller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Saved Answers Run as the Caller
+        Conversations, Dashboards and Saved Answers Run as the Caller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Saved Answers Run as the Caller">
+    <nav class="md-nav" aria-label="Conversations, Dashboards and Saved Answers Run as the Caller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -10219,15 +10219,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#saved-answers-run-as-the-caller" class="md-nav__link">
+  <a href="#conversations-dashboards-and-saved-answers-run-as-the-caller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Saved Answers Run as the Caller
+        Conversations, Dashboards and Saved Answers Run as the Caller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Saved Answers Run as the Caller">
+    <nav class="md-nav" aria-label="Conversations, Dashboards and Saved Answers Run as the Caller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -10891,7 +10891,7 @@ different <code>storage.path</code> values never share a store.</p>
 <h3 id="why-it-exists_30">Why It Exists</h3>
 <p>The glossary and the curated answers are what people know and vouch for. An engine that edited them on its own would turn a model's guess into a fact without anyone deciding so, and two writers that did not check the file would lose a person's edit.</p>
 <hr />
-<h2 id="saved-answers-run-as-the-caller">Saved Answers Run as the Caller</h2>
+<h2 id="conversations-dashboards-and-saved-answers-run-as-the-caller">Conversations, Dashboards and Saved Answers Run as the Caller</h2>
 <h3 id="definition_31">Definition</h3>
 <p>A conversation stores what a turn said and found, never a permission. Every method of <code>engine.conversations</code> takes the caller, and each turn's questions run through <code>run_query</code> with the <code>user_context</code> passed to that call, not the one the conversation was started with: a role taken away applies at the next turn. A conversation belongs to the <code>(tenant_id, user_id)</code> that started it; any other caller is told it does not exist. A caller with no <code>user_id</code> is refused (<code>TypeError</code>), never mapped to a shared owner. A stored step keeps its plan, SQL and explanation but never the rows of its sub-queries, and a stored tool output never holds rows either: a chart output has an empty <code>data.rows</code> and the <code>report</code> tool's body has no row tables or takeaways, so reading a result again goes through <code>engine.results</code> (and <code>conversations.report</code>, which reads it). <code>engine.results</code> checks the caller: a run's manifest records its asker's <code>(tenant_id, user_id)</code> (and an anonymous asker's roles, so only the same roles read it), every read takes the caller as a required <code>user_context</code> (none is a <code>TypeError</code>), and another caller's run, or a manifest that records no asker, is <code>ResultNotFound</code>, as a missing run is. So the conversation's report and <code>chart</code> tool read as the conversation's caller, a dashboard's charts as the caller who refreshed them, and a trace id alone reads nothing. The model sees summaries and column names, never rows. (Dashboards extend this rule below.)</p>
 <p>A dashboard follows the same rule. A chart keeps the typed plan that produced it, never a role or a grant; <code>open</code>, <code>refresh</code> and <code>filter_values</code> run it with the <code>user_context</code> passed to that call, and <code>open</code> checks every stored plan under the caller's current roles before it serves any stored row, so a role taken away removes the rows at the next <code>open</code>. The one stored identity is a schedule's: <code>set_schedule</code> saves the owner's user, tenant and roles on the schedule, each scheduled run resolves that snapshot against the current policies (it can only narrow what is allowed), and the schedule stops, visibly, when a role is gone, a chart is denied, or the snapshot is older than <code>dashboards.schedule_identity_max_age_days</code>. A refresh makes no model call, a scheduled or <code>open</code> refresh never approves, and every entry point (a conversation step, a refresh, an <code>open</code>, a schedule) reaches data through <code>run_query</code> with the caller's context.</p>
@@ -10926,7 +10926,7 @@ different <code>storage.path</code> values never share a store.</p>
 <ul>
 <li><strong>State</strong>: Plan Model Is Strict and Read-Only; Context Requires Vector Store and Schema Store Configuration</li>
 <li><strong>Execution</strong>: SQL Execution Requires SQL, Datasource, and Capability; Execution DAG Must Be Valid and Acyclic; Aggregation Requires Scan Artifacts and Single-Input Post Nodes; Pipeline Execution Is Time-Bounded</li>
-<li><strong>Security</strong>: Policy Enforcement Is Namespaced and Fail-Closed; Datasource Access Is Policy-Gated; Plan Model Is Strict and Read-Only; Verified SQL Is Human-Authored, Read-Only and Parameter-Bound; Hooks Modify Before the Validator, Deny After; Only an Accept Writes a Person's File; Saved Answers Run as the Caller; Results Belong to Their Asker</li>
+<li><strong>Security</strong>: Policy Enforcement Is Namespaced and Fail-Closed; Datasource Access Is Policy-Gated; Plan Model Is Strict and Read-Only; Verified SQL Is Human-Authored, Read-Only and Parameter-Bound; Hooks Modify Before the Validator, Deny After; Only an Accept Writes a Person's File; Conversations, Dashboards and Saved Answers Run as the Caller; Results Belong to Their Asker</li>
 <li><strong>Determinism</strong>: Expected Schema Must Match Select List; Joins Must Be Valid and Schema-Backed</li>
 <li><strong>Resource bounds</strong>: SQL Generation Enforces a Row Limit Cap; The Answer Model Sees a Preview, Never the Whole Result; Context Requires Vector Store and Schema Store Configuration</li>
 <li><strong>Boundaries</strong>: Package Boundaries Are One-Way; Features Are Layered and Self-Contained; Importing nl2sql Is Light; An Engine Owns Its Config: No Process Globals; Dialect Knowledge Lives in the Adapter</li>
