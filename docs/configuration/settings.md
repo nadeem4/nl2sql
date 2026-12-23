@@ -238,7 +238,7 @@ These two are sections of `nl2sql.yaml` of their own, not groups of
 | `conversations.max_tool_calls` | `12` | Tool calls the model may make in one turn; after the last it makes one more call with the tools off and must reply. |
 | `conversations.max_turns` | `50` | Turns in one conversation; the next is refused with `CONVERSATION_TOO_LONG`. |
 | `conversations.max_age_days` | `30` | Conversations, and draft dashboards, not updated for this long are deleted by `engine.storage.purge()`. `null` keeps them. |
-| `dashboards.max_tiles` | `10` | Charts in the starter dashboard. |
+| `dashboards.max_tiles` | `10` | Most charts in a starter dashboard or one made with the guided builder. |
 | `dashboards.min_refresh_minutes` | `15` | The shortest refresh schedule; a shorter one is refused. |
 | `dashboards.schedule_identity_max_age_days` | `30` | A schedule stops when the owner identity saved with it is older than this, until the owner sets it again. |
 | `answers.max_per_user` | `100` | Saved answers one person may keep (`engine.answers`); the next save is refused with `AnswerLimitReached`. |

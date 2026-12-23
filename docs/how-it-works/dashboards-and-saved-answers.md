@@ -8,7 +8,7 @@ Using them is covered in [Dashboards](../dashboards/index.md); the methods are i
 
 A `Dashboard` (`packages/nl2sql/src/nl2sql/dashboards/models.py`) has a title, a workspace, tiles, filters and an optional schedule. Each tile holds the typed plan that produced its chart (or, for a verified chart, the verified query id and its values). The last result of each tile is a separate record with a timestamp, capped at `charts.max_points` rows.
 
-Because a tile keeps a plan, a dashboard can be re-run later by anyone with access, on a changed schema, without asking the model again.
+Because a tile keeps a plan, a dashboard can be re-run later, under its owner's current roles and on a changed schema, without asking the model again.
 
 ## Whole dashboards, in workspaces
 
@@ -38,7 +38,7 @@ A datasource's stored connection sets the most anyone can see through it, and a 
 "Yes, this answered it" under a chat answer saves a **saved answer**: the question, the datasource and a `ChartPlan` (the same shape a tile holds), owned by the person who saved it (`packages/nl2sql/src/nl2sql/dashboards/answers.py`). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.
 
 - A saved answer runs again as the viewer, every time, through the same path as a tile.
-- It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so a shared dashboard never exposes another person's saved answer.
+- It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so deleting the answer leaves the tile working.
 - `answers.max_per_user` (100) bounds the store; a full store refuses the next save by name rather than dropping one.
 
 ## The guided builder
@@ -52,4 +52,4 @@ Only the third source calls a model, so the first two work with no key.
 
 ## Why
 
-Storing the plan makes refresh cheap, repeatable and safe to hand to someone else: the plan is checked again for each viewer, so the dashboard cannot widen anyone's access. See [Access and security](access-and-security.md) and [Plans and SQL](plans-and-sql.md).
+Storing the plan makes refresh cheap and repeatable, and keeps it safe: the plan is checked again under the caller's current roles at every run, so a dashboard cannot widen anyone's access. See [Access and security](access-and-security.md) and [Plans and SQL](plans-and-sql.md).

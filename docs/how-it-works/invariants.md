@@ -634,7 +634,7 @@ The glossary and the curated answers are what people know and vouch for. An engi
 
 ---
 
-## Saved Answers Run as the Caller
+## Conversations, Dashboards and Saved Answers Run as the Caller
 
 ### Definition
 A conversation stores what a turn said and found, never a permission. Every method of `engine.conversations` takes the caller, and each turn's questions run through `run_query` with the `user_context` passed to that call, not the one the conversation was started with: a role taken away applies at the next turn. A conversation belongs to the `(tenant_id, user_id)` that started it; any other caller is told it does not exist. A caller with no `user_id` is refused (`TypeError`), never mapped to a shared owner. A stored step keeps its plan, SQL and explanation but never the rows of its sub-queries, and a stored tool output never holds rows either: a chart output has an empty `data.rows` and the `report` tool's body has no row tables or takeaways, so reading a result again goes through `engine.results` (and `conversations.report`, which reads it). `engine.results` checks the caller: a run's manifest records its asker's `(tenant_id, user_id)` (and an anonymous asker's roles, so only the same roles read it), every read takes the caller as a required `user_context` (none is a `TypeError`), and another caller's run, or a manifest that records no asker, is `ResultNotFound`, as a missing run is. So the conversation's report and `chart` tool read as the conversation's caller, a dashboard's charts as the caller who refreshed them, and a trace id alone reads nothing. The model sees summaries and column names, never rows. (Dashboards extend this rule below.)
@@ -678,7 +678,7 @@ Anyone who saw a trace id (it is in every event, log line and audit row) could o
 
 - **State**: Plan Model Is Strict and Read-Only; Context Requires Vector Store and Schema Store Configuration
 - **Execution**: SQL Execution Requires SQL, Datasource, and Capability; Execution DAG Must Be Valid and Acyclic; Aggregation Requires Scan Artifacts and Single-Input Post Nodes; Pipeline Execution Is Time-Bounded
-- **Security**: Policy Enforcement Is Namespaced and Fail-Closed; Datasource Access Is Policy-Gated; Plan Model Is Strict and Read-Only; Verified SQL Is Human-Authored, Read-Only and Parameter-Bound; Hooks Modify Before the Validator, Deny After; Only an Accept Writes a Person's File; Saved Answers Run as the Caller; Results Belong to Their Asker
+- **Security**: Policy Enforcement Is Namespaced and Fail-Closed; Datasource Access Is Policy-Gated; Plan Model Is Strict and Read-Only; Verified SQL Is Human-Authored, Read-Only and Parameter-Bound; Hooks Modify Before the Validator, Deny After; Only an Accept Writes a Person's File; Conversations, Dashboards and Saved Answers Run as the Caller; Results Belong to Their Asker
 - **Determinism**: Expected Schema Must Match Select List; Joins Must Be Valid and Schema-Backed
 - **Resource bounds**: SQL Generation Enforces a Row Limit Cap; The Answer Model Sees a Preview, Never the Whole Result; Context Requires Vector Store and Schema Store Configuration
 - **Boundaries**: Package Boundaries Are One-Way; Features Are Layered and Self-Contained; Importing nl2sql Is Light; An Engine Owns Its Config: No Process Globals; Dialect Knowledge Lives in the Adapter

@@ -17,9 +17,9 @@ Every method takes `user_context` keyword-only and required. A missing caller, o
 | --- | --- | --- |
 | `save(*, trace_id, conversation_id, step, user_context, note=None)` | `SaveReport` | Keeps the answer of an `ask` step of the caller's conversation and rates its run up. |
 | `list(*, user_context, datasource_id=None)` | `List[SavedAnswer]` | Newest first. |
-| `get(id, *, user_context)` | `SavedAnswer` | |
-| `delete(id, *, user_context)` | `None` | |
-| `run(id, *, user_context, llm_override=None, approvals=None)` | `QueryResult` | Runs the plan again as the caller, with no model call (`answer=False`, as a tile), so it works with no key. |
+| `get(answer_id, *, user_context)` | `SavedAnswer` | |
+| `delete(answer_id, *, user_context)` | `None` | |
+| `run(answer_id, *, user_context, llm_override=None, approvals=None)` | `QueryResult` | Runs the plan again as the caller, with no model call (`answer=False`, as a tile), so it works with no key. |
 
 `SavedAnswer` has `id`, `tenant_id`, `user_id`, `question`, `datasource_id`, `plan` (a `ChartPlan`, as a dashboard
 tile holds), `chart` (`auto` by default), `created_at` and `trace_id`. `SaveReport` has `answer`, `proposed`,

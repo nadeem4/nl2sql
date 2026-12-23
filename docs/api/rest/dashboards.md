@@ -51,7 +51,8 @@ datasource with nothing to chart a `422` `NO_TILES`, both as the job's `error`.
 
 ## Build a dashboard from chosen tiles
 
-The guided builder is three calls. None runs a tile; the job does.
+The guided builder is three calls. The last starts a job that answers the new questions and saves the dashboard;
+`POST /api/v1/dashboards/{id}/refresh` then fills its charts.
 
 `GET /api/v1/dashboard-builder/options?datasource_id=chinook` returns what the caller may tick, with no model call:
 
