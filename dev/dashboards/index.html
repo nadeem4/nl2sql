@@ -6725,13 +6725,24 @@ index.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">board</span><span class="p">,</span> <span class="n">run</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">dashboards</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"sales"</span><span class="p">,</span> <span class="n">user_context</span><span class="o">=</span><span class="n">me</span><span class="p">)</span>          <span class="c1"># saved in your "General" workspace</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">engine</span><span class="o">.</span><span class="n">dashboards</span><span class="o">.</span><span class="n">suggest_questions</span><span class="p">(</span><span class="s2">"sales"</span><span class="p">,</span> <span class="n">user_context</span><span class="o">=</span><span class="n">me</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>         <span class="c1"># the first five questions, nothing run</span>
 </code></pre></div>
-<p><strong>What it reads.</strong> Each column gets a role from the indexed snapshot alone (no query): what the schema proves (a
-key is an <em>identifier</em>, a date type a <em>date</em>), then name and statistics rules (<code>money</code>, <code>quantity</code>,
-<code>enum</code>, a date held as text), and a role in <code>glossary.yaml</code> for that column wins over both. The dashboard reads
-them as a <strong>measure</strong> (<code>money</code>, <code>quantity</code>, on a number column), a <strong>time</strong> (<code>date</code>), a <strong>dimension</strong> (<code>enum</code>, or a
-text column with 2 to <code>charts.max_categories</code> (20) distinct values) or an <strong>identifier</strong>, which is never
-charted. A rule's guess only picks a chart; it is never sent to a model. Only the tables <strong>you</strong> can read are
-looked at: a table your roles deny is never charted or run.</p>
+<p><strong>What it reads.</strong> Each column gets a role from the indexed snapshot alone (no query): what the schema proves (a key
+is an <em>identifier</em>, a date type a <em>date</em>), then name and statistics rules (<code>money</code>, <code>quantity</code>, <code>enum</code>, a date held
+as text), and a role in <code>glossary.yaml</code> for that column wins over both, except that a key is never a measure or a
+dimension (a date-typed key the glossary calls a <code>date</code> is still a time). The dashboard reads them as a <strong>measure</strong>
+(<code>money</code>, <code>quantity</code>, on a number column), a <strong>time</strong> (<code>date</code>), a <strong>dimension</strong> (<code>enum</code>, or a text column with 2 to
+<code>charts.max_categories</code> (20) distinct values) or an <strong>identifier</strong>, which is never charted. A rule's guess only
+picks a chart; it is never sent to a model. Only the tables <strong>you</strong> can read are looked at: a table your roles deny
+is never charted or run.</p>
+<p><strong>What it skips.</strong> The column statistics rule out charts that would say nothing:</p>
+<ul>
+<li>A column is no dimension when more than 20% of it is empty, when it holds one value, when it has more than half as
+  many different values as the table has rows (not checked when the row count is unknown), or when its name has the
+  word <code>email</code>, <code>phone</code>, <code>fax</code> or <code>address</code>. These also narrow the columns the <a href="#the-guided-builder">guided builder</a>
+  offers.</li>
+<li>The starter groups only by text and yes/no columns: a coded number (0/1, 1 to 5) is not drawn as bars.</li>
+<li>A price per unit (the word <code>price</code> or <code>rate</code> in the name, without <code>total</code> or <code>amount</code>) is not added up.</li>
+<li>A table made only of keys (a link table) is not the subject of "Number of".</li>
+</ul>
 <p><strong>What it builds.</strong> Four templates fill typed plans in code (the questions use the columns' names, humanised):</p>
 <table>
 <thead>
@@ -6757,7 +6768,7 @@ looked at: a table your roles deny is never charted or run.</p>
 </tr>
 <tr>
 <td>Top N</td>
-<td>"Which 10 customers have the highest total revenue?"</td>
+<td>"Which 10 status have the highest total revenue?"</td>
 <td>bar</td>
 <td>2</td>
 </tr>
@@ -6771,8 +6782,11 @@ looked at: a table your roles deny is never charted or run.</p>
 </table>
 <p>Tables rank by row count, then by how many measures they have; measures by their non-null share; dimensions by
 distinct count (fewer first); ties break by name. So <strong>the same snapshot and glossary always give the same
-dashboard</strong>. With no measure there are only row counts and distributions. The size is <code>max_tiles</code> (else
-<code>dashboards.max_tiles</code>, 10).</p>
+dashboard</strong>. A measure called <code>Total</code> takes its table's name ("Invoice total"), one whose name starts with "total"
+gets no second "total", and a measure whose total would read like another measure of the table is the "sum of" its
+name. Two charts that would share a title or a question both end "in" and the table's name (with the schema when the
+table names match too), in the title and the question. With no measure there are only row counts and distributions.
+The size is <code>max_tiles</code> (else <code>dashboards.max_tiles</code>, 10).</p>
 <p><strong>What it keeps.</strong> Each chart is run as you, through the same path as any question (the <code>plan.after</code> hooks, the
 validator, the generator, the <code>execute.before</code> hooks such as the cost guard), with no model call. The ones whose
 first run is <code>ok</code> are kept; the rest are listed in <code>run.skipped</code> with their status and the reason, and leave no
