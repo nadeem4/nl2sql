@@ -209,7 +209,7 @@ def test_none_of_these_still_needs_a_decomposer_recording():
     assert store.covered(["q1", "q2"]) == ["q2"]
 
 
-def test_two_planner_answers_to_one_intent_with_different_limits_both_replay():
+def test_two_planner_answers_to_one_intent_with_different_limits_both_replay(tmp_path):
     """"top 5" and "top 10" can reach the planner as one intent; only its semantic context tells them apart."""
     from pydantic import BaseModel
 
@@ -233,15 +233,7 @@ def test_two_planner_answers_to_one_intent_with_different_limits_both_replay():
     other = Recorder(ReplayProvider(ReplayStore([Recording("PlannerAnswer", None, {"limit": 10})])), recorder.store)
     structured(other.create(agent), PlannerAnswer).invoke(prompt(10))
 
-    client = ReplayProvider(ReplayStore.from_json(_saved(recorder.store))).create(agent)
+    recorder.store.save(tmp_path / "store.json")
+    client = ReplayProvider(ReplayStore.load(tmp_path / "store.json")).create(agent)
 
     assert [structured(client, PlannerAnswer).invoke(prompt(n)).limit for n in (5, 10)] == [5, 10]
-
-
-def _saved(store):
-    import tempfile
-    from pathlib import Path
-
-    with tempfile.TemporaryDirectory() as folder:
-        store.save(Path(folder) / "store.json")
-        return (Path(folder) / "store.json").read_text(encoding="utf-8")

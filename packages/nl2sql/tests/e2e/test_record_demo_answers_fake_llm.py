@@ -219,3 +219,18 @@ def test_a_question_whose_replay_returns_other_rows_is_not_recorded(script, demo
     assert status == 1
     assert f"not recorded: {ARTIST} (replay: other rows)" in capsys.readouterr().out
     assert ReplayStore.load(out).opening([ARTIST, TRACKS]) == [TRACKS]
+
+
+def test_a_question_that_replays_only_outside_its_own_datasource_is_not_recorded(script, demo_project, tmp_path,
+                                                                                 monkeypatch, capsys):
+    """Chat asks a starter with its datasource picked; the stand-in answers this support starter from chinook."""
+    monkeypatch.setattr("nl2sql.datasets.demo.DEMO_QUESTIONS", [ARTIST])
+    monkeypatch.setattr("nl2sql.datasets.demo.DEMO_QUESTIONS_BY_DATASOURCE",
+                        {"chinook": [], "support": [ARTIST], "webanalytics": []})
+    out = tmp_path / "out.json"
+
+    status = script.main(["--out", str(out), "--dir", str(tmp_path / "demo")])
+
+    assert status == 1
+    assert f"not recorded: {ARTIST} (replay: " in capsys.readouterr().out
+    assert ReplayStore.load(out).opening([ARTIST]) == []

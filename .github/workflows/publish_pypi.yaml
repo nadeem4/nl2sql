@@ -323,7 +323,7 @@ jobs:
       - name: Install the release from PyPI and boot the demo
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: python scripts/fresh_install_check.py --pypi "${TAG#v}"
+        run: python scripts/fresh_install_check.py --pypi "${TAG#v}" --guided-turns
 
   # The hosted demo, pinned to the version just published. secrets: inherit
   # is what carries HF_TOKEN in; release_please.yml passes it down too. With no

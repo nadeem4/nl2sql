@@ -160,11 +160,6 @@ class ReplayStore:
         steps = {r.when for r in self._recordings if r.name == "ModelStep"}
         return [m for m in messages if f"{_turn_prefix(m)}1, step 1)" in steps]
 
-    def stepped(self, messages: Iterable[str]) -> List[str]:
-        """The ``messages`` this store holds a conversation step for, in any turn."""
-        steps = [r.when or "" for r in self._recordings if r.name == "ModelStep"]
-        return [m for m in messages if any(when.startswith(_turn_prefix(m)) for when in steps)]
-
     def covered(self, questions: Iterable[str]) -> List[str]:
         """The ``questions`` this store can start answering.
 

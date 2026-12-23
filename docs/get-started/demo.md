@@ -100,7 +100,7 @@ policies.yaml          # the admin, analyst and viewer roles below
 storage.yaml           # path: .nl2sql (index, state.db, traces, results)
 knowledge.yaml         # one yaml knowledge source: glossary.yaml
 glossary.yaml          # the Chinook glossary: descriptions, roles, terms, a rule
-curated.yaml           # twelve verified queries
+curated.yaml           # thirteen verified queries
 settings.yaml          # a 300 s timeout and a trace for every run
 data/                  # chinook.sqlite, support.sqlite, webanalytics.sqlite
 .gitignore             # .nl2sql/ and .env
@@ -155,23 +155,23 @@ Three registered datasources also change how a question is routed. With one, the
 resolver took the only datasource and skipped the vector search; with three, the
 datasource search and the LLM answerability judge run on every question, so the
 demo exercises the part of the pipeline a single-dataset demo never reached.
-Indexing all three writes 234 entries - 143 for `chinook`, 44 for `support` and
-47 for `webanalytics`, 48 of them the verified queries' phrasings and
+Indexing all three writes 238 entries - 143 for `chinook`, 44 for `support` and
+51 for `webanalytics`, 52 of them the verified queries' phrasings and
 descriptions - and `nl2sql index` takes about
 seven or eight seconds once the embedding model is cached; the first run on a
 machine still downloads the model.
 
 ### Verified answers
 
-`curated.yaml` holds twelve verified queries, ten on Chinook and one each on
-`support` and `webanalytics`: SQL written and reviewed in advance, with typed
+`curated.yaml` holds thirteen verified queries, ten on Chinook, one on
+`support` and two on `webanalytics`: SQL written and reviewed in advance, with typed
 params, and the questions each answers.
 `nl2sql.yaml` includes it as the `curated` section, so curated answers are
 on, and indexing embeds their questions
 beside the schema. A question one of them answers runs its SQL with the values
 bound instead of a generated plan, and **Why this answer** names the verified
 query used. "What is the total revenue per year?" and
-"What is the longest track in each genre?" are two of the eight guided
+"What is the longest track in each genre?" are two of the nine guided
 questions they answer. See [Curated answers](../configuration/curated.md#in-the-demo).
 
 The keyless replay includes the matcher's recorded choices, so a verified query

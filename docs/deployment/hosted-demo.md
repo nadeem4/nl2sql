@@ -71,13 +71,13 @@ that model on each model step, tagged **recorded**, until the visitor adds a
 key; then it shows the models their run will use, as before. Local replay mode
 (`nl2sql demo` with no key) does the same.
 
-**Verified answers replay too.** The image's demo project has the twelve
+**Verified answers replay too.** The image's demo project has the thirteen
 verified queries of its `curated.yaml` indexed (see
-[Curated answers](../configuration/curated.md#in-the-demo)), so every question
-first asks the curated matcher's model call, `VerifiedQueryChoice`. The shipped
-recordings hold that call for every guided question, so a guided question a
-verified query answers replays with the **Verified** badge, and the rest replay
-the model's `none_of_these` and their generated answer. If a recording ever
+[Curated answers](../configuration/curated.md#in-the-demo)), so a question
+close to one of theirs first asks the curated matcher's model call,
+`VerifiedQueryChoice`. The shipped recordings hold that call for every guided
+question that reaches it, so a guided question a verified query answers replays
+with the **Verified** badge, and the rest replay their generated answer. If a recording ever
 lacks the call, the matcher falls back (`model_failed`) and the run goes on to
 the recorded generated answer.
 
@@ -119,7 +119,8 @@ deliberate act, never part of CI. Either:
   The plan cache is off while recording, so every plan is a model call. A
   question counts as recorded only when its Chat turn was answered with rows
   from the data, the turn replays from the recordings with no model and
-  returns the same status and rows, and `POST /query` has a recording to start
+  returns the same status and rows, both with its datasource picked and with
+  none, and `POST /query` has a recording to start
   from. A turn or run that fails leaves the recordings as they were, because
   every model call is recorded as it passes and a run that failed in the
   aggregator would otherwise still count. Each conversation is replayed right

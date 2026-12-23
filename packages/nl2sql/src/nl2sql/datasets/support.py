@@ -48,7 +48,7 @@ SUPPORT_QUESTIONS = [
 SUPPORT_VERIFIED_QUERIES = [
     {
         "id": "agents_by_tickets_resolved",
-        "description": "Support agents ranked by the number of tickets they resolved",
+        "description": "Support agents ranked by the number of their tickets with status resolved",
         "questions": [
             "Which support agents resolved the most tickets?",
             "Support agents by tickets resolved",

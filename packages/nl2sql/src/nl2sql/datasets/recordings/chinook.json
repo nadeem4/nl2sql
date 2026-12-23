@@ -4,6 +4,58 @@
   "recordings": [
     {
       "name": "ModelStep",
+      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 1)",
+      "payload": {
+        "call": {
+          "name": "ask",
+          "args": {
+            "question": "How many purchases were there per month in 2013?"
+          }
+        }
+      }
+    },
+    {
+      "name": "VerifiedQueryChoice",
+      "when": "How many purchases were there per month in 2013?",
+      "payload": {
+        "query_id": "webanalytics.monthly_purchases",
+        "params": [
+          {
+            "name": "year",
+            "value": "2013"
+          }
+        ],
+        "reason": "This query returns website purchases per month for a given calendar year."
+      }
+    },
+    {
+      "name": "AggregatedResponse",
+      "when": "How many purchases were there per month in 2013?",
+      "payload": {
+        "summary": "In 2013, purchases were recorded in only 5 months, with 1 purchase in each.",
+        "format_type": "list",
+        "content": "Website purchases in 2013 occurred in just 5 months (months with no purchases are left out of the result):\n\n- 2013-02: 1 purchase\n- 2013-05: 1 purchase\n- 2013-07: 1 purchase\n- 2013-08: 1 purchase\n- 2013-10: 1 purchase\n\nAll other months of 2013 had no purchases."
+      }
+    },
+    {
+      "name": "ModelStep",
+      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 2)",
+      "payload": {
+        "reply": "In 2013 there were purchases in only 5 months, with exactly 1 purchase in each — so 5 purchases in the year overall.",
+        "offers": [
+          {
+            "name": "chart",
+            "args": {
+              "kind": "bar",
+              "turn": 1,
+              "step": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelStep",
       "when": "\"Which artist has the most albums?\" (turn 1, step 1)",
       "payload": {
         "call": {
@@ -5033,58 +5085,6 @@
             "name": "chart",
             "args": {
               "kind": "bar"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "ModelStep",
-      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 1)",
-      "payload": {
-        "call": {
-          "name": "ask",
-          "args": {
-            "question": "How many purchases were there per month in 2013?"
-          }
-        }
-      }
-    },
-    {
-      "name": "VerifiedQueryChoice",
-      "when": "How many purchases were there per month in 2013?",
-      "payload": {
-        "query_id": "chinook.monthly_revenue",
-        "params": [
-          {
-            "name": "year",
-            "value": "2013"
-          }
-        ],
-        "reason": "This query gives invoice counts (purchases) by month for a given year."
-      }
-    },
-    {
-      "name": "AggregatedResponse",
-      "when": "How many purchases were there per month in 2013?",
-      "payload": {
-        "summary": "In 2013 there were 7 invoices in most months, with February (5) and April (5) the lowest; all 12 months are covered.",
-        "format_type": "text",
-        "content": "The result covers all 12 months of 2013 (one row per month). Monthly invoice counts were 7 in January, March, May, June, July, August, September, October, November and December, and 5 in February and April. Accompanying invoiced revenue ranges from 27.72 in February to 49.62 in November. The full month-by-month breakdown, including revenue, is in the table below."
-      }
-    },
-    {
-      "name": "ModelStep",
-      "when": "\"How many purchases were there per month in 2013?\" (turn 1, step 2)",
-      "payload": {
-        "reply": "In 2013 purchases were spread evenly across the year: most months had 7 invoices, with February and April the lowest at 5 each. All 12 months have data.",
-        "offers": [
-          {
-            "name": "chart",
-            "args": {
-              "kind": "bar",
-              "turn": 1,
-              "step": 1
             }
           }
         ]

@@ -70,6 +70,13 @@ CHINOOK_QUESTIONS = [
     "Who are the top customers by total spend?",
 ]
 
+# As Customer.Country spells them: any other spelling would find no rows.
+_COUNTRIES = [
+    "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "Czech Republic",
+    "Denmark", "Finland", "France", "Germany", "Hungary", "India", "Ireland", "Italy", "Netherlands",
+    "Norway", "Poland", "Portugal", "Spain", "Sweden", "USA", "United Kingdom",
+]
+
 # The demo's verified queries, its ``curated`` section (see
 # docs/configuration/curated.md). Questions a visitor is likely to ask, each
 # with several phrasings; six of the guided questions are among them. Revenue
@@ -269,7 +276,7 @@ CHINOOK_VERIFIED_QUERIES = [
         ],
         "params": {
             "year": {"type": "int", "min": 2009, "max": 2013, "example": 2013},
-            "country": {"type": "string", "example": "USA"},
+            "country": {"type": "string", "choices": _COUNTRIES, "example": "USA"},
         },
         "sql": (
             "SELECT strftime('%Y-%m', i.InvoiceDate) AS month,\n"

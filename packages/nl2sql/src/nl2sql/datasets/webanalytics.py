@@ -55,7 +55,7 @@ WEBANALYTICS_VERIFIED_QUERIES = [
         ],
         "params": {
             "n": {"type": "int", "default": 10, "min": 1, "max": 100},
-            "year": {"type": "int", "example": 2013},
+            "year": {"type": "int", "min": 2009, "max": 2013, "example": 2013},
         },
         "sql": (
             "SELECT page_path,\n"
@@ -66,6 +66,25 @@ WEBANALYTICS_VERIFIED_QUERIES = [
             "GROUP BY page_path, page_title\n"
             "ORDER BY views DESC, page_path\n"
             "LIMIT :n\n"
+        ),
+    },
+    {
+        "id": "monthly_purchases",
+        "description": "Purchases made on the website in each month of a calendar year; a month with none is left out",
+        "questions": [
+            "How many purchases were there per month in {year}?",
+            "Website purchases by month in {year}",
+            "Monthly purchase conversions for {year}",
+        ],
+        "params": {"year": {"type": "int", "min": 2009, "max": 2013, "example": 2013}},
+        "sql": (
+            "SELECT strftime('%Y-%m', occurred_at) AS month,\n"
+            "       COUNT(*) AS purchases\n"
+            "FROM conversions\n"
+            "WHERE event_type = 'purchase'\n"
+            "  AND CAST(strftime('%Y', occurred_at) AS INTEGER) = :year\n"
+            "GROUP BY month\n"
+            "ORDER BY month\n"
         ),
     },
 ]

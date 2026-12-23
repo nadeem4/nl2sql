@@ -188,11 +188,21 @@ def record_conversations(engine, recorder, scripts: List[List[str]], *, user_con
     return kept
 
 
-def replay(engine, shelf, store, script: List[str], user_context,
+def replay(engine, shelf, store, script: List[str], user_context, datasource_id: str,
            reasons: Optional[Dict[str, str]] = None) -> Dict[str, list]:
-    """The outcomes of ``script`` asked of ``engine``, whose model replays ``shelf``, holding ``store``."""
+    """The outcomes of ``script`` asked of ``engine``, whose model replays ``shelf``, holding ``store``.
+
+    A message has one only when it gives the same rows with ``datasource_id`` picked, as Chat asks a starter,
+    and with none, as a REST caller may.
+    """
     shelf.restore(store.snapshot())
-    conversation = engine.conversations.start(user_context=user_context)
+    free, picked = (_play(engine, script, user_context, pick, reasons) for pick in (None, datasource_id))
+    return {message: outcome for message, outcome in free.items() if picked.get(message) == outcome}
+
+
+def _play(engine, script: List[str], user_context, datasource_id: Optional[str],
+          reasons: Optional[Dict[str, str]]) -> Dict[str, list]:
+    conversation = engine.conversations.start(user_context=user_context, datasource_id=datasource_id)
     outcomes = {}
     for message in script:
         turn = engine.conversations.ask(conversation.id, message, user_context=user_context)
@@ -221,7 +231,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     from nl2sql import LLM, NL2SQL, UserContext, load_config, prepare_demo
-    from nl2sql.datasets.demo import DEMO_POLICIES, DEMO_QUESTIONS
+    from nl2sql.datasets.demo import DEMO_POLICIES, DEMO_QUESTIONS, DEMO_QUESTIONS_BY_DATASOURCE
     from nl2sql.limits import Budget
     from nl2sql.llm.providers import DEFAULT_MODELS, default_temperature_for
     from nl2sql.llm.replay import Recorder, ReplayProvider, ReplayStore
@@ -255,6 +265,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             old = ReplayStore.load(args.out) if args.out.is_file() else ReplayStore()
             viewer = DEMO_POLICIES["viewer"]["sample_questions"]
 
+            home = {q: source for source, questions in DEMO_QUESTIONS_BY_DATASOURCE.items() for q in questions}
+
             def caller(script):
                 return UserContext(user_id="recorder", roles=["viewer" if script[0] in viewer else "admin"])
 
@@ -263,7 +275,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             scripts = sorted(chat_scripts(list(DEMO_QUESTIONS)), key=lambda s: s[0] not in viewer)
             for script in scripts:
                 if (args.resume and old.covered(script[:1])
-                        and list(replay(visitor, shelf, old, script, caller(script))) == script):
+                        and list(replay(visitor, shelf, old, script, caller(script), home[script[0]])) == script):
                     skipped += 1
                     continue
                 if budget.stop or budget.usage.spent() + QUESTION_RESERVE_USD > args.max_usd:
@@ -276,7 +288,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 attempted += script
                 if question in turns and not recorder.store.covered([question]):
                     record_answers(engine, recorder, [question], user_context=caller(script))
-                again = replay(visitor, shelf, recorder.store, list(turns), caller(script), reasons)
+                again = replay(visitor, shelf, recorder.store, list(turns), caller(script), home[question], reasons)
                 for message, outcome in turns.items():
                     if again.get(message) == outcome:
                         played[message] = outcome
@@ -291,7 +303,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             saved = ReplayStore.load(args.out) if args.out.is_file() else ReplayStore()
             done, lost = set(), []
             for script in scripts:
-                again = replay(visitor, shelf, saved, script, caller(script), reasons)
+                again = replay(visitor, shelf, saved, script, caller(script), home[script[0]], reasons)
                 for message in script:
                     if (message in again and again[message] == played.get(message, again[message])
                             and (message != script[0] or saved.covered([message]))):
