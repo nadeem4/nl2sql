@@ -14,7 +14,7 @@ from nl2sql.storage.sqlite import LockHeld
 from test_review_queue import ADMIN, ANALYST, _engine, _project
 
 from nl2sql import UserContext
-from nl2sql.answers.models import SavedAnswer
+from nl2sql.dashboards.models import SavedAnswer
 from nl2sql.api.query_api import AnswerSource, QueryAPI, QueryResult, SubQueryResult
 from nl2sql.common.errors import (
     AnswerLimitReached, AnswerNotFound, ConversationNotFound, NL2SQLError, NotSavable,

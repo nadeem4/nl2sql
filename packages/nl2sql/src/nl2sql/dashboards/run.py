@@ -42,10 +42,6 @@ class DashboardBusy(NL2SQLError, ValueError):
     code, status = "CONFLICT", 409
 
 
-def lock_name(dashboard_id: str) -> str:
-    return f"dashboard-refresh:{dashboard_id}"
-
-
 class TileRunner:
     """Runs one chart: its stored plan as the caller, and the result as a ``TileRun``."""
 
@@ -167,7 +163,7 @@ class Refresher:
         ttl = int(self._ctx.settings.pipeline.timeout_s * max(charts, 1)) + 10
         with ExitStack() as stack:
             try:
-                stack.enter_context(self._ctx.state.lock(lock_name(dashboard_id), ttl))
+                stack.enter_context(self._store.lock(dashboard_id, ttl))
             except RuntimeError as error:
                 raise DashboardBusy(f"Dashboard '{dashboard_id}' is being refreshed or edited. {error}") from error
             yield

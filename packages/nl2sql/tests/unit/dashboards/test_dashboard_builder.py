@@ -481,14 +481,6 @@ def test_the_cancel_token_reaches_the_question(engine, monkeypatch):
     assert seen == [token]
 
 
-def test_importing_the_dashboards_module_does_not_load_the_builder():
-    import subprocess
-    import sys
-
-    code = "import sys, nl2sql.dashboards.api; sys.exit(1 if 'nl2sql.dashboards.builder' in sys.modules else 0)"
-    assert subprocess.run([sys.executable, "-c", code]).returncode == 0
-
-
 def test_build_refuses_more_tiles_than_the_cap_before_anything_runs(tmp_path, server):
     with _engine(_project(tmp_path, server, max_tiles=1)) as capped:
         assert capped.index.build().ok

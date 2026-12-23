@@ -35,7 +35,7 @@ A datasource's stored connection sets the most anyone can see through it, and a 
 
 ## Saved answers
 
-"Yes, this answered it" under a chat answer saves a **saved answer**: the question, the datasource and a `ChartPlan` (the same shape a tile holds), owned by the person who saved it (`packages/nl2sql/src/nl2sql/answers/`). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.
+"Yes, this answered it" under a chat answer saves a **saved answer**: the question, the datasource and a `ChartPlan` (the same shape a tile holds), owned by the person who saved it (`packages/nl2sql/src/nl2sql/dashboards/answers.py`). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.
 
 - A saved answer runs again as the viewer, every time, through the same path as a tile.
 - It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so a shared dashboard never exposes another person's saved answer.

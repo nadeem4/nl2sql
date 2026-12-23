@@ -1,22 +1,23 @@
-"""``engine.dashboards``: dashboards pinned whole into workspaces.
+"""``engine.dashboards``, ``engine.workspaces`` and ``engine.answers``: the public surface of this package.
 
-The logic is ``nl2sql.dashboards.api``. It holds the store, the edits, ``pin`` and ``move``; ``open``,
-``refresh`` and ``run_scheduled``; ``filter_values`` and the filters of ``refresh``; the starter dashboard,
-``generate`` and ``suggest_questions``; and what lets a conversation build and edit a draft (``create_draft``, and
-``edit`` with a conversation). Every method takes the caller keyword-only and required, except ``run_scheduled``, which
-runs each dashboard as its stored owner.
+The logic is ``nl2sql.dashboards.service``, ``.workspaces`` and ``.answers``. ``service`` holds the store, the edits,
+``pin`` and ``move``; ``open``, ``refresh`` and ``run_scheduled``; ``filter_values`` and the filters of ``refresh``; the
+starter dashboard, ``generate`` and ``suggest_questions``; and what lets a conversation build and edit a draft
+(``create_draft``, and ``edit`` with a conversation). Every method takes the caller keyword-only and required, except
+``run_scheduled``, which runs each dashboard as its stored owner. A workspace, a dashboard and a saved answer are
+private to their owner: another caller's is not found, and for a saved answer an admin is another caller.
 """
 from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
-from nl2sql.api.types import TileProgress
-from nl2sql.approvals.api import Approvals
+from nl2sql.api.query_api import QueryResult
+from nl2sql.approvals import Approvals
 from nl2sql.common.cancellation import CancellationToken
 from nl2sql.common.errors import ApprovalNotFound, NotIndexed
 from nl2sql.chat import Conversation
-from nl2sql.dashboards.api import Dashboards
+from nl2sql.dashboards.answers import Answers
 from nl2sql.dashboards.builder import BuilderOptions, BuildReport, TileProposal
 from nl2sql.dashboards.models import (
     ChartChoice,
@@ -26,15 +27,23 @@ from nl2sql.dashboards.models import (
     DashboardInfo,
     DashboardRun,
     DashboardView,
+    SavedAnswer,
+    SaveReport,
+    StepRef,
     TileArrangement,
+    TileProgress,
+    Workspace,
 )
 from nl2sql.dashboards.roles import Source
+from nl2sql.dashboards.service import Dashboards
+from nl2sql.dashboards.store import DashboardStore
+from nl2sql.dashboards.workspaces import Workspaces
 from nl2sql.hooks.approval import Approval
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 
 if TYPE_CHECKING:
-    from nl2sql.llm.override import LLMOverride
+    from nl2sql import LLMOverride
 
 
 def resolve_refresh_approvals(ctx: Runtime, approvals: Sequence[Union[Approval, str]],
@@ -346,11 +355,96 @@ class DashboardsAPI:
         snapshot = ctx.vector_store.snapshot(datasource_id) if scope.reaches_datasource() else None
         if snapshot is None:
             raise NotIndexed(f"'{datasource_id}' has no index yet. Index it first: nl2sql index --datasource {datasource_id}")
-        try:
-            dialect: Optional[str] = ctx.ds_registry.get_dialect(datasource_id)
-        except ValueError:  # unavailable: the types are read without a dialect
-            dialect = None
-        return Source(datasource_id, snapshot, dialect, scope.allows,
+        return Source(datasource_id, snapshot, ctx.dialect_of(datasource_id), scope.allows,
                       ctx.knowledge.get(datasource_id), ctx.config.settings.profiler.enum_max_distinct,
                       ctx.settings.charts.max_categories)
 
+
+class WorkspacesAPI:
+    """``engine.workspaces``. Internal: reach it through ``NL2SQL``."""
+
+    def __init__(self, ctx: Runtime):
+        self._ctx = ctx
+        self._service = Workspaces(ctx, DashboardStore(ctx.state))
+
+    def create(self, name: str, *, user_context: UserContext) -> Workspace:
+        """A new workspace owned by the caller. Names are unique per owner, ignoring case."""
+        return self._service.create(name, user_context=user_context)
+
+    def rename(self, workspace_id: str, name: str, *, user_context: UserContext) -> Workspace:
+        """Renames one of the caller's workspaces.
+
+        Raises:
+            WorkspaceNotFound: it does not exist or is not the caller's.
+        """
+        return self._service.rename(workspace_id, name, user_context=user_context)
+
+    def list(self, *, user_context: UserContext) -> List[Workspace]:
+        """The caller's workspaces, oldest first."""
+        return self._service.list(user_context=user_context)
+
+    def delete(self, workspace_id: str, *, user_context: UserContext) -> None:
+        """Deletes an empty workspace.
+
+        Raises:
+            WorkspaceNotEmpty: it still holds dashboards.
+        """
+        self._service.delete(workspace_id, user_context=user_context)
+
+
+class AnswersAPI:
+    """``engine.answers``. Internal: reach it through ``NL2SQL``."""
+
+    def __init__(self, ctx: Runtime):
+        self._service = Answers(ctx)
+
+    def save(self, *, trace_id: str, conversation_id: str, step: StepRef, user_context: UserContext,
+             note: Optional[str] = None) -> SaveReport:
+        """Keeps the answer of an ``ask`` step of the caller's conversation, and rates its run up.
+
+        The plan comes from the stored step (the helper ``AddTile`` uses), never from model text. The run is
+        rated up through ``engine.feedback``, which also files its ``verified_query`` proposal when it can; the
+        answer is saved either way, and the report says why no proposal was filed. Saving the same run
+        again is the same answer and the same proposal.
+
+        Returns:
+            The ``SaveReport``: ``answer``, ``proposed``, ``proposal_id`` and ``not_proposed_reason``.
+
+        Raises:
+            ConversationNotFound: no such conversation for this caller.
+            NotSavable: the step did not answer, kept no plan, or ``trace_id`` is not its run.
+            AnswerLimitReached: the caller holds ``answers.max_per_user`` answers already.
+            TypeError: ``user_context`` is not a ``UserContext`` with a ``user_id``.
+        """
+        return self._service.save(trace_id=trace_id, conversation_id=conversation_id, step=step,
+                                  user_context=user_context, note=note)
+
+    def list(self, *, user_context: UserContext, datasource_id: Optional[str] = None) -> List[SavedAnswer]:
+        """The caller's saved answers, newest first; only those of ``datasource_id`` when given."""
+        return self._service.list(user_context=user_context, datasource_id=datasource_id)
+
+    def get(self, answer_id: str, *, user_context: UserContext) -> SavedAnswer:
+        """One of the caller's saved answers.
+
+        Raises:
+            AnswerNotFound: it does not exist or is not the caller's.
+        """
+        return self._service.get(answer_id, user_context=user_context)
+
+    def delete(self, answer_id: str, *, user_context: UserContext) -> None:
+        """Deletes one of the caller's saved answers (``AnswerNotFound`` as for ``get``)."""
+        self._service.delete(answer_id, user_context=user_context)
+
+    def run(self, answer_id: str, *, user_context: UserContext, llm_override: Any = None,
+            approvals: Optional[Sequence[Union[Approval, str]]] = None) -> QueryResult:
+        """Runs the saved plan again as the caller: scope, hooks, validator and approvals apply, as for any run.
+
+        A plan the schema has outgrown comes back as a result with status ``error`` whose first error has
+        ``error_code`` ``TILE_NEEDS_FIXING``, as a dashboard tile reports it; the answer stays, and its owner asks
+        again. ``approvals`` are ``Approval`` objects or request ids, as ``run_query`` takes them.
+
+        Raises:
+            AnswerNotFound: it does not exist or is not the caller's.
+        """
+        return self._service.run(answer_id, user_context=user_context, llm_override=llm_override,
+                                 approvals=approvals)
