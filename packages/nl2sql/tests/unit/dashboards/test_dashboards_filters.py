@@ -210,6 +210,17 @@ def test_a_filtered_refresh_does_not_replace_the_stored_results(engine, runs):
     assert run.tiles[0].status == "ok" and stored(engine)["t1"] == before, "a viewer's filter is not the dashboard's"
 
 
+def test_removing_a_filter_makes_the_emptied_charts_due(engine, runs):
+    seed(engine, filters=[CITY])
+    put_run(engine, "t1")
+    put_run(engine, "t2")
+
+    engine.dashboards.set_filters("d1", [], user_context=ANA)
+
+    view = engine.dashboards.open("d1", user_context=ANA, refresh_due=False)
+    assert view.runs == [] and view.due == ["t1", "t2"]
+
+
 def test_an_unfiltered_refresh_of_a_dashboard_with_filters_is_unchanged(engine, runs):
     seed(engine, filters=[CITY], tiles=[tile("t1")])
 

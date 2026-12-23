@@ -67,9 +67,9 @@ dashboard as its stored owner. Another owner's workspace or dashboard is `Worksp
   no other error; otherwise the check's result (`denied`, `needs_fixing`, `error`, ...) without rows. A denial
   wins: a chart with one query refused, or one a hook dropped, is `denied`. A result another process stored after
   the check is not served; the chart stays in `due`. With
-  `refresh_due` and an active schedule, the charts with no result or one older than the schedule are then refreshed
-  (`trigger="open"`, as the caller, never approving); `due` lists the ids still due (an app that passed `False`, a chart waiting for
-  approval, or a dashboard another process is refreshing).
+  `refresh_due` the charts that are due are then refreshed (`trigger="open"`, as the caller, never approving): those
+  with no stored result (or a stored refusal that no longer applies) and, under an active schedule, those older than it. `due` lists the ids still due (an app
+  that passed `False`, a chart whose run failed, stopped at a cap or waits for approval, or a dashboard another process is refreshing).
 - **`refresh(dashboard_id, tile_id=None, approvals=())`** runs the stored plans of one chart or all, in layout
   order, as the caller, and stores each result (`TileRun`: `at`, `status`, the chart with its rows, the
   `column_kinds`, the plain-English `explanation`, the `error`). Statuses: `ok`, `empty`, `needs_fixing` (a plan
@@ -142,8 +142,8 @@ they offer are limited to what the caller's scope reaches.
   afterwards). A question that cannot be answered is reported in `BuildReport.skipped` (`question`, `code`,
   `message`) and the rest are kept; nothing built raises `NoTiles`; a cancel or failure leaves nothing behind.
   With `time_column` a `between` filter on it is added. It then pins the draft, publishes `dashboard.generated`
-  and returns `BuildReport(dashboard, built, skipped)`. It does not run the charts: call `refresh` to fill
-  them, since `open` refreshes only under an active schedule. `on_tile` receives a `TileProgress` per tile.
+  and returns `BuildReport(dashboard, built, skipped)`. It does not run the charts: the first `open` or a
+  `refresh` fills them. `on_tile` receives a `TileProgress` per tile.
 - **`engine.curated.list(*, user_context, datasource_id=None) -> list[VerifiedQueryInfo]`** lists the verified
   queries the caller's scope reaches, with their parameters.
 

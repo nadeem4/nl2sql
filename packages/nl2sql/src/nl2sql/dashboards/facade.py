@@ -168,9 +168,10 @@ class DashboardsAPI:
         the check ends ``ok``, ``empty``, or ``needs_approval`` with nothing else wrong. A chart the caller can no
         longer read (any part of it) comes back ``denied`` and one whose plan no longer validates ``needs_fixing``,
         both without rows. Only charts this call checked or refreshed are served. With
-        ``refresh_due`` (the default) the charts older than the schedule are then refreshed, as the caller and
-        never with approvals; an app that wants an instant open passes ``False`` and refreshes the ids in ``due``
-        itself. A dashboard being refreshed by someone else leaves its charts due.
+        ``refresh_due`` (the default) the charts that are due are then refreshed, as the caller and never with
+        approvals: those with no stored result and, under an active schedule, those older than it. An app that
+        wants an instant open passes ``False`` and refreshes the ids in ``due`` itself. A dashboard being refreshed by
+        someone else leaves its charts due.
 
         Raises:
             DashboardNotFound: it does not exist or is not the caller's.

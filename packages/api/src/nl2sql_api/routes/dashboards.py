@@ -42,7 +42,8 @@ def list_dashboards(user: Caller, engine: Engine, workspace_id: Optional[str] = 
 @router.get("/dashboards/{dashboard_id}", response_model=DashboardView, summary="Open a dashboard", responses=_MISSING)
 def open_dashboard(dashboard_id: str, user: Caller, engine: Engine):
     """The dashboard and the stored results of its charts, after the access check. It only reads: nothing is
-    refreshed and no query runs. `due` names the charts older than the schedule; call the refresh route for them."""
+    refreshed and no query runs. `due` names the charts that never ran or are older than the schedule; call the
+    refresh route for them."""
     return engine.dashboards.open(dashboard_id, user_context=user, refresh_due=False)
 
 

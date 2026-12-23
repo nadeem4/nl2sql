@@ -26,13 +26,13 @@ def is_due(dashboard: Dashboard, now: datetime) -> bool:
 
 
 def due_tiles(dashboard: Dashboard, last: Dict[str, TileRun], now: datetime) -> List[str]:
-    """The charts a schedule would refresh now: no stored result yet, or one older than ``every_minutes``.
-    A dashboard with no schedule, or a stopped one, has nothing due."""
+    """The charts to run now: those with no stored result and, under an active schedule, those whose result is
+    older than ``every_minutes``."""
     schedule = dashboard.schedule
-    if schedule is None or schedule.state != "active":
-        return []
-    oldest = now - timedelta(minutes=schedule.every_minutes)
-    return [t.id for t in dashboard.tiles if t.id not in last or last[t.id].at < oldest]
+    oldest = None
+    if schedule is not None and schedule.state == "active":
+        oldest = now - timedelta(minutes=schedule.every_minutes)
+    return [t.id for t in dashboard.tiles if t.id not in last or (oldest is not None and last[t.id].at < oldest)]
 
 
 def owner_as_saved(identity: ScheduleIdentity) -> UserContext:

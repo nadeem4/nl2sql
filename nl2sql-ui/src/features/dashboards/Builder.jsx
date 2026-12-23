@@ -12,8 +12,8 @@ const CHART_NAMES = { auto: "Auto", line: "Line", bar: "Bar", big_number: "Big n
 const NAMES = { sources: "Sources", inputs: "What to ask", review: "Review", build: "Build" };
 
 function Chips({ label, items, chosen, onToggle, disabled }) {
-  if (!items.length) return null;
   const id = useId();
+  if (!items.length) return null;
   return (
     <div className="build-group" role="group" aria-labelledby={id}>
       <p className="build-label" id={id}>{label}</p>
