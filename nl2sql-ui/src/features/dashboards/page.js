@@ -10,7 +10,7 @@ export function afterJob(openId, { hash, dashboard, report }) {
 export const afterFailure = (openId, message) => (openId ? { failed: message } : null);
 
 export const skippedNote = (n) =>
-  (n ? `${n} ${n === 1 ? "question" : "questions"} could not be answered; New dashboard has the details.` : "");
+  (n ? `${n} ${n === 1 ? "question" : "questions"} could not be answered; the reasons are in Build a dashboard, under New dashboard.` : "");
 
 export const foldLabel = (workspace, count) =>
   (workspace ? `${workspace.name}, ${count} ${count === 1 ? "dashboard" : "dashboards"}` : "Workspaces");

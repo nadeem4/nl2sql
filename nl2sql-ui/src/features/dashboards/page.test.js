@@ -14,8 +14,8 @@ test("a finished job opens its dashboard only when no dashboard is open", () => 
 test("a build that skipped a question waits on its report, unless another dashboard is open", () => {
   assert.equal(afterJob(null, out([{ question: "q" }])), null);
   assert.equal(afterJob("d1", out([{ question: "q" }])).ready.skipped, 1);
-  assert.equal(skippedNote(1), "1 question could not be answered; New dashboard has the details.");
-  assert.equal(skippedNote(2), "2 questions could not be answered; New dashboard has the details.");
+  assert.equal(skippedNote(1), "1 question could not be answered; the reasons are in Build a dashboard, under New dashboard.");
+  assert.equal(skippedNote(2), "2 questions could not be answered; the reasons are in Build a dashboard, under New dashboard.");
   assert.equal(skippedNote(0), "");
 });
 

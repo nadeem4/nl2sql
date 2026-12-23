@@ -1,8 +1,9 @@
 # Dashboards
 
 A dashboard is a set of charts, each holding the typed plan that produced it, saved whole into a
-private workspace. Opening one serves stored results after the access check; refreshing re-runs the
-stored plans as the caller with no model call. The methods are in
+private workspace. Opening one serves stored results after the access check, then runs the charts that
+have no result yet or are older than the schedule; refreshing re-runs the stored plans as the caller.
+Neither calls a model. The methods are in
 [Dashboards API](../api/core/dashboards.md).
 
 | Part | What it covers |

@@ -270,7 +270,7 @@ export default function Dashboards({ param }) {
         onCreate={createWorkspace} onRename={renameWorkspace} onDelete={deleteWorkspace}
         onChanged={(id) => loadSide(id || selected)} onError={fail} />
       <section className="dash-main" aria-live="polite">
-        {notice && notice.failed && <p className="dash-ready" data-kind="error">The new dashboard could not be made: {notice.failed}</p>}
+        {notice && notice.failed && <p className="dash-ready" data-kind="error">The new dashboard is not ready: {notice.failed}</p>}
         {notice && notice.hash && (
           <p className="dash-ready">New dashboard ready: <a href={notice.hash}>{notice.title}</a>. {param && skippedNote(notice.skipped)}</p>
         )}

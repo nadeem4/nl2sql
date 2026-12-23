@@ -5,8 +5,8 @@ repository root, is built into the API package, and talks to nothing but the
 [REST API](../api/index.md) through `nl2sql-ui/src/shared/api/http.js`. Anything the
 page can do, an SDK or REST caller can do the same way.
 
-Pages are reached by hash route: `#/chat`, `#/approvals`, `#/settings`,
-`#/retrieval`, `#/pipeline`, `#/evals`. A route nobody serves opens Home.
+Pages are reached by hash route: `#/chat`, `#/pipeline`, `#/settings`,
+`#/retrieval`, `#/dashboards`, `#/connect`, `#/knowledge`, `#/approvals`, `#/evals`. A route nobody serves opens Home.
 
 ## Chat
 
@@ -119,10 +119,10 @@ routes](../api/rest/dashboards.md), and uses a model only for "Tell us what matt
 - **Charts** are drawn as in the chat, in a compact form: each tile holds its title, a sentence about the data, the
   chart, and a foot line with the age of the result and **Table** (or **Chart**) and **Download**. Number and table
   tiles have no actions, and a number has no sentence. Tiles grow to fit what they hold; a long table scrolls inside
-  its tile. A chart that cannot show says why: *needs fixing* (what
-  broke, with **Remove this chart**), *denied* (you may not read its data), *needs approval* (the reason, a link to
-  Approvals, and **Run again**: it names the request, then runs the chart with it once it is granted, or says it is still
-  waiting), or no rows.
+  its tile. A chart that cannot show says why: *needs fixing* (what broke, with **Remove this chart**), *denied* (you
+  may not read its data), *needs approval* (the reason, a link to Approvals, and **Run again**: it names the request,
+  then runs the chart with it once it is granted, or says it is still waiting), no rows, *not run yet* (with **Run
+  now**), or the reason its run failed or was stopped.
 - **Filters** apply values to every chart: a list of a column's values for an `in` filter, two ends for a `between`
   filter. **Apply** shows the filtered result and stores nothing; **Clear** brings back the stored results
   (it opens the dashboard again). Removing a filter clears the applied values of the others, which stay picked for
@@ -131,11 +131,11 @@ routes](../api/rest/dashboards.md), and uses a model only for "Tell us what matt
 - **Schedule** sets how often the dashboard refreshes itself, or stops it. An interval under the server's minimum is
   refused with its own sentence.
 - **Edit** turns on, per chart: rename, chart type (automatic, line, bar, big number, table; the chart runs once so the new type shows), move earlier or later,
-  wider or narrower (a line or bar chart keeps at least two columns), taller or shorter, and remove. It also renames the dashboard, **moves** it to another workspace
+  wider or narrower (a line or bar chart cannot be narrowed below two columns), taller or shorter, and remove. It also renames the dashboard, **moves** it to another workspace
   (or **pins** a draft into one; with no workspace yet, **Pin** makes "General"), removes a filter, and deletes the dashboard. The grid has four columns; charts are
   packed in order, so an arrangement never overlaps. What data a chart shows is changed in chat, not here.
-- **Generate a starter dashboard** (under **New dashboard**) builds one for a datasource from what the project already knows, with no model and no key. Pick the datasource, and optionally a title, the workspace to save into (the chosen one by default) and how many charts. Progress shows as "tile 3 of 8" and can be cancelled; when it is saved the new dashboard opens, or, if you have another one open by then, a link to it appears above that dashboard's title (with how many questions a build could not answer), as does the reason when the job fails. Only one job per person runs at a time: the form locks while the start request is in flight, a job already running (after a reload, say) comes back with its progress and Cancel, and leaving the Dashboards page stops following it without opening anything.
-- **Build a dashboard** (a fold under Generate, which stays) makes a dashboard from questions you choose. Four steps: **Sources** (Curated, My saved answers, Tell us what matters; mix them), **What to ask** (chips from `GET /dashboard-builder/options`: curated questions, your saved answers, and for the model source the metrics, breakdowns and period, plus a line in your own words; at most 3 new questions are written), **Review** (`POST /dashboard-builder/proposals`: tick or untick each chart, reword a new question, and optionally set the title, the workspace and a date column) and **Build** (`POST /jobs/dashboard-build`, shown as "tile 3 of 8" and cancellable). A question that could not be answered is listed as "Couldn't answer ..." with the reason, and you open the dashboard from there; with none skipped it opens as a generated one does, and the panel closes and returns to its first step. "Tell us what matters" needs a model key: on the hosted demo without one it is disabled with a note pointing to Settings, and a missing key from the server reads the same way. The other two sources call no model.
+- **Generate a starter dashboard** (under **New dashboard**) builds one for a datasource from what the project already knows, with no model and no key. Pick the datasource, and optionally a title, the workspace to save into (the chosen one by default) and how many charts. Progress shows as "tile 3 of 8" and can be cancelled; when it is saved, the new dashboard opens. If you have another dashboard open by then, a line above its title links to the new one instead, or gives the reason if the job failed. Only one job per person runs at a time: the form locks while the start request is in flight, a job already running (after a reload, say) comes back with its progress and Cancel, and leaving the Dashboards page stops following it without opening anything.
+- **Build a dashboard** (a fold under Generate, which stays) makes a dashboard from questions you choose. Four steps: **Sources** (Curated, My saved answers, Tell us what matters; mix them), **What to ask** (chips from `GET /dashboard-builder/options`: curated questions, your saved answers, and for the model source the metrics, breakdowns and period, plus a line in your own words; at most 3 new questions are written), **Review** (`POST /dashboard-builder/proposals`: tick or untick each chart, reword a new question, and optionally set the title, the workspace and a date column) and **Build** (`POST /jobs/dashboard-build`, shown as "tile 3 of 8" and cancellable). A question that could not be answered is listed as "Couldn't answer ..." with the reason, and you open the dashboard from there (if another dashboard is open, the line above its title says how many questions were skipped); with none skipped it opens as a generated one does, and the panel closes and returns to its first step. "Tell us what matters" needs a model key: on the hosted demo without one it is disabled with a note pointing to Settings, and a missing key from the server reads the same way. The other two sources call no model.
 
 **My answers.** A fold under **Build a dashboard** lists the answers you kept
 with **Yes** in chat (`GET /answers`): the question, its datasource and the day it
