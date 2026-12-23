@@ -78,9 +78,9 @@ def customers():
 def orders():
     return _table("orders", 1000, [
         ("OrderId", "INTEGER", True, None), ("CustomerId", "INTEGER", False, None),
-        ("Revenue", "DECIMAL(10,2)", False, _stats(900)), ("Quantity", "INTEGER", False, _stats(20, nulls=10.0)),
+        ("Revenue", "DECIMAL(10,2)", False, _stats(900)), ("Quantity", "INTEGER", False, _stats(20, nulls=0.1)),
         ("OrderDate", "DATE", False, _stats(300, high="2024-06-15")), ("Status", "TEXT", False, _stats(4)),
-        ("Score", "INTEGER", False, _stats(100, nulls=20.0)), ("Notes", "TEXT", False, _stats(800))], fks=[("CustomerId", "customers", "CustomerId")])
+        ("Score", "INTEGER", False, _stats(100, nulls=0.2)), ("Notes", "TEXT", False, _stats(800))], fks=[("CustomerId", "customers", "CustomerId")])
 
 
 SNAPSHOT = snapshot_of(customers(), orders())
@@ -247,6 +247,200 @@ def test_an_identifier_is_never_a_measure(engine, runs, monkeypatch):
     text = " ".join(questions(dashboard)).lower()
     assert "quantity" not in text and "customerid" not in text and "orderid" not in text
     assert "customer id" not in text and "order id" not in text
+
+
+def chosen(engine, monkeypatch, *tables) -> List[str]:
+    index(engine, monkeypatch, snapshot_of(*tables))
+    return engine.dashboards.suggest_questions("ds1", user_context=ANA, n=20)
+
+
+def orders_with(*columns: tuple, rows: int = 100, fks: Optional[List[tuple]] = None):
+    return _table("orders", rows, [("OrderId", "INTEGER", True, None), *columns], fks=fks)
+
+
+def test_a_key_stays_an_identifier_whatever_the_glossary_says(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.CustomerId": "enum", "orders.OrderId": "quantity"})
+
+    asked = chosen(engine, monkeypatch, customers(), orders_with(
+        ("CustomerId", "TEXT", False, _stats(5)), fks=[("CustomerId", "customers", "CustomerId")]))
+
+    assert not any("customer id" in q or "order id" in q for q in asked)
+
+
+def test_a_price_per_unit_is_not_added_up(engine, runs, monkeypatch):
+    asked = chosen(engine, monkeypatch, orders_with(
+        ("UnitPrice", "DECIMAL(10,2)", False, _stats(9)), ("HourlyRate", "DECIMAL(10,2)", False, _stats(9)),
+        ("TotalPrice", "DECIMAL(10,2)", False, _stats(90))))
+
+    assert "What is the total price?" in asked
+    assert not any("unit price" in q or "hourly rate" in q for q in asked)
+
+
+def test_a_mostly_empty_column_is_not_a_category(engine, runs, monkeypatch):
+    asked = chosen(engine, monkeypatch, orders_with(
+        ("Region", "TEXT", False, _stats(3, nulls=0.21)), ("Channel", "TEXT", False, _stats(3, nulls=0.2))))
+
+    assert "How many orders rows are there per channel?" in asked
+    assert not any("region" in q for q in asked)
+
+
+def test_a_column_close_to_unique_is_not_a_category(engine, runs, monkeypatch):
+    asked = chosen(engine, monkeypatch, orders_with(
+        ("Nickname", "TEXT", False, _stats(6)), ("Channel", "TEXT", False, _stats(5)), rows=10))
+
+    assert "How many orders rows are there per channel?" in asked
+    assert not any("nickname" in q for q in asked)
+
+
+def test_a_column_with_one_value_is_not_a_category(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Country": "enum"})
+
+    asked = chosen(engine, monkeypatch, orders_with(("Country", "TEXT", False, _stats(1))))
+
+    assert asked == ["How many rows are in orders?"]
+
+
+def test_contact_details_are_not_a_category(engine, runs, monkeypatch):
+    asked = chosen(engine, monkeypatch, orders_with(*[
+        (name, "TEXT", False, _stats(3)) for name in ("Email", "ContactPhone", "fax_number", "BillingAddress")]))
+
+    assert asked == ["How many rows are in orders?"]
+
+
+def test_a_coded_number_is_not_a_category(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Rating": "enum", "orders.IsGift": "enum"})
+
+    asked = chosen(engine, monkeypatch, orders_with(
+        ("Rating", "INTEGER", False, _stats(5)), ("IsGift", "BOOLEAN", False, _stats(2))))
+
+    assert "How many orders rows are there per is gift?" in asked
+    assert not any("rating" in q for q in asked)
+
+
+def test_a_link_table_is_not_counted(engine, runs, monkeypatch):
+    link = _table("order_tags", 9000, [("OrderId", "INTEGER", True, None), ("TagId", "INTEGER", False, None)],
+                  fks=[("OrderId", "orders", "OrderId"), ("TagId", "tags", "TagId")])
+
+    asked = chosen(engine, monkeypatch, link, orders_with(("Channel", "TEXT", False, _stats(3))))
+
+    assert asked[0] == "How many rows are in orders?"
+
+
+def test_a_measure_named_total_takes_its_tables_name(engine, runs, monkeypatch):
+    index(engine, monkeypatch, snapshot_of(_table("Invoice", 100, [
+        ("InvoiceId", "INTEGER", True, None), ("Total", "DECIMAL(10,2)", False, _stats(90)),
+        ("InvoiceDate", "DATE", False, _stats(90, high="2024-06-15")), ("Country", "TEXT", False, _stats(5))])))
+
+    dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+
+    assert [(t.title, t.question) for t in dashboard.tiles][1:4] == [
+        ("Invoice total", "What is the invoice total?"),
+        ("Invoice total by month", "What is the invoice total by month over the last 12 months of data?"),
+        ("Top 10 country by invoice total", "Which 10 country have the highest invoice total?")]
+    assert dashboard.tiles[1].plan.plans["sq1"]["select_items"][0]["alias"] == "invoice_total"
+
+
+def test_a_measure_already_named_a_total_is_not_called_total_twice(engine, runs, monkeypatch):
+    index(engine, monkeypatch, snapshot_of(orders_with(("total_value", "DECIMAL(10,2)", False, _stats(90)))))
+
+    dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+
+    tile = dashboard.tiles[1]
+    assert (tile.title, tile.question) == ("Total value", "What is the total value?")
+    assert tile.plan.plans["sq1"]["select_items"][0]["alias"] == "total_value"
+
+
+def test_no_question_is_asked_twice_when_only_the_titles_differ(engine, runs, monkeypatch):
+    def columns(amount):
+        return [(amount, "DECIMAL(10,2)", False, _stats(90)), ("PaidOn", "DATE", False, _stats(90, high="2024-06-15")),
+                ("Channel", "TEXT", False, _stats(3))]
+    index(engine, monkeypatch, snapshot_of(
+        orders_with(*columns("total_amount")),
+        _table("payments", 50, [("PaymentId", "INTEGER", True, None), *columns("amount")])))
+
+    dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+
+    asked = questions(dashboard)
+    assert len(set(asked)) == len(asked)
+    assert "Which 10 channel have the highest total amount in payments?" in asked
+
+
+def test_two_tiles_of_the_same_title_name_their_tables(engine, runs, monkeypatch):
+    quantity = ("Quantity", "INTEGER", False, _stats(9))
+    index(engine, monkeypatch, snapshot_of(
+        orders_with(quantity),
+        _table("refund_lines", 50, [("RefundLineId", "INTEGER", True, None), quantity])))
+
+    dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+
+    assert [(t.title, t.question) for t in dashboard.tiles][1:] == [
+        ("Total quantity in orders", "What is the total quantity in orders?"),
+        ("Total quantity in refund lines", "What is the total quantity in refund lines?")]
+    assert dashboard.tiles[1].plan.decomposition["sub_queries"][0]["intent"] == dashboard.tiles[1].question
+
+
+def test_tables_of_one_name_in_two_schemas_are_told_apart_by_schema(engine, runs, monkeypatch):
+    name, contract, metadata = orders_with(("Quantity", "INTEGER", False, _stats(9)))
+    archived = contract.table.model_copy(update={"schema_name": "archive"})
+    index(engine, monkeypatch, snapshot_of(
+        (name, contract, metadata), (archived.full_name, contract.model_copy(update={"table": archived}),
+                                     metadata.model_copy(update={"table": archived}))))
+
+    titles = [t.title for t in engine.dashboards.generate("ds1", user_context=ANA)[0].tiles]
+
+    assert len(set(titles)) == len(titles)
+    assert {"Total quantity in main orders", "Total quantity in archive orders"} <= set(titles)
+
+
+@pytest.mark.parametrize("columns", [("amount", "total_amount"), ("Total", "orders_total")])
+def test_two_measures_of_one_table_that_read_alike_are_named_apart(engine, runs, monkeypatch, columns):
+    index(engine, monkeypatch, snapshot_of(orders_with(
+        *[(name, "DECIMAL(10,2)", False, _stats(90)) for name in columns],
+        ("PaidOn", "DATE", False, _stats(90, high="2024-06-15")), ("Channel", "TEXT", False, _stats(3)))))
+
+    tiles = engine.dashboards.generate("ds1", user_context=ANA, max_tiles=20)[0].tiles
+
+    for said in ([t.title for t in tiles], [t.question for t in tiles]):
+        assert len(set(said)) == len(said), said
+    aliases = [t.plan.plans["sq1"]["select_items"][0]["alias"] for t in tiles[1:3]]
+    assert len(set(aliases)) == 2, aliases
+
+
+@pytest.mark.parametrize("table, column, title", [("orders", "金额", "Total 金额"), ("total", "total", "Total")])
+def test_a_measure_with_no_words_to_add_still_has_a_title(engine, runs, monkeypatch, table, column, title):
+    say(engine, monkeypatch, **{f"{table}.{column}": "money"})
+    index(engine, monkeypatch, snapshot_of(_table(table, 100, [(column, "DECIMAL(10,2)", False, _stats(90))])))
+
+    tiles = engine.dashboards.generate("ds1", user_context=ANA)[0].tiles
+
+    assert tiles[1].title == title
+
+
+def test_a_dated_key_the_glossary_calls_a_date_still_gives_a_trend(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Day": "date"})
+
+    asked = chosen(engine, monkeypatch, _table("days", 9, [("Day", "DATE", True, None)]), orders_with(
+        ("Revenue", "DECIMAL(10,2)", False, _stats(90)), ("Day", "DATE", False, _stats(9, high="2024-06-15")),
+        fks=[("Day", "days", "Day")]))
+
+    assert "What is the total revenue by month over the last 12 months of data?" in asked
+
+
+@pytest.mark.parametrize("rows", [0, None])
+def test_an_unknown_row_count_keeps_the_categories(engine, runs, monkeypatch, rows):
+    asked = chosen(engine, monkeypatch, orders_with(("Channel", "TEXT", False, _stats(3)), rows=rows))
+
+    assert "How many orders rows are there per channel?" in asked
+
+
+def test_the_builder_offers_a_coded_number_but_no_contact_detail(engine, runs, monkeypatch):
+    say(engine, monkeypatch, **{"orders.Rating": "enum"})
+    index(engine, monkeypatch, snapshot_of(orders_with(
+        ("Rating", "INTEGER", False, _stats(5)), ("Email", "TEXT", False, _stats(5)))))
+
+    options = engine.dashboards.builder_options("ds1", user_context=ANA)
+
+    assert [d.label for d in options.dimensions] == ["Rating"]
 
 
 def test_no_measure_gives_counts_and_distributions(engine, runs, monkeypatch):
