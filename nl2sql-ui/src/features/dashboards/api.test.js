@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listAnswers, runAnswer } from "./answers.js";
-import { fakeApi } from "../dashboards/fakeApi.js";
+import { listAnswers, runAnswer } from "./api.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
 
 test("the list is the caller's, or one datasource's", async () => {
   const calls = fakeApi([]);

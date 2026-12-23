@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createApiKey, getLlm, getProviders, listApiKeys, revokeApiKey, setModels } from "../api/settings.js";
 import { PROVIDER_NAMES, modelChanges, modelGroups, parseRoles, serverRows, stepRows } from "../lib/settings.js";
-import { keyMismatch, keyTail, looksLikeKey, providerCards, providerForKey } from "../lib/hostedKey.js";
+import { keyMismatch, keyTail, looksLikeKey, providerCards, providerForKey } from "../shared/lib/hostedKey.js";
 import { providersNeeded } from "../lib/hostedModels.js";
 import { isAdmin } from "../lib/caller.js";
 

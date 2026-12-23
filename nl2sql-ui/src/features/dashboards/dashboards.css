@@ -1,6 +1,6 @@
 /* ---- Dashboards ----
    A column of workspaces beside the dashboard. The charts sit on the engine's four-column grid; each tile gets its cell
-   from --col and --row (dashboards/layout.js), and on a narrow screen they stack in reading order. */
+   from --col and --row (layout.js), and on a narrow screen they stack in reading order. */
 
 .dash { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
 .dash-side { display: grid; gap: var(--sp-2); align-content: start; }

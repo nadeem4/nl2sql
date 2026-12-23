@@ -4,7 +4,8 @@ an eval ``Job`` (its result an ``EvalReport``) and ``/meta`` for a signed-in cal
 
 Each is a real response of this API, so a route change that makes one stale fails here, as ``openapi.json``'s test does.
 Rewrite them with ``python packages/api/tests/test_web_fixtures.py``. The ``Turn*`` files live in
-``nl2sql-ui/src/features/chat/fixtures/``, the rest in ``nl2sql-ui/src/api/fixtures/``.
+``nl2sql-ui/src/features/chat/fixtures/``, the ``Dashboard*`` files in
+``nl2sql-ui/src/features/dashboards/fixtures/``, the rest in ``nl2sql-ui/src/api/fixtures/``.
 """
 import json
 import pathlib
@@ -203,7 +204,8 @@ def _text(data: dict) -> str:
 
 
 def _path(name: str) -> pathlib.Path:
-    folder = "features/chat" if name.startswith("Turn") else "api"
+    folder = next((f"features/{feature}" for prefix, feature in (("Turn", "chat"), ("Dashboard", "dashboards"))
+                   if name.startswith(prefix)), "api")
     return SRC / folder / "fixtures" / name
 
 

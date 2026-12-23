@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { listDatasources } from "../shared/api/datasources.js";
-import { startDashboardJob } from "../api/dashboards.js";
-import { cancelJob, followJob, listJobs } from "../api/jobs.js";
-import JobProgress from "../components/JobProgress.jsx";
+import { listDatasources } from "../../shared/api/datasources.js";
+import { startDashboardJob } from "./api.js";
+import { cancelJob, followJob, listJobs } from "../../shared/api/jobs.js";
+import JobProgress from "../../shared/ui/JobProgress.jsx";
 import { describeGenerateError, findRunning, generateFlow, resumeFlow } from "./generate.js";
 
 const api = { startJob: startDashboardJob, follow: followJob };

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as api from "../api/dashboards.js";
-import * as jobs from "../api/jobs.js";
-import { fakeApi } from "./fakeApi.js";
+import * as api from "./api.js";
+import * as jobs from "../../shared/api/jobs.js";
+import { fakeApi } from "../../shared/api/fakeApi.js";
 import {
   askedBlock, buildBody, buildFlow, canAdvance, describeBuilderError, emptyState, proposalsBody, reword,
   skippedLines, sourceChoices, tick, toggle, canReword, effectiveState, setChart,

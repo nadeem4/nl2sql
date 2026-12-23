@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { listSuites, startEval } from "../api/evals.js";
-import { cancelJob, followJob } from "../api/jobs.js";
-import JobProgress from "../components/JobProgress.jsx";
+import { cancelJob, followJob } from "../shared/api/jobs.js";
+import JobProgress from "../shared/ui/JobProgress.jsx";
 import { money, percent, reportView } from "../evals/report.js";
 import { isAdmin } from "../lib/caller.js";
 

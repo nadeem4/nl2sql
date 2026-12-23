@@ -13,5 +13,5 @@
 @import "../shared/ui/outputs/outputs.css";
 @import "./connect.css";
 @import "./knowledge.css";
-@import "./dashboards.css";
+@import "../features/dashboards/dashboards.css";
 @import "./evals.css";

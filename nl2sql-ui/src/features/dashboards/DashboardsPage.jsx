@@ -2,23 +2,23 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   arrange, deleteDashboard, listDashboards, listWorkspaces, moveDashboard, openDashboard, pinDashboard,
   refreshDashboard, removeTile, renameDashboard, renameTile, setFilters, setSchedule, setTileChart,
-} from "../api/dashboards.js";
-import { hashFor } from "../shared/lib/router.js";
-import MyAnswers from "../answers/MyAnswers.jsx";
-import Grid from "../dashboards/Grid.jsx";
-import Filters from "../dashboards/Filters.jsx";
-import Builder from "../dashboards/Builder.jsx";
-import Generate from "../dashboards/Generate.jsx";
-import Schedule from "../dashboards/Schedule.jsx";
-import Workspaces from "../dashboards/Workspaces.jsx";
-import { activeCount, refreshBody, setValues } from "../dashboards/filters.js";
-import { openDashboardFlow, runAgain } from "../dashboards/flow.js";
-import { arrangeBody, order, resize, shift } from "../dashboards/layout.js";
-import { oldestAt, refreshedLabel, tileState } from "../dashboards/tile.js";
+} from "./api.js";
+import { hashFor } from "../../shared/lib/router.js";
+import MyAnswers from "./MyAnswers.jsx";
+import Grid from "./Grid.jsx";
+import Filters from "./Filters.jsx";
+import Builder from "./Builder.jsx";
+import Generate from "./Generate.jsx";
+import Schedule from "./Schedule.jsx";
+import Workspaces from "./Workspaces.jsx";
+import { activeCount, refreshBody, setValues } from "./filters.js";
+import { openDashboardFlow, runAgain } from "./flow.js";
+import { arrangeBody, order, resize, shift } from "./layout.js";
+import { oldestAt, refreshedLabel, tileState } from "./tile.js";
 
 // Dashboards and workspaces. A dashboard is built in chat and pinned whole; this page opens it with its stored
 // results (opening never runs a query), refreshes the tiles that are due, and lets a person rename, arrange, filter,
-// schedule, move or delete it. None of that calls a model. The multi-call flows are in dashboards/flow.js.
+// schedule, move or delete it. None of that calls a model. The multi-call flows are in flow.js.
 function Notice({ error }) {
   if (!error) return null;
   return (

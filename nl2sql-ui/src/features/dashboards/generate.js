@@ -1,4 +1,5 @@
-import { hashFor } from "../shared/lib/router.js";
+import { hashFor } from "../../shared/lib/router.js";
+import { withStep } from "../../shared/ui/jobProgress.js";
 
 // Generate a starter dashboard for a datasource: `POST /jobs/dashboard`, followed to its end. It builds from what the
 // project already knows and calls no model. Kept out of the component so it can be tested with a fake fetch.
@@ -13,17 +14,12 @@ export function generateBody({ datasourceId, title, workspaceId, maxTiles }) {
   return body;
 }
 
-// The job with one more progress step ("tile 3 of 8"), running.
-export function withStep(job, step) {
-  return job ? { ...job, status: "running", progress: [...job.progress, step] } : job;
-}
-
 // The dashboard job the caller already has queued or running, if any (from `GET /jobs`, newest first).
 export function findRunning(list) {
   return (list || []).find((j) => j.kind === "dashboard" && ["queued", "running"].includes(j.status)) || null;
 }
 
-// `api` is `{startJob(body), follow(id, onStep, signal)}` (api/dashboards.js `startDashboardJob`, api/jobs.js `followJob`).
+// `api` is `{startJob(body), follow(id, onStep, signal)}` (api.js `startDashboardJob`, shared/api/jobs.js `followJob`).
 // `onStarted()` fires once the start request has returned or failed, `onJob(job)` hears the queued job, each step and
 // the finished job. `signal` stops it: an aborted flow never opens a dashboard. Resolves `{hash, dashboard}` to open,
 // `{cancelled: true}` or `{aborted: true}`; a failed job throws its error (`message`, `fix`).
