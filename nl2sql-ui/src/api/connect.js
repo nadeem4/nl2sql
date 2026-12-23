@@ -12,7 +12,7 @@ export const removeDatasource = (name) => request("DELETE", `/datasources/${id(n
 export const getSchema = (name) => request("GET", `/datasources/${id(name)}/schema`);
 export const starterQuestions = (name) => request("GET", `/datasources/${id(name)}/starter-questions`);
 
-// The jobs follow with `followJob` in jobs.js. Profiling with `draft` asks the model for proposals and needs a cap.
+// The jobs follow with `followJob` in shared/api/jobs.js. Profiling with `draft` asks the model for proposals and needs a cap.
 export const startIndex = (datasourceIds) => request("POST", "/jobs/index", { datasource_ids: datasourceIds });
 export const startProfile = (datasourceIds, draft, maxCostUsd) =>
   request("POST", "/jobs/profile", draft

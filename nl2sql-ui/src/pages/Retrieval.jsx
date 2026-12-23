@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { inspectIndex } from "../api/meta.js";
+import { inspectIndex } from "../shared/api/meta.js";
 import { asText, inspectBody } from "./retrieval.js";
 import { shortType } from "../shared/lib/retrieval.js";
 import { SearchTable } from "../shared/ui/RetrievalRecord.jsx";

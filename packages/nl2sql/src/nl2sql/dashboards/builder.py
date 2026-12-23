@@ -14,20 +14,20 @@ from typing import Any, Callable, List, Literal, Optional, Sequence
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
-from nl2sql.api.types import TileProgress
 from nl2sql.common.cancellation import CancellationToken, RunCancelled
 from nl2sql.common.errors import InvalidArgument, NL2SQLError, NoTiles, WorkspaceNotEmpty
 from nl2sql.common.strict import StrictModel
 from nl2sql.dashboards.models import (
     AddSavedTile, AddTile, AddVerifiedTile, ChartChoice, Dashboard, DashboardFilter, SetFilters, SetTileChart,
-    StepRef,
+    StepRef, TileProgress,
 )
 from nl2sql.dashboards.roles import Source, column_roles
-from nl2sql.dashboards.templates import _cap, _slug, _words
+from nl2sql.dashboards.templates import _cap, _slug
 from nl2sql.events.catalog import DashboardGenerated
 from nl2sql.knowledge.resolve import resolve_column
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey, current_request_llms, use_llm_override
+from nl2sql.names import words
 from nl2sql.policies import UserContext
 
 logger = logging.getLogger(__name__)
@@ -144,7 +144,7 @@ class Builder:
                 if not q.required_params]  # a query that needs a value is not offered: nothing here asks for one
 
     def _saved(self, source: Source, user: UserContext) -> List[Any]:
-        from nl2sql.answers.service import Answers
+        from nl2sql.dashboards.answers import Answers
 
         return Answers(self._ctx).list(user_context=user, datasource_id=source.datasource_id)
 
@@ -170,12 +170,12 @@ class Builder:
         times: List[ColumnOption] = []
         for table in column_roles(source):
             ref = table.contract.table
-            label = _cap(_words(table.name))
+            label = _cap(words(table.name))
             for col in table.dimensions:
-                dimensions.append(ColumnOption(label=_cap(_words(col.name)), table=label,
+                dimensions.append(ColumnOption(label=_cap(words(col.name)), table=label,
                                                column=full_name(source, ref.schema_name, ref.table_name, col.name)))
             for col in table.times:
-                times.append(ColumnOption(label=_cap(_words(col.name)), table=label,
+                times.append(ColumnOption(label=_cap(words(col.name)), table=label,
                                           column=full_name(source, ref.schema_name, ref.table_name, col.name)))
         return dimensions, times
 
@@ -357,7 +357,7 @@ class Builder:
     @staticmethod
     def _time_filter(source: Source, column: str) -> DashboardFilter:
         name = column.rsplit(".", 1)[-1]
-        return DashboardFilter(id=_slug(name), label=_cap(_words(name)), column=column, kind="temporal", op="between")
+        return DashboardFilter(id=_slug(name), label=_cap(words(name)), column=column, kind="temporal", op="between")
 
     def _discard(self, draft: Dashboard, made_workspace: bool, user: UserContext) -> None:
         """Nothing half-made is left behind: the draft, and a workspace this build made."""

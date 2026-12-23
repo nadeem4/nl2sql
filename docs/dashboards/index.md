@@ -116,7 +116,7 @@ run = engine.dashboards.refresh(board.id, tile_id="t3", user_context=me)   # one
 |---|---|
 | **Stored with a time** | The last result of each chart (its rows, at most `charts.max_points`, and the columns' kinds) is saved with an `at` time, replaced by each run and deleted with the dashboard. `open` serves it at once and `refreshed_at` is the oldest `at`. A run that fails (`error`, such as a database outage) does not replace it: the chart keeps its last good result and the refresh returns the error. |
 | **Open checks access first** | Before any stored row is served, each stored plan is checked under the caller's current roles, and the check runs no query: a generated plan is validated and generated, a verified query is checked by the curated matcher (the caller's scope, its values, every table it reads) and by the `execute.before` hooks, its only hook point, leaving out the cost hook: a hook's `Deny` makes the chart `denied`, and a request for approval does not block the check, which runs nothing. Rows are served only when the check ends `ok` or `empty`, or `needs_approval` with nothing else wrong. A chart the caller can no longer read comes back `denied` (also when only one of its queries is refused, or a hook dropped one of them), one whose plan no longer validates `needs_fixing`, and a check that fails otherwise `error`, all without rows. Only charts this `open` checked, or refreshed itself, are served: a result another process stored meanwhile waits in `due`. |
-| **Only what is old** | With `refresh_due=True` (the default) `open` then refreshes the charts older than the schedule's `every_minutes` (or never run), as the caller. A dashboard with no schedule has nothing due. An app that wants an instant open passes `False` and refreshes the ids in `view.due`. |
+| **Only what is due** | A chart is due when it has no stored result (a new dashboard, or one whose filters changed, or a chart that was refused and may now be read) or, under an active schedule, one older than `every_minutes`. With `refresh_due=True` (the default) `open` then refreshes the due charts, as the caller. An app that wants an instant open passes `False` and refreshes the ids in `view.due`. A run that fails, waits for approval or stops at a cap stores nothing, so the chart is tried again at the next `open`. |
 | **`needs_fixing`** | A stored plan that no longer validates (a column was dropped), or no longer parses, is not repaired by a model. The chart is `needs_fixing` with the validator's message and no rows, and the other charts keep working. Fixing it is a conversation turn: [`replace_plan`](#building-in-chat). |
 | **Cost guard** | A hook that wants a person's yes makes the chart `needs_approval`: it is not run, keeps its last result, and the request is in the run's `approvals_needed`. Pass an `Approval` for it to a **manual** `refresh(approvals=[...])`. `open` and a schedule never approve. |
 | **Caps** | A chart stopped at a cap (`stopped`) ends the refresh; the rest are `stopped` too and keep their last result. |
@@ -219,13 +219,24 @@ board, run = engine.dashboards.generate("sales", user_context=me)          # sav
 engine.dashboards.suggest_questions("sales", user_context=me, n=5)         # the first five questions, nothing run
 ```
 
-**What it reads.** Each column gets a role from the indexed snapshot alone (no query): what the schema proves (a
-key is an *identifier*, a date type a *date*), then name and statistics rules (`money`, `quantity`,
-`enum`, a date held as text), and a role in `glossary.yaml` for that column wins over both. The dashboard reads
-them as a **measure** (`money`, `quantity`, on a number column), a **time** (`date`), a **dimension** (`enum`, or a
-text column with 2 to `charts.max_categories` (20) distinct values) or an **identifier**, which is never
-charted. A rule's guess only picks a chart; it is never sent to a model. Only the tables **you** can read are
-looked at: a table your roles deny is never charted or run.
+**What it reads.** Each column gets a role from the indexed snapshot alone (no query): what the schema proves (a key
+is an *identifier*, a date type a *date*), then name and statistics rules (`money`, `quantity`, `enum`, a date held
+as text), and a role in `glossary.yaml` for that column wins over both, except that a key is never a measure or a
+dimension (a date-typed key the glossary calls a `date` is still a time). The dashboard reads them as a **measure**
+(`money`, `quantity`, on a number column), a **time** (`date`), a **dimension** (`enum`, or a text column with 2 to
+`charts.max_categories` (20) distinct values) or an **identifier**, which is never charted. A rule's guess only
+picks a chart; it is never sent to a model. Only the tables **you** can read are looked at: a table your roles deny
+is never charted or run.
+
+**What it skips.** The column statistics rule out charts that would say nothing:
+
+- A column is no dimension when more than 20% of it is empty, when it holds one value, when it has more than half as
+  many different values as the table has rows (not checked when the row count is unknown), or when its name has the
+  word `email`, `phone`, `fax` or `address`. These also narrow the columns the [guided builder](#the-guided-builder)
+  offers.
+- The starter groups only by text and yes/no columns: a coded number (0/1, 1 to 5) is not drawn as bars.
+- A price per unit (the word `price` or `rate` in the name, without `total` or `amount`) is not added up.
+- A table made only of keys (a link table) is not the subject of "Number of".
 
 **What it builds.** Four templates fill typed plans in code (the questions use the columns' names, humanised):
 
@@ -233,13 +244,16 @@ looked at: a table your roles deny is never charted or run.
 |---|---|---|---|
 | Key totals | "How many rows are in orders?"; "What is the total revenue?" | big number | 4 |
 | Trends | "What is the total revenue by month over the last 12 months of data?" | line | 2 |
-| Top N | "Which 10 customers have the highest total revenue?" | bar | 2 |
+| Top N | "Which 10 status have the highest total revenue?" | bar | 2 |
 | Distributions | "How many orders rows are there per status?" (at most 12 values) | bar | 2 |
 
 Tables rank by row count, then by how many measures they have; measures by their non-null share; dimensions by
 distinct count (fewer first); ties break by name. So **the same snapshot and glossary always give the same
-dashboard**. With no measure there are only row counts and distributions. The size is `max_tiles` (else
-`dashboards.max_tiles`, 10).
+dashboard**. A measure called `Total` takes its table's name ("Invoice total"), one whose name starts with "total"
+gets no second "total", and a measure whose total would read like another measure of the table is the "sum of" its
+name. Two charts that would share a title or a question both end "in" and the table's name (with the schema when the
+table names match too), in the title and the question. With no measure there are only row counts and distributions.
+The size is `max_tiles` (else `dashboards.max_tiles`, 10).
 
 **What it keeps.** Each chart is run as you, through the same path as any question (the `plan.after` hooks, the
 validator, the generator, the `execute.before` hooks such as the cost guard), with no model call. The ones whose
@@ -267,5 +281,5 @@ Each call publishes `dashboard.generated` (the counts, no titles) and the first 
 ## Configuration
 
 `dashboards:` in `nl2sql.yaml` (`max_tiles`, `min_refresh_minutes`, `schedule_identity_max_age_days`) is
-accepted; `max_tiles` is read by `generate` and `suggest_questions`, `min_refresh_minutes` by `set_schedule` and
+accepted; `max_tiles` is read by `generate`, `suggest_questions` and the guided builder, `min_refresh_minutes` by `set_schedule` and
 `schedule_identity_max_age_days` by the scheduler.

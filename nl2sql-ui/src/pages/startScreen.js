@@ -8,7 +8,7 @@
 // - anything else: no start screen.
 
 import { isAdmin } from "../lib/caller.js";
-import { withStep } from "../dashboards/generate.js";
+import { withStep } from "../shared/ui/jobProgress.js";
 import { DOCS } from "./home.js";
 
 export const SELF_HOST_GUIDE = `${DOCS}deployment/compose/`;
@@ -30,7 +30,7 @@ export function startView(meta, caller) {
 }
 
 // Try the demo on an empty project: start the job and follow it to its end. `api` is `{startDemo(), follow(id,
-// onStep, signal)}` (api/meta.js, api/jobs.js). `onJob(job)` hears the queued job, each step and the finished one.
+// onStep, signal)}` (shared/api/meta.js, shared/api/jobs.js). `onJob(job)` hears the queued job, each step and the finished one.
 // Resolves `{done: true}` or `{cancelled: true}`; a failed job throws its message and fix.
 export async function demoFlow(api, { onJob = () => {}, signal } = {}) {
   let job = await api.startDemo();

@@ -16,9 +16,7 @@ if TYPE_CHECKING:
     from nl2sql.approvals.api import Approvals
     from nl2sql.chat.facade import ChatToolsAPI, ConversationsAPI
     from nl2sql.api.curated_api import CuratedAPI
-    from nl2sql.api.answers_api import AnswersAPI
-    from nl2sql.api.dashboards_api import DashboardsAPI
-    from nl2sql.api.workspaces_api import WorkspacesAPI
+    from nl2sql.dashboards.facade import AnswersAPI, DashboardsAPI, WorkspacesAPI
     from nl2sql.api.datasource_api import DatasourcesAPI
     from nl2sql.api.evals_api import EvalsAPI
     from nl2sql.api.events_api import EventsAPI
@@ -233,7 +231,7 @@ class NL2SQL:
     def workspaces(self) -> "WorkspacesAPI":
         """The folders dashboards live in: ``create``, ``rename``, ``list``, ``delete``. Every method takes the
         caller."""
-        from nl2sql.api.workspaces_api import WorkspacesAPI
+        from nl2sql.dashboards.facade import WorkspacesAPI
 
         return WorkspacesAPI(self._runtime)
 
@@ -242,7 +240,7 @@ class NL2SQL:
         """Dashboards: ``get``, ``list``, ``open``, ``refresh``, ``edit`` and the named edits, ``pin``, ``move``,
         ``delete``, ``generate``, ``filter_values``, ``suggest_questions``, ``run_scheduled``. Every method
         takes the caller, except ``run_scheduled``."""
-        from nl2sql.api.dashboards_api import DashboardsAPI
+        from nl2sql.dashboards.facade import DashboardsAPI
 
         return DashboardsAPI(self._runtime)
 
@@ -250,7 +248,7 @@ class NL2SQL:
     def answers(self) -> "AnswersAPI":
         """A person's saved answers: ``save`` (rates the run up and files its proposal), ``list``, ``get``,
         ``delete``, ``run``. Every method takes the caller; an answer is its owner's alone."""
-        from nl2sql.api.answers_api import AnswersAPI
+        from nl2sql.dashboards.facade import AnswersAPI
 
         return AnswersAPI(self._runtime)
 

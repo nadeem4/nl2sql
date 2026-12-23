@@ -8,12 +8,12 @@ import { sampleQuestion } from "./pages/home.js";
 import { onReplay } from "./pages/pipeline.js";
 import { retrievalOptions } from "./pages/retrieval.js";
 import { listApprovals } from "./shared/api/approvals.js";
-import { getAbout, getInspectDefaults, getMeta } from "./api/meta.js";
+import { getAbout, getInspectDefaults, getMeta } from "./shared/api/meta.js";
 import { callerOf, isAdmin } from "./lib/caller.js";
 import { toDecide } from "./shared/lib/approval.js";
 import { needsKey } from "./shared/lib/firstRun.js";
 import { modeStatus } from "./pages/status.js";
-import { readKeys, writeKeyFor } from "./lib/hostedKey.js";
+import { readKeys, writeKeyFor } from "./shared/lib/hostedKey.js";
 import { readModels, writeModel } from "./lib/hostedModels.js";
 import {
   createRouter, hashFor, indicatorTransform, navItems, pageFor, routeFromHash, swapView,
@@ -25,7 +25,7 @@ const Chat = lazy(() => import("./features/chat/index.js"));
 const Approvals = lazy(() => import("./pages/Approvals.jsx"));
 
 const STUB_PAGES = {
-  dashboards: lazy(() => import("./pages/Dashboards.jsx")),
+  dashboards: lazy(() => import("./features/dashboards/index.js")),
   connect: lazy(() => import("./pages/Connect.jsx")),
   knowledge: lazy(() => import("./pages/Knowledge.jsx")),
   evals: lazy(() => import("./pages/Evals.jsx")),

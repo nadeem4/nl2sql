@@ -1,10 +1,12 @@
-"""Dashboards: a titled set of charts in a workspace, each keeping the typed plan that produced it.
+"""Dashboards and saved answers. A dashboard is a titled set of charts in a workspace, each keeping the typed plan
+that produced it.
 
-These are the shapes; ``engine.workspaces`` and ``engine.dashboards`` fill them. In the
+These are the shapes; ``engine.workspaces``, ``engine.dashboards`` and ``engine.answers`` fill them. In the
 code a chart's slot is a ``Tile``: "chart" and "tile" mean the same thing.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
@@ -177,7 +179,7 @@ class DashboardView(StrictModel):
     dashboard: Dashboard
     runs: List[TileRun] = Field(default_factory=list)  # the stored results, after the access check
     refreshed_at: Optional[datetime] = None  # the oldest ``at`` among the runs
-    due: List[str] = Field(default_factory=list)  # tile ids older than the schedule that were not refreshed
+    due: List[str] = Field(default_factory=list)  # tile ids never run or older than the schedule, not refreshed here
 
 
 class DashboardInfo(StrictModel):
@@ -188,6 +190,44 @@ class DashboardInfo(StrictModel):
     tiles: int
     refreshed_at: Optional[datetime] = None
     updated_at: datetime
+
+
+@dataclass(frozen=True)
+class TileProgress:
+    """One chart's step in ``engine.dashboards.generate``, handed to its ``on_tile`` callback after the chart ran.
+
+    ``status`` is the chart's run status (``ok``, ``error``, ...); ``done`` of ``total`` counts the charts the
+    starter chose, so the caller can draw a bar without knowing how many that is.
+    """
+
+    title: str
+    status: str
+    done: int
+    total: int
+
+
+class SavedAnswer(StrictModel):
+    """One answer its owner kept: the question and the typed plan that answered it. No rows and no SQL text are
+    stored; a re-run builds both again under the viewer's scope."""
+
+    id: str
+    tenant_id: Optional[str] = None
+    user_id: Optional[str] = None  # the owner; nobody else reads it, an admin included
+    question: str
+    datasource_id: str
+    plan: ChartPlan
+    chart: ChartChoice = "auto"
+    created_at: datetime  # UTC
+    trace_id: str  # the run it came from
+
+
+class SaveReport(StrictModel):
+    """What ``engine.answers.save`` did. The answer is always saved; the proposal may not be filed."""
+
+    answer: SavedAnswer
+    proposed: bool  # a ``verified_query`` proposal is in the review queue for this run
+    proposal_id: Optional[str] = None
+    not_proposed_reason: Optional[str] = None  # why not: ``skip_reason``'s word (``verified``, ``multiple_statements``, ...), or ``no_trace``
 
 
 # ---------------------------------------------------------------- edits

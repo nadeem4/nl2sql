@@ -364,6 +364,13 @@ class Runtime:
             self.ds_registry.register_datasource(datasource)
             self._config = config
 
+    def dialect_of(self, datasource_id: str) -> Optional[str]:
+        """The datasource's dialect name, or None while it is unavailable."""
+        try:
+            return self.ds_registry.get_dialect(datasource_id)
+        except ValueError:
+            return None
+
     def remove_datasource(self, datasource_id: str) -> None:
         """Takes ``datasource_id`` out of routing and ``config``, and closes its adapter's pool.
 

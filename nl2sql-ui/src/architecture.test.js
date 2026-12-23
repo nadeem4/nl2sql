@@ -11,11 +11,6 @@ const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
 // Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
-  "dashboards": "dashboards",
-  "answers": "dashboards",
-  "api/answers.js": "dashboards",
-  "api/dashboards.js": "dashboards",
-  "pages/Dashboards.jsx": "dashboards",
   "pages/Approvals.jsx": "approvals",
   "connect": "connect",
   "api/connect.js": "connect",
@@ -40,10 +35,6 @@ const LEGACY_FOLDERS = {
   "pages/Retrieval.jsx": "retrieval",
   "pages/retrieval.js": "retrieval",
   "lib": "shared",
-  "api/jobs.js": "shared",
-  "api/meta.js": "shared",
-  "components/JobProgress.jsx": "shared",
-  "components/jobProgress.js": "shared",
   "components/PageStub.jsx": "shared",
   "pages/status.js": "app",
   "pages/Trace.jsx": "app",
@@ -52,15 +43,9 @@ const LEGACY_FOLDERS = {
 const LEGACY_UI_IMPORTS = [
   "pages/Knowledge.jsx -> api/connect.js",
   "pages/Pipeline.jsx -> pages/home.js",
-  "pages/startScreen.js -> dashboards/generate.js",
 ];
 
 const COMPONENTS_CALLING_A_CLIENT = [
-  "answers/MyAnswers.jsx",
-  "dashboards/Builder.jsx",
-  "dashboards/Filters.jsx",
-  "dashboards/Generate.jsx",
-  "dashboards/Workspaces.jsx",
   "knowledge/Drift.jsx",
   "knowledge/Proposals.jsx",
   "pages/StartScreen.jsx",

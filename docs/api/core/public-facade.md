@@ -224,8 +224,8 @@ reason=None)`. The asker's re-run names a granted id in `approvals=` of `run_que
 ### Saved answers
 
 `engine.answers` keeps a person's own answers: `save(*, trace_id, conversation_id, step, user_context, note=None)`,
-`list(*, user_context, datasource_id=None)`, `get(id, *, user_context)`, `delete(id, *, user_context)` and
-`run(id, *, user_context, llm_override=None, approvals=None)`. See [Saved answers](answers.md).
+`list(*, user_context, datasource_id=None)`, `get(answer_id, *, user_context)`, `delete(answer_id, *, user_context)` and
+`run(answer_id, *, user_context, llm_override=None, approvals=None)`. See [Saved answers](answers.md).
 
 ### Storage
 

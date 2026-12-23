@@ -15,7 +15,7 @@ from .public_api import NL2SQL
 # import engine submodules.
 _EXPORTS = {
     "nl2sql.api.query_api": ("QueryResult", "AnswerSource", "SubQueryResult", "RowSample"),
-    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "IndexProgress", "TileProgress", "Candidate", "ApiKey"),
+    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "IndexProgress", "Candidate", "ApiKey"),
     # Schema drift (engine.index.check, versions, diff).
     "nl2sql.schema.drift": ("DriftReport", "SchemaVersionInfo"),
     "nl2sql.schema.impact": ("DriftImpact",),
@@ -38,7 +38,6 @@ _EXPORTS = {
                              "NotIndexed", "NoTiles", "WorkspaceNotEmpty",
                              "ScheduleTooFrequent", "SecretValueInConfig", "ConnectionInvalid",
                              "AnswerNotFound", "AnswerLimitReached", "NotSavable"),
-    "nl2sql.answers.models": ("SavedAnswer", "SaveReport"),
     "nl2sql.dashboards.run": ("DashboardBusy",),
     "nl2sql.feedback.corrections": ("CorrectionRefused",),
     "nl2sql.llm.request_key": ("MissingProviderKey",),
@@ -82,7 +81,8 @@ _EXPORTS = {
                                     "ConversationInfo"),
     "nl2sql.charts.spec": ("ChartSpec", "ChartData", "Encoding", "ColumnKind"),
     "nl2sql.charts.diagram": ("diagram_for",),
-    "nl2sql.dashboards.models": ("Workspace", "Dashboard", "DashboardInfo", "DashboardView", "DashboardRun", "Tile",
+    "nl2sql.dashboards.models": ("SavedAnswer", "SaveReport", "TileProgress",
+                                 "Workspace", "Dashboard", "DashboardInfo", "DashboardView", "DashboardRun", "Tile",
                                  "TileRun", "TileLayout", "ChartPlan", "StoredQuery", "DashboardFilter", "Schedule",
                                  "ScheduleIdentity", "SkippedTile", "StepRef", "TileArrangement", "DashboardEdit",
                                  "RenameDashboard", "RenameTile", "SetTileChart", "RemoveTile", "Arrange",

@@ -754,6 +754,13 @@ def test_the_run_query_scan_sees_a_call_that_may_replan_or_write_prose():
     assert _run_query_problems("api.run_query(q, plan=p, answer=False)") == []
 
 
+def test_the_dashboards_service_does_not_load_the_builder():
+    """The guided builder loads the model layer, so it is imported on first use."""
+    code = "import sys, nl2sql.dashboards.service; sys.exit('nl2sql.dashboards.builder' in sys.modules)"
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+
+
 def test_dashboards_make_no_model_call():
     """A refresh re-runs stored plans and costs no tokens: ``nl2sql/dashboards/`` imports no LLM
     client, callback or provider, and every ``run_query`` call in it passes ``plan=`` and ``answer=False``, so a
@@ -1068,12 +1075,12 @@ def test_knowledge_read_methods_require_a_caller():
 CONVERSATION_CALLER_METHODS = {
     ("chat/facade.py", "ConversationsAPI"): ("user_context", (
         "start", "ask", "stream", "retry", "tool", "ask_only", "report", "get", "list", "delete")),
-    ("api/workspaces_api.py", "WorkspacesAPI"): ("user_context", ("create", "rename", "list", "delete")),
-    ("api/dashboards_api.py", "DashboardsAPI"): ("user_context", (
+    ("dashboards/facade.py", "WorkspacesAPI"): ("user_context", ("create", "rename", "list", "delete")),
+    ("dashboards/facade.py", "DashboardsAPI"): ("user_context", (
         "get", "list", "open", "refresh", "edit", "rename", "rename_tile", "set_tile_chart", "remove_tile",
         "arrange", "set_filters", "set_schedule", "move", "pin", "delete", "generate", "filter_values",
         "suggest_questions", "create_draft", "builder_options", "propose_tiles", "build")),
-    ("api/answers_api.py", "AnswersAPI"): ("user_context", ("save", "list", "get", "delete", "run")),
+    ("dashboards/facade.py", "AnswersAPI"): ("user_context", ("save", "list", "get", "delete", "run")),
     ("api/api_keys_api.py", "ApiKeysAPI"): ("by", ("create", "list", "revoke")),
     ("api/datasource_api.py", "DatasourcesAPI"): ("user_context", ("diagram",)),
 }
@@ -1084,7 +1091,7 @@ CONVERSATION_WRITERS = {("api/datasource_api.py", "DatasourcesAPI"): ("by", ("sa
 CONVERSATION_WITHOUT_A_CALLER = {
     ("chat/facade.py", "ChatToolsAPI"): ("list",),
     ("api/api_keys_api.py", "ApiKeysAPI"): ("verify", "check", "record_denied"),
-    ("api/dashboards_api.py", "DashboardsAPI"): ("run_scheduled",),
+    ("dashboards/facade.py", "DashboardsAPI"): ("run_scheduled",),
 }
 
 
@@ -1459,7 +1466,7 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
 
 # ``api`` is not a feature: it holds the facades that have not moved into theirs, and is checked the same way.
 FEATURE_PACKAGES = (
-    "chat", "clarify", "approvals", "dashboards", "answers", "charts", "datasources",
+    "chat", "clarify", "approvals", "dashboards", "charts", "datasources",
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
     "feedback", "explain", "api",
 )
@@ -1469,33 +1476,22 @@ NON_FEATURE_PACKAGES = (
 )
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
-    "api/answers_api.py", "api/api_keys_api.py",
-    "api/curated_api.py", "api/dashboards_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
+    "api/api_keys_api.py", "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
     "api/feedback_api.py", "api/indexing_api.py", "api/knowledge_api.py", "api/llm_api.py", "api/policy_api.py",
     "api/proposals_api.py", "api/query_api.py", "api/results_api.py", "api/storage_api.py", "api/traces_api.py",
-    "api/types.py", "api/workspaces_api.py",
+    "api/types.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
-    "answers/service.py", "api/api_keys_api.py", "api/feedback_api.py", "api/proposals_api.py", "api/storage_api.py",
-    "approvals/api.py", "dashboards/api.py", "dashboards/run.py", "feedback/corrections.py",
+    "api/api_keys_api.py", "api/feedback_api.py", "api/proposals_api.py", "api/storage_api.py",
+    "approvals/api.py", "feedback/corrections.py",
     "indexing/health.py", "indexing/orchestrator.py", "indexing/rebuild.py", "indexing/retrieval.py",
     "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "public_api.py", "review/accept.py",
     "review/queue.py", "runtime.py", "schema/drift.py",
 }
 
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
-    "answers.models": ("dashboards.models",),
-    "answers.service": (
-        "api.feedback_api", "api.query_api", "dashboards.edits", "dashboards.filters",
-        "dashboards.models", "dashboards.run",
-    ),
-    "api.answers_api": ("answers.models", "answers.service", "dashboards.models"),
     "api.api_keys_api": ("policies.keys",),
-    "api.dashboards_api": (
-        "approvals.api", "dashboards.api", "dashboards.builder",
-        "dashboards.models", "dashboards.roles",
-    ),
     "api.datasource_api": (
         "charts.diagram", "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
         "review.curated_file", "review.models", "schema.view", "tracing.trace",
@@ -1523,7 +1519,6 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     ),
     "api.results_api": ("charts.choose", "charts.spec"),
     "api.traces_api": ("tracing.document", "tracing.replay"),
-    "api.workspaces_api": ("dashboards.models", "dashboards.store", "dashboards.workspaces"),
     "charts.diagram": ("api.query_api",),
     "chat.agent": ("api.query_api",),
     "chat.models": ("api.query_api",),
@@ -1531,14 +1526,14 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "chat.store": ("api.query_api",),
     "clarify.choice": ("review.queue",),
     "clarify.models": ("explain.models",),
-    "dashboards.api": (
-        "answers.service", "api.curated_api", "api.types",
-    ),
-    "dashboards.builder": ("answers.service", "api.curated_api", "api.types", "knowledge.resolve"),
+    "dashboards.answers": ("api.feedback_api", "api.query_api"),
+    "dashboards.builder": ("api.curated_api", "knowledge.resolve"),
     "dashboards.edits": ("charts.choose", "charts.spec"),
+    "dashboards.facade": ("api.query_api",),
     "dashboards.models": ("charts.spec",),
     "dashboards.roles": ("knowledge.resolve", "profiler.roles"),
     "dashboards.run": ("api.query_api", "api.results_api", "charts.spec"),
+    "dashboards.service": ("api.curated_api",),
     "datasources.discovery": ("api.types",),
     "evaluation.records": ("schema.fingerprint",),
     "evaluation.run": ("api.query_api", "knowledge.scope"),
@@ -1557,7 +1552,7 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "knowledge.yaml_source": ("review.models",),
     "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
     "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
-    "review.queue": ("api.knowledge_api", "dashboards.templates", "policies.scope"),
+    "review.queue": ("api.knowledge_api", "policies.scope"),
     "schema.drift": ("tracing.trace",),
     "schema.impact": ("datasources.models", "knowledge.scope"),
     "tracing.replay": ("api.query_api", "knowledge.scope"),

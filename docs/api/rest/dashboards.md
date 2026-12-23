@@ -18,7 +18,7 @@ those exist only in chat, and dashboards stay private.
 | Route | Does |
 |---|---|
 | `GET /api/v1/dashboards` | The caller's dashboards, newest first. Query `workspace_id` and `status` (`saved`, the default, or `draft`). Returns `DashboardInfo[]`. |
-| `GET /api/v1/dashboards/{id}` | Opens one: a `DashboardView` with the stored `TileRun`s, `refreshed_at` and `due`. It only reads. Nothing is refreshed and no query runs; call the refresh route for the charts in `due`. A chart the caller can no longer read is `denied`, one whose plan no longer validates is `needs_fixing`, both with no rows. |
+| `GET /api/v1/dashboards/{id}` | Opens one: a `DashboardView` with the stored `TileRun`s, `refreshed_at` and `due`. It only reads. Nothing is refreshed and no query runs; call the refresh route for the charts in `due`: those with no stored result and, under an active schedule, those older than it. A chart the caller can no longer read is `denied`, one whose plan no longer validates is `needs_fixing`, both with no rows. |
 | `POST /api/v1/dashboards/{id}/refresh` | Re-runs the stored plans as the caller. Body `{tile_id?, filters?, approval_ids?}`, all optional. `tile_id` limits it to one chart; `filters` maps a filter id to its values and the result is returned, never stored; `approval_ids` are request ids of approvals granted through `/approvals`. Returns a `DashboardRun`. Synchronous: it makes no model call. A dashboard someone else is refreshing is a `409`; an id in `approval_ids` that is unknown, waiting, denied or expired is a `404` and nothing runs. |
 | `GET /api/v1/dashboards/{id}/filters/{filter_id}/values` | The distinct values of an `in` filter's column, or `[min, max]` of a `between` one, as the caller may read them. Query `limit` (1 to 1,000, default 100). Returns a list. |
 | `PUT /api/v1/dashboards/{id}/title` | Body `{title}`. Returns the `Dashboard`. |
@@ -51,7 +51,8 @@ datasource with nothing to chart a `422` `NO_TILES`, both as the job's `error`.
 
 ## Build a dashboard from chosen tiles
 
-The guided builder is three calls. None runs a tile; the job does.
+The guided builder is three calls. The last starts a job that answers the new questions and saves the dashboard;
+`POST /api/v1/dashboards/{id}/refresh` then fills its charts.
 
 `GET /api/v1/dashboard-builder/options?datasource_id=chinook` returns what the caller may tick, with no model call:
 
