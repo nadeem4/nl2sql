@@ -29,6 +29,7 @@
 .dash-new { margin-top: var(--sp-3); }
 .dash-new .index-rebuild { margin: 0; }
 .dash-ready { font-size: var(--fs-2); color: var(--ink-2); }
+.dash-ready[data-kind="error"] { color: var(--fault); }
 
 .dash-input {
   min-width: 0; flex: 1; padding: 5px 10px; font-size: var(--fs-2); background: var(--raised);
@@ -72,13 +73,15 @@
 .dash-edit-row { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .dash-edit-row .inspect-close { margin-left: 0; }
 
+@media (max-width: 1150px) {
+  .dash-tile .chart-big strong { font-size: 28px; }
+}
 @media (max-width: 999px) {
   .dash { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
   .dash-side { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); border: 0; padding: 0; }
   .dash-fold { display: flex; }
   .dash-side-body { grid-column: 1 / -1; }
   .dash-side-body:not([data-open]) { display: none; }
-  .dash-tile .chart-big strong { font-size: 28px; }
 }
 @media (max-width: 719px) {
   .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }

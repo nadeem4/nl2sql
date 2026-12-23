@@ -1,6 +1,6 @@
 import React from "react";
 import Chart from "../../shared/ui/outputs/Chart.jsx";
-import { cellStyle } from "./layout.js";
+import { cellStyle, minWidth } from "./layout.js";
 import { ageLabel, tileState } from "./tile.js";
 import TileEdit from "./Edit.jsx";
 
@@ -35,8 +35,8 @@ export default function Tile({ tile, run, place, half, busy, now, filtered, edit
     <section className="dash-tile" style={cellStyle(place)} data-narrow={half ? "half" : undefined} aria-label={tile.title}
       aria-busy={busy || undefined}>
       <h3>{tile.title}</h3>
-      {edit && <TileEdit tile={tile} busy={busy} {...edit} />}
-      {state.kind === "chart" ? <Chart spec={state.spec} compact foot={stamp} /> : (
+      {edit && <TileEdit tile={tile} busy={busy} minWidth={minWidth(state.spec?.kind)} {...edit} />}
+      {state.kind === "chart" ? <Chart key={state.spec.kind} spec={state.spec} compact foot={stamp} /> : (
         <>
           <Note state={state} busy={busy} onRefresh={onRefresh} onRemove={onRemove} />
           {stamp && <p className="chart-foot">{stamp}</p>}

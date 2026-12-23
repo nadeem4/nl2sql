@@ -7,7 +7,7 @@ export default function Grid({ dashboard, runs, refreshing, editing, now, filter
   const places = useMemo(() => placeTiles(dashboard.tiles), [dashboard.tiles]);
   const ordered = useMemo(() => order(dashboard.tiles), [dashboard.tiles]);
   const sequence = ordered.map((i) => i.id);
-  const halves = narrowHalves(ordered);
+  const halves = narrowHalves(ordered, (id) => runs.get(id)?.chart?.kind);
   if (!dashboard.tiles.length) return <p className="page-note">This dashboard has no charts.</p>;
   const tiles = [...dashboard.tiles].sort((a, b) => sequence.indexOf(a.id) - sequence.indexOf(b.id));
   return (

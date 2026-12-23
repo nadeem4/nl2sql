@@ -6,7 +6,7 @@ const running = (job) => job && ["queued", "running"].includes(job.status);
 
 // Builds a starter dashboard for a datasource from what the project already knows; no model is called. The job is
 // followed here, and `onDone` is told when the new dashboard is saved.
-export default function Generate({ api, workspaces, selected, onDone }) {
+export default function Generate({ api, workspaces, selected, onDone, onFail }) {
   const [sources, setSources] = useState(null);
   const [datasourceId, setDatasourceId] = useState("");
   const [title, setTitle] = useState("");
@@ -37,7 +37,10 @@ export default function Generate({ api, workspaces, selected, onDone }) {
       const out = await promise;
       if (out.hash) onDone(out);
     } catch (err) {
-      if (err.name !== "AbortError") setFault(describeGenerateError(err));
+      if (err.name === "AbortError") return;
+      const message = describeGenerateError(err);
+      setFault(message);
+      onFail(message);
     }
   };
 

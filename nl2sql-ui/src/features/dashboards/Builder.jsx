@@ -32,7 +32,7 @@ function Chips({ label, items, chosen, onToggle, disabled }) {
 
 // A four-step panel that makes a dashboard from the questions a person picks or describes: sources, chips, a list of
 // tiles to tick and reword, then a build job that answers each tile as the viewer. Generate (no model) stays beside it.
-export default function Builder({ api, workspaces, selected, onDone, onOpen }) {
+export default function Builder({ api, workspaces, selected, onDone, onFail, onOpen }) {
   const [step, setStep] = useState("sources");
   const [state, setState] = useState(emptyState(""));
   const [datasources, setDatasources] = useState(null);
@@ -114,7 +114,10 @@ export default function Builder({ api, workspaces, selected, onDone, onOpen }) {
         else close();
       }
     } catch (e) {
-      if (e.name !== "AbortError") setFault(describeBuilderError(e, "build"));
+      if (e.name === "AbortError") return;
+      const message = describeBuilderError(e, "build");
+      setFault(message);
+      onFail(message);
     } finally {
       setBusy(false);
     }

@@ -162,7 +162,7 @@ function ChartCard({ spec, compact, foot }) {
       {model ? (
         <div className="chart-body" role="img" aria-label={label}>
           {model.kind === "big_number" && (
-            <p className="chart-big"><strong>{model.text}</strong><span title={model.full}>{model.label}</span></p>
+            <p className="chart-big"><strong title={compact ? model.full : undefined}>{model.text}</strong><span title={model.full}>{model.label}</span></p>
           )}
           {model.kind === "line" && <Lines model={model} />}
           {model.kind === "bar" && <Bars model={model} />}

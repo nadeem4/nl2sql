@@ -19,7 +19,7 @@ import Workspaces from "./Workspaces.jsx";
 import { activeCount, refreshBody, setValues } from "./filters.js";
 import { openDashboardFlow, runAgain } from "./flow.js";
 import { arrangeBody, order, resize, shift } from "./layout.js";
-import { afterJob } from "./page.js";
+import { afterFailure, afterJob, skippedNote } from "./page.js";
 import { oldestAt, refreshedLabel, tileState } from "./tile.js";
 
 // Dashboards and workspaces. A dashboard is built in chat and pinned whole; this page opens it with its stored
@@ -57,7 +57,7 @@ export default function Dashboards({ param }) {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [target, setTarget] = useState("");
-  const [ready, setReady] = useState(null);
+  const [notice, setNotice] = useState(null);
   const live = useRef(0);
   const wanted = useRef(null);
   // A job's callbacks outlive the render that started it, so they read what is on screen now from here.
@@ -124,10 +124,12 @@ export default function Dashboards({ param }) {
   const open = (hash) => { window.location.hash = hash; };
   const jobDone = (out) => {
     const next = afterJob(openId.current, out);
-    if (next && next.ready) setReady(next.ready);
+    setNotice((next && next.ready) || null);
     if (next && next.open) open(next.open);
     loadSide(chosenWorkspace.current).catch(fail);
   };
+
+  const jobFailed = (message) => setNotice(afterFailure(openId.current, message));
 
   // Open the dashboard in the address bar.
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function Dashboards({ param }) {
     setPanel(null);
     setError(null);
     setBusy(false);
-    setReady((prev) => (prev && prev.id === param ? null : prev));
+    setNotice((prev) => (prev && (prev.id === param || (prev.failed && !param)) ? null : prev));
     if (param) load(param, token);
     return () => { live.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,11 +270,14 @@ export default function Dashboards({ param }) {
         onCreate={createWorkspace} onRename={renameWorkspace} onDelete={deleteWorkspace}
         onChanged={(id) => loadSide(id || selected)} onError={fail} />
       <section className="dash-main" aria-live="polite">
-        {param && ready && <p className="dash-ready">New dashboard ready: <a href={ready.hash}>{ready.title}</a></p>}
+        {notice && notice.failed && <p className="dash-ready" data-kind="error">The new dashboard could not be made: {notice.failed}</p>}
+        {notice && notice.hash && (
+          <p className="dash-ready">New dashboard ready: <a href={notice.hash}>{notice.title}</a>. {param && skippedNote(notice.skipped)}</p>
+        )}
         {/* Hidden, not unmounted, so a running job keeps being followed. */}
         <div className="dash-tools" hidden={Boolean(param)}>
-          <Generate api={generateApi} workspaces={workspaces} selected={selected} onDone={jobDone} />
-          <Builder api={builderApi} workspaces={workspaces} selected={selected} onDone={jobDone} onOpen={open} />
+          <Generate api={generateApi} workspaces={workspaces} selected={selected} onDone={jobDone} onFail={jobFailed} />
+          <Builder api={builderApi} workspaces={workspaces} selected={selected} onDone={jobDone} onFail={jobFailed} onOpen={open} />
           <MyAnswers onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
         </div>
         <Notice error={error} />

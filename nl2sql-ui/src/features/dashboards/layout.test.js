@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { arrangeBody, cellStyle, narrowHalves, order, pack, placeTiles, resize, shift } from "./layout.js";
+import { arrangeBody, cellStyle, minWidth, narrowHalves, order, pack, placeTiles, resize, shift } from "./layout.js";
 
 const view = JSON.parse(readFileSync(new URL("./fixtures/DashboardView.json", import.meta.url), "utf8"));
 const tile = (id, x, y, w, h) => ({ id, layout: { x, y, w, h } });
@@ -71,4 +71,11 @@ test("on a phone tiles one column wide go two in a row, and the last of an odd r
   const items = (widths) => widths.map((w, i) => ({ id: `t${i}`, w }));
   assert.deepEqual([...narrowHalves(items([1, 1, 1, 4, 1, 1, 2, 1]))], ["t0", "t1", "t4", "t5"]);
   assert.deepEqual([...narrowHalves(items([2, 1, 1]))], ["t1", "t2"]);
+});
+
+test("a line or bar chart needs two columns, so on a phone it keeps the full row", () => {
+  assert.deepEqual(["line", "bar", "big_number", "table", undefined].map(minWidth), [2, 2, 1, 1, 1]);
+  const kinds = { a: "big_number", b: "bar", c: "big_number", d: "big_number" };
+  const items = Object.keys(kinds).map((id) => ({ id, w: 1 }));
+  assert.deepEqual([...narrowHalves(items, (id) => kinds[id])], ["c", "d"]);
 });
