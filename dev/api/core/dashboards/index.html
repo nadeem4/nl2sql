@@ -6339,9 +6339,9 @@ dashboard as its stored owner. Another owner's workspace or dashboard is <code>W
   no other error; otherwise the check's result (<code>denied</code>, <code>needs_fixing</code>, <code>error</code>, ...) without rows. A denial
   wins: a chart with one query refused, or one a hook dropped, is <code>denied</code>. A result another process stored after
   the check is not served; the chart stays in <code>due</code>. With
-  <code>refresh_due</code> and an active schedule, the charts with no result or one older than the schedule are then refreshed
-  (<code>trigger="open"</code>, as the caller, never approving); <code>due</code> lists the ids still due (an app that passed <code>False</code>, a chart waiting for
-  approval, or a dashboard another process is refreshing).</li>
+  <code>refresh_due</code> the charts that are due are then refreshed (<code>trigger="open"</code>, as the caller, never approving): those
+  with no stored result (or a stored refusal that no longer applies) and, under an active schedule, those older than it. <code>due</code> lists the ids still due (an app
+  that passed <code>False</code>, a chart whose run failed, stopped at a cap or waits for approval, or a dashboard another process is refreshing).</li>
 <li><strong><code>refresh(dashboard_id, tile_id=None, approvals=())</code></strong> runs the stored plans of one chart or all, in layout
   order, as the caller, and stores each result (<code>TileRun</code>: <code>at</code>, <code>status</code>, the chart with its rows, the
   <code>column_kinds</code>, the plain-English <code>explanation</code>, the <code>error</code>). Statuses: <code>ok</code>, <code>empty</code>, <code>needs_fixing</code> (a plan
@@ -6413,8 +6413,8 @@ they offer are limited to what the caller's scope reaches.</p>
   afterwards). A question that cannot be answered is reported in <code>BuildReport.skipped</code> (<code>question</code>, <code>code</code>,
   <code>message</code>) and the rest are kept; nothing built raises <code>NoTiles</code>; a cancel or failure leaves nothing behind.
   With <code>time_column</code> a <code>between</code> filter on it is added. It then pins the draft, publishes <code>dashboard.generated</code>
-  and returns <code>BuildReport(dashboard, built, skipped)</code>. It does not run the charts: call <code>refresh</code> to fill
-  them, since <code>open</code> refreshes only under an active schedule. <code>on_tile</code> receives a <code>TileProgress</code> per tile.</li>
+  and returns <code>BuildReport(dashboard, built, skipped)</code>. It does not run the charts: the first <code>open</code> or a
+  <code>refresh</code> fills them. <code>on_tile</code> receives a <code>TileProgress</code> per tile.</li>
 <li><strong><code>engine.curated.list(*, user_context, datasource_id=None) -&gt; list[VerifiedQueryInfo]</code></strong> lists the verified
   queries the caller's scope reaches, with their parameters.</li>
 </ul>

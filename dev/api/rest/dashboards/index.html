@@ -6321,7 +6321,7 @@ those exist only in chat, and dashboards stay private.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/dashboards/{id}</code></td>
-<td>Opens one: a <code>DashboardView</code> with the stored <code>TileRun</code>s, <code>refreshed_at</code> and <code>due</code>. It only reads. Nothing is refreshed and no query runs; call the refresh route for the charts in <code>due</code>. A chart the caller can no longer read is <code>denied</code>, one whose plan no longer validates is <code>needs_fixing</code>, both with no rows.</td>
+<td>Opens one: a <code>DashboardView</code> with the stored <code>TileRun</code>s, <code>refreshed_at</code> and <code>due</code>. It only reads. Nothing is refreshed and no query runs; call the refresh route for the charts in <code>due</code>: those with no stored result and, under an active schedule, those older than it. A chart the caller can no longer read is <code>denied</code>, one whose plan no longer validates is <code>needs_fixing</code>, both with no rows.</td>
 </tr>
 <tr>
 <td><code>POST /api/v1/dashboards/{id}/refresh</code></td>
