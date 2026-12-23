@@ -12,8 +12,15 @@ export function numericColumns(columns, rows) {
   });
 }
 
-export function firstNumericColumn(columns, rows) {
-  return numericColumns(columns, rows).indexOf(true);
+const words = (name) =>
+  (name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) || []).map((w) => w.toLowerCase());
+
+// The column the magnitude bars go on: the first numeric one that is a measure
+// by its name. An id, a key or a year is a label, so its size says nothing.
+export function barColumn(columns, rows) {
+  return numericColumns(columns, rows).findIndex(
+    (numeric, j) => numeric && !words(columns[j]).some((w) => ["id", "key", "year"].includes(w))
+  );
 }
 
 // Each value as a share of the column's largest magnitude, so the longest bar

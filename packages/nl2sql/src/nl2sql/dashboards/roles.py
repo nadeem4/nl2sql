@@ -1,10 +1,12 @@
 """The columns of a datasource as the starter dashboard reads them.
 
 Three layers, no query and no model: derived roles (a key is an ``identifier``, a temporal type a
-``date``), then its proposed heuristics (``find_roles``), then what the glossary says, which wins. The dashboard then
+``date``), then its proposed heuristics (``find_roles``), then what the glossary says, which wins, except that a key
+is never a measure or a dimension (a temporal key the glossary calls a ``date`` is still a time). The dashboard then
 reads each role as a **measure** (``money``, ``quantity``), a **time** (``date``), a **dimension** (``enum``, or a
-text column with 2 to ``max_categories`` distinct values) or an **identifier** (never charted). Only tables the
-caller's scope reaches are read. A heuristic role nobody accepted only picks a tile; it is never sent to a model.
+text column with 2 to ``max_categories`` distinct values) or an **identifier** (never charted). A column that is mostly
+empty, holds one value, is close to unique or holds contact details is no dimension. Only tables the caller's scope
+reaches are read. A heuristic role nobody accepted only picks a tile; it is never sent to a model.
 """
 from __future__ import annotations
 
@@ -15,9 +17,13 @@ from nl2sql_sdk.knowledge import ColumnKnowledge, DatasourceKnowledge
 from nl2sql_sdk.schema import ColumnContract, SchemaSnapshot, TableContract
 
 from nl2sql.knowledge.resolve import derived_roles, resolve_column, table_label
+from nl2sql.names import words
 from nl2sql.profiler.roles import find_roles
 
 Allows = Callable[[Optional[str], str], bool]
+
+MAX_EMPTY = 0.2  # the share of nulls above which a column is no dimension
+CONTACT_WORDS = {"email", "phone", "fax", "address"}
 
 
 @dataclass(frozen=True)
@@ -73,6 +79,7 @@ def column_roles(source: Source) -> List[Table]:
         if not source.allows(ref.schema_name, ref.table_name):
             continue
         metadata = snapshot.metadata.tables.get(key)
+        rows = (metadata.row_count if metadata else None) or 0
         measures: List[Col] = []
         times: List[Col] = []
         dimensions: List[Col] = []
@@ -83,21 +90,31 @@ def column_roles(source: Source) -> List[Table]:
                       statistics.null_percentage if statistics else 0.0, statistics.max_value if statistics else None,
                       kind)
             glossary = said.get((contract.full_name, column.name.lower()))
-            role = (glossary.role if glossary else None) or derived.get(
-                f"{table_label(contract, snapshot)}.{column.name}") or proposed.get((contract.full_name, column.name))
+            proved = derived.get(f"{table_label(contract, snapshot)}.{column.name}")
+            stated = glossary.role if glossary else None
+            if proved == "identifier" and stated != "date":
+                role = proved
+            else:
+                role = stated or proved or proposed.get((contract.full_name, column.name))
             if role in ("money", "quantity") and kind == "number":
                 measures.append(col)
             elif role == "date" and kind == "temporal":
                 times.append(col)
-            elif role == "enum" or (role in (None, "text") and kind == "text"
-                                    and 2 <= col.distinct <= source.max_categories):
+            elif (role == "enum" or (role in (None, "text") and kind == "text"
+                                     and 2 <= col.distinct <= source.max_categories)) and _groups(col, rows):
                 dimensions.append(col)
-        rows = (metadata.row_count if metadata else None) or 0
         tables.append(Table(contract, rows,
                             sorted(measures, key=lambda c: (c.null_percentage, c.name)),
                             sorted(times, key=lambda c: (c.null_percentage, c.name)),
                             sorted(dimensions, key=lambda c: (c.distinct, c.name))))
     return sorted(tables, key=lambda t: (-t.rows, -len(t.measures), t.name))
+
+
+def _groups(column: Col, rows: int) -> bool:
+    """Whether grouping by ``column`` says something: mostly filled, more than one value, values that repeat, no
+    contact details."""
+    return (column.distinct != 1 and column.null_percentage <= MAX_EMPTY and (not rows or 2 * column.distinct <= rows)
+            and not CONTACT_WORDS & set(words(column.name).split()))
 
 
 def _category(data_type: str, dialect: Optional[str]) -> str:

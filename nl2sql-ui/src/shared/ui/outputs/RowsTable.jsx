@@ -1,5 +1,5 @@
 import React, { useEffect, useReducer, useRef, useState } from "react";
-import { barShares, firstNumericColumn, numericColumns } from "../../lib/artifacts.js";
+import { barColumn, barShares, numericColumns } from "../../lib/artifacts.js";
 import { downloadCsv, getResultPage, saveFile } from "../../api/results.js";
 import {
   PAGE_SIZE, firstPage, initialView, pageNav, pageRange, resultTabs, rowCount, rowsView, truncatedNotice,
@@ -8,7 +8,7 @@ import {
 // A run's saved results as a card: one tab per result when there are several,
 // the total in the head (and a notice when the result was cut at its row
 // ceiling), then one page of rows from the server at a time. The table fills
-// the column, the header sticks, and the first numeric column carries an
+// the column, the header sticks, and the first measure column carries an
 // in-cell bar sized to the page's largest value. NULL stays dimmed. The CSV is
 // the whole result, streamed by the server, never the rows on screen.
 
@@ -24,7 +24,7 @@ function Bar({ bar, i = 0 }) {
 
 function Grid({ columns, rows, busy = false }) {
   const numeric = numericColumns(columns, rows);
-  const barCol = firstNumericColumn(columns, rows);
+  const barCol = barColumn(columns, rows);
   const bars = barCol < 0 ? [] : barShares(rows.map((r) => r[barCol]));
   // The number beside each bar gets one fixed width, so every bar starts and ends in line.
   const numWidth = Math.max(4, ...rows.map((r) => (barCol < 0 || r[barCol] === null ? 4 : String(r[barCol]).length)));
