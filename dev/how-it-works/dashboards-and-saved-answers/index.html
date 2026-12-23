@@ -6358,7 +6358,7 @@
 <li>a plan that no longer validates (a column was dropped) becomes <code>needs_fixing</code> with the validator's message; the other tiles keep working, and fixing it is a conversation turn;</li>
 <li>a failed run does not replace the tile's last good result.</li>
 </ul>
-<p><code>open</code> serves stored results only after re-checking every stored plan under the caller's current roles. A refresh holds the lock <code>dashboard-refresh:&lt;id&gt;</code>, so two refreshes of one dashboard never overlap.</p>
+<p><code>open</code> serves stored results only after re-checking every stored plan under the caller's current roles. It then runs the tiles that have no stored result and, under an active schedule, those older than it, unless the caller passes <code>refresh_due=False</code> (the REST route does). A refresh holds the lock <code>dashboard-refresh:&lt;id&gt;</code>, so two refreshes of one dashboard never overlap.</p>
 <h2 id="one-access-rule">One access rule</h2>
 <p>A datasource's stored connection sets the most anyone can see through it, and a person's roles and policies narrow that. A question, a refresh, an <code>open</code> and a schedule all go through <code>run_query</code> with a <code>UserContext</code>. A schedule's is its owner's saved snapshot, resolved against the current policies at each run, so it can only narrow what the owner may read. Losing access to a table removes its rows from every dashboard at the next <code>open</code>.</p>
 <h2 id="schedules">Schedules</h2>

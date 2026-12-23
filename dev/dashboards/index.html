@@ -6435,8 +6435,9 @@
 
 <h1 id="dashboards">Dashboards</h1>
 <p>A dashboard is a set of charts, each holding the typed plan that produced it, saved whole into a
-private workspace. Opening one serves stored results after the access check; refreshing re-runs the
-stored plans as the caller with no model call. The methods are in
+private workspace. Opening one serves stored results after the access check, then runs the charts that
+have no result yet or are older than the schedule; refreshing re-runs the stored plans as the caller.
+Neither calls a model. The methods are in
 <a href="../api/core/dashboards/">Dashboards API</a>.</p>
 <table>
 <thead>
@@ -6714,7 +6715,7 @@ untick or reword; only the <code>asked</code> source uses a model (at most 3 new
 adds each ticked tile (a verified or saved one without asking a model) and reports the questions it could not
 answer. Over REST these are <code>GET /dashboard-builder/options</code>, <code>POST /dashboard-builder/proposals</code> and the job
 <code>POST /jobs/dashboard-build</code>.</p>
-<p>The web app's <strong>Build a dashboard</strong> panel (beside Generate) walks four steps: sources (curated, your saved
+<p>The web app's <strong>Build a dashboard</strong> panel (with <strong>Generate</strong>, on the page <strong>New dashboard</strong> leads to) walks four steps: sources (curated, your saved
 answers, "tell us what matters"), the chips <code>builder_options</code> offers, a review of the proposed charts, and the
 build. In the review, a new question can be reworded and any chart can be set to auto, line, bar, big number or
 table; a curated or saved chart keeps its stored query, so its question is shown as text. If the build fails or
