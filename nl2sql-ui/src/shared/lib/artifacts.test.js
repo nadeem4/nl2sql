@@ -1,7 +1,7 @@
 // Run with `npm test` (node's built-in runner; no test dependency).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barShares, firstNumericColumn, minMaxShares, numericColumns } from "./artifacts.js";
+import { barColumn, barShares, minMaxShares, numericColumns } from "./artifacts.js";
 
 test("numericColumns: a column is numeric when its first non-null value is a number", () => {
   const rows = [[null, "a", 1], [2, "b", "x"]];
@@ -9,10 +9,18 @@ test("numericColumns: a column is numeric when its first non-null value is a num
   assert.deepEqual(numericColumns(["p"], [[null]]), [false]);
 });
 
-test("firstNumericColumn is the first numeric column, or -1", () => {
-  assert.equal(firstNumericColumn(["genre", "n", "m"], [["Rock", 835, 2]]), 1);
-  assert.equal(firstNumericColumn(["genre"], [["Rock"]]), -1);
-  assert.equal(firstNumericColumn([], []), -1);
+test("barColumn is the first numeric column, or -1", () => {
+  assert.equal(barColumn(["genre", "n", "m"], [["Rock", 835, 2]]), 1);
+  assert.equal(barColumn(["genre"], [["Rock"]]), -1);
+  assert.equal(barColumn([], []), -1);
+});
+
+test("barColumn passes over ids, keys and years", () => {
+  for (const name of ["MediaTypeId", "customer_id", "year", "OrderKey"]) {
+    assert.equal(barColumn([name], [[3]]), -1, name);
+  }
+  assert.equal(barColumn(["paid"], [[3]]), 0);
+  assert.equal(barColumn(["MediaTypeId", "tracks"], [[1, 3034]]), 1);
 });
 
 test("barShares normalises to the largest magnitude", () => {
