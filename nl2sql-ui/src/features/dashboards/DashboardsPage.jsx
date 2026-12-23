@@ -60,8 +60,6 @@ export default function Dashboards({ param }) {
   const wanted = useRef(null);
 
   const fail = useCallback((e) => setError(e), []);
-  const dashboardId = dashboard && dashboard.id;
-  const onValues = useCallback((filterId) => filterValues(dashboardId, filterId), [dashboardId]);
 
   // `workspaceId` is the one to show; without it, the workspace of the dashboard being opened, else the first.
   const loadSide = useCallback(async (workspaceId) => {
@@ -282,7 +280,7 @@ export default function Dashboards({ param }) {
             )}
 
             <Filters dashboard={dashboard} selection={selection} filtered={filtered} busy={busy} editing={editing}
-              onSelect={setSelection} onValues={onValues} onError={fail} onApply={apply} onClear={clear} onRemove={dropFilter} />
+              onSelect={setSelection} onValues={(filterId) => filterValues(dashboard.id, filterId)} onError={fail} onApply={apply} onClear={clear} onRemove={dropFilter} />
 
             <Grid dashboard={dashboard} runs={runs} refreshing={refreshing} editing={editing} now={now} filtered={filtered} actions={actions} />
 
