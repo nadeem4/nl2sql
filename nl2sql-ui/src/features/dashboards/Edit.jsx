@@ -4,7 +4,7 @@ import React, { useState } from "react";
 // stays. Changing what data a chart shows is chat's job, so none of that is here.
 const CHARTS = [["auto", "Automatic"], ["line", "Line"], ["bar", "Bar"], ["big_number", "Big number"], ["table", "Table"]];
 
-export default function TileEdit({ tile, busy, first, last, onTitle, onChart, onShift, onSize, onRemove }) {
+export default function TileEdit({ tile, busy, minWidth, first, last, onTitle, onChart, onShift, onSize, onRemove }) {
   const [title, setTitle] = useState(tile.title);
   const save = () => {
     const next = title.trim();
@@ -28,7 +28,7 @@ export default function TileEdit({ tile, busy, first, last, onTitle, onChart, on
       <div className="dash-edit-row" role="group" aria-label="Place and size">
         <button type="button" className="inspect-close" disabled={busy || first} onClick={() => onShift(-1)}>Earlier</button>
         <button type="button" className="inspect-close" disabled={busy || last} onClick={() => onShift(1)}>Later</button>
-        <button type="button" className="inspect-close" disabled={busy || tile.layout.w <= 1} onClick={() => onSize(-1, 0)}>Narrower</button>
+        <button type="button" className="inspect-close" disabled={busy || tile.layout.w <= minWidth} onClick={() => onSize(-1, 0)}>Narrower</button>
         <button type="button" className="inspect-close" disabled={busy || tile.layout.w >= 4} onClick={() => onSize(1, 0)}>Wider</button>
         <button type="button" className="inspect-close" disabled={busy || tile.layout.h <= 1} onClick={() => onSize(0, -1)}>Shorter</button>
         <button type="button" className="inspect-close" disabled={busy} onClick={() => onSize(0, 1)}>Taller</button>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { downloadVegaLite, getChart, saveFile } from "../../api/results.js";
 import { chartModel, truncatedNote } from "./chart.js";
-import { mergeFetched, needsRows } from "./output.js";
+import { compactTakeaway, hasCompactActions, mergeFetched, needsRows } from "./output.js";
 import { SampleRows } from "./RowsTable.jsx";
 
 // A ChartSpec as an SVG card: the engine chose the kind and the encodings, chart.js places them, this draws them in
@@ -92,7 +92,11 @@ function Bars({ model }) {
 }
 
 // A spec saved without its rows is fetched again by its result, then drawn; the card says so while it waits.
-export default function Chart({ spec: given }) {
+// `compact` is the form for a surface that titles the chart itself: the sentence goes above the drawing and the
+// actions share one foot line with `foot`.
+const cardClass = (compact) => (compact ? "art art-chart is-compact" : "art art-chart");
+
+export default function Chart({ spec: given, compact = false, foot }) {
   const [fetched, setFetched] = useState(null);
   const [failure, setFailure] = useState(null);
   const refetch = needsRows(given);
@@ -110,49 +114,55 @@ export default function Chart({ spec: given }) {
   }, [refetch, given.data && given.data.trace_id, given.data && given.data.result_id, given.kind]);
   if (refetch && !fetched) {
     return (
-      <div className="art art-chart">
-        <div className="art-head"><span className="art-label">{given.title}</span></div>
+      <div className={cardClass(compact)}>
+        {!compact && <div className="art-head"><span className="art-label">{given.title}</span></div>}
         {failure ? (
           <p className="output-error" role="alert">Could not load this chart. {failure}</p>
         ) : (
           <p className="mermaid-wait" aria-live="polite">Loading the chart</p>
         )}
+        {compact && <div className="chart-foot">{foot}</div>}
       </div>
     );
   }
-  return <ChartCard spec={refetch ? fetched : given} />;
+  return <ChartCard spec={refetch ? fetched : given} compact={compact} foot={foot} />;
 }
 
-function ChartCard({ spec }) {
+function ChartCard({ spec, compact, foot }) {
   const [box, width] = useWidth();
   const [asTable, setAsTable] = useState(spec.kind === "table");
   const [error, setError] = useState(null);
-  const model = asTable ? null : chartModel(spec, { width });
+  const model = asTable ? null : chartModel(spec, { width, compact });
   const note = truncatedNote(spec);
   const { trace_id: traceId, result_id: resultId } = spec.data;
   const label = [spec.title, spec.takeaway].filter(Boolean).join(". ");
 
   const exportVega = () => downloadVegaLite(traceId, resultId, spec.kind).then(saveFile).catch((e) => setError(e.message));
 
+  const actions = (compact ? hasCompactActions(spec.kind) : spec.kind !== "table") && (
+    <>
+      <button type="button" className="inspect-close" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
+        {asTable ? "Chart" : "Table"}
+      </button>
+      <button type="button" className="inspect-close" onClick={exportVega}>{compact ? "Download" : "Download Vega-Lite"}</button>
+    </>
+  );
+  const sentence = compact ? compactTakeaway(spec) : !asTable && spec.takeaway;
+  const takeaway = sentence && <p className="chart-takeaway">{sentence}</p>;
+
   return (
-    <div className="art art-chart" ref={box}>
-      <div className="art-head">
-        <span className="art-label">{spec.title}</span>
-        <span className="output-actions">
-          {spec.kind !== "table" && (
-            <button type="button" className="inspect-close" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-              {asTable ? "Chart" : "Table"}
-            </button>
-          )}
-          {spec.kind !== "table" && (
-            <button type="button" className="inspect-close" onClick={exportVega}>Download Vega-Lite</button>
-          )}
-        </span>
-      </div>
+    <div className={cardClass(compact)} ref={box}>
+      {!compact && (
+        <div className="art-head">
+          <span className="art-label">{spec.title}</span>
+          <span className="output-actions">{actions}</span>
+        </div>
+      )}
+      {compact && takeaway}
       {model ? (
         <div className="chart-body" role="img" aria-label={label}>
           {model.kind === "big_number" && (
-            <p className="chart-big"><strong>{model.text}</strong><span title={model.full}>{model.label}</span></p>
+            <p className="chart-big"><strong title={compact ? model.full : undefined}>{model.text}</strong><span title={model.full}>{model.label}</span></p>
           )}
           {model.kind === "line" && <Lines model={model} />}
           {model.kind === "bar" && <Bars model={model} />}
@@ -161,10 +171,17 @@ function ChartCard({ spec }) {
       ) : (
         <SampleRows rows={{ columns: spec.data.columns, rows: spec.data.rows, total_rows: spec.data.rows.length }} />
       )}
-      {spec.takeaway && !asTable && <p className="chart-takeaway">{spec.takeaway}</p>}
+      {!compact && takeaway}
       {note && <p className="rows-cut">{note}</p>}
       {error && <p className="rows-error" role="alert">Could not export the chart. {error}</p>}
-      <div className="art-foot"><span className="chart-reason">{spec.reason}</span></div>
+      {compact ? (
+        <div className="chart-foot">
+          {foot}
+          {actions && <span className="output-actions">{actions}</span>}
+        </div>
+      ) : (
+        <div className="art-foot"><span className="chart-reason">{spec.reason}</span></div>
+      )}
     </div>
   );
 }

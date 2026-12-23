@@ -23,7 +23,7 @@ Each tile re-runs as `run_query(question, plan=SuppliedPlan(...), answer=False, 
 - a plan that no longer validates (a column was dropped) becomes `needs_fixing` with the validator's message; the other tiles keep working, and fixing it is a conversation turn;
 - a failed run does not replace the tile's last good result.
 
-`open` serves stored results only after re-checking every stored plan under the caller's current roles. A refresh holds the lock `dashboard-refresh:<id>`, so two refreshes of one dashboard never overlap.
+`open` serves stored results only after re-checking every stored plan under the caller's current roles. It then runs the tiles that have no stored result and, under an active schedule, those older than it, unless the caller passes `refresh_due=False` (the REST route does). A refresh holds the lock `dashboard-refresh:<id>`, so two refreshes of one dashboard never overlap.
 
 ## One access rule
 

@@ -104,6 +104,9 @@ export function hashFor(id, param) {
   return page.param && param ? `#${page.path}/${encodeURIComponent(param)}` : `#${page.path}`;
 }
 
+// On Chat the conversation says where you are, and an open dashboard is headed by its own title.
+export const headingHidden = (id, param) => id === "chat" || (id === "dashboards" && Boolean(param));
+
 // A route, as opposed to a bare fragment such as "#run".
 function isRouteHash(hash) {
   return typeof hash === "string" && hash.trim().startsWith("#/");

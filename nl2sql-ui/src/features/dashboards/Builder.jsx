@@ -32,7 +32,7 @@ function Chips({ label, items, chosen, onToggle, disabled }) {
 
 // A four-step panel that makes a dashboard from the questions a person picks or describes: sources, chips, a list of
 // tiles to tick and reword, then a build job that answers each tile as the viewer. Generate (no model) stays beside it.
-export default function Builder({ api, workspaces, selected, onOpen }) {
+export default function Builder({ api, workspaces, selected, onDone, onFail, onOpen }) {
   const [step, setStep] = useState("sources");
   const [state, setState] = useState(emptyState(""));
   const [datasources, setDatasources] = useState(null);
@@ -45,6 +45,7 @@ export default function Builder({ api, workspaces, selected, onOpen }) {
   const [busy, setBusy] = useState(false);
   const abort = useRef(new AbortController());
   const heading = useRef(null);
+  const panel = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,11 +109,15 @@ export default function Builder({ api, workspaces, selected, onOpen }) {
         onJob: setJob, onStarted: () => {}, signal: abort.current.signal,
       });
       if (out.report) {
+        onDone(out);
         if (out.report.skipped && out.report.skipped.length) setReport(out);
-        else onOpen(out.hash);
+        else close();
       }
     } catch (e) {
-      if (e.name !== "AbortError") setFault(describeBuilderError(e, "build"));
+      if (e.name === "AbortError") return;
+      const message = describeBuilderError(e, "build");
+      setFault(message);
+      onFail(message);
     } finally {
       setBusy(false);
     }
@@ -120,11 +125,12 @@ export default function Builder({ api, workspaces, selected, onOpen }) {
 
   const back = () => { setStep("review"); setJob(null); setReport(null); setFault(null); };
   const restart = () => { setStep("sources"); setJob(null); setReport(null); setFault(null); set({ tiles: [] }); };
+  const close = () => { restart(); panel.current.open = false; };
   const over = Boolean(job) && !running(job);
   const advance = step !== "build" && step !== "review";
 
   return (
-    <details className="dash-gen dash-build">
+    <details className="dash-gen dash-build" ref={panel}>
       <summary>Build a dashboard</summary>
       <div className="dash-gen-form">
         <ol className="build-steps" aria-label="Steps">
@@ -244,7 +250,7 @@ export default function Builder({ api, workspaces, selected, onOpen }) {
               <div className="build-report" role="status">
                 <p>Built {report.report.built.length} of {report.report.built.length + report.report.skipped.length} charts.</p>
                 <ul>{skippedLines(report.report.skipped).map((line) => <li key={line}>{line}</li>)}</ul>
-                <button type="button" className="index-rebuild is-primary" onClick={() => onOpen(report.hash)}>Open the dashboard</button>
+                <button type="button" className="index-rebuild is-primary" onClick={() => { onOpen(report.hash); close(); }}>Open the dashboard</button>
               </div>
             )}
           </>

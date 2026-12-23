@@ -16,7 +16,7 @@ import { modeStatus } from "./pages/status.js";
 import { readKeys, writeKeyFor } from "./shared/lib/hostedKey.js";
 import { readModels, writeModel } from "./lib/hostedModels.js";
 import {
-  createRouter, hashFor, indicatorTransform, navItems, pageFor, routeFromHash, swapView,
+  createRouter, hashFor, headingHidden, indicatorTransform, navItems, pageFor, routeFromHash, swapView,
 } from "./shared/lib/router.js";
 
 // pages, each its own chunk. Chat and Approvals are real; the others are stubs until their rows fill them
@@ -235,8 +235,8 @@ export default function App() {
         {error && <p className="fault" role="alert">{error}</p>}
         {page === "home" && <Home meta={meta} caller={caller} replaying={replaying} onTry={() => openSample(meta)}
           onDemoAdded={() => loadMeta().then(openSample)} />}
-        {/* On Chat the conversation says where you are; the heading stays for screen readers. Home has its own. */}
-        {page !== "home" && <div className={page === "chat" ? "page-head visually-hidden" : "page-head"}>
+        {/* A hidden heading stays for screen readers. Home has its own. */}
+        {page !== "home" && <div className={headingHidden(page, param) ? "page-head visually-hidden" : "page-head"}>
           <h1 id="page-title">{current.title}</h1>
           <p className="page-lede">
             {(hosted && current.hostedDescription) || current.description}
