@@ -21,8 +21,8 @@ from nl2sql.dashboards.models import (
     AddSavedTile, AddTile, AddVerifiedTile, ChartChoice, Dashboard, DashboardFilter, SetFilters, SetTileChart,
     StepRef, TileProgress,
 )
-from nl2sql.dashboards.roles import Source, column_roles
-from nl2sql.dashboards.templates import _cap, _slug, _words
+from nl2sql.dashboards.roles import Source, column_roles, words
+from nl2sql.dashboards.templates import _cap, _slug
 from nl2sql.events.catalog import DashboardGenerated
 from nl2sql.knowledge.resolve import resolve_column
 from nl2sql.llm.override import LLMOverride
@@ -169,12 +169,12 @@ class Builder:
         times: List[ColumnOption] = []
         for table in column_roles(source):
             ref = table.contract.table
-            label = _cap(_words(table.name))
+            label = _cap(words(table.name))
             for col in table.dimensions:
-                dimensions.append(ColumnOption(label=_cap(_words(col.name)), table=label,
+                dimensions.append(ColumnOption(label=_cap(words(col.name)), table=label,
                                                column=full_name(source, ref.schema_name, ref.table_name, col.name)))
             for col in table.times:
-                times.append(ColumnOption(label=_cap(_words(col.name)), table=label,
+                times.append(ColumnOption(label=_cap(words(col.name)), table=label,
                                           column=full_name(source, ref.schema_name, ref.table_name, col.name)))
         return dimensions, times
 
@@ -356,7 +356,7 @@ class Builder:
     @staticmethod
     def _time_filter(source: Source, column: str) -> DashboardFilter:
         name = column.rsplit(".", 1)[-1]
-        return DashboardFilter(id=_slug(name), label=_cap(_words(name)), column=column, kind="temporal", op="between")
+        return DashboardFilter(id=_slug(name), label=_cap(words(name)), column=column, kind="temporal", op="between")
 
     def _discard(self, draft: Dashboard, made_workspace: bool, user: UserContext) -> None:
         """Nothing half-made is left behind: the draft, and a workspace this build made."""

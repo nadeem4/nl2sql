@@ -11,16 +11,20 @@ is asked: a template is data and a few rules.
 | Trends | "What is the total {measure} by month over the last 12 months of data?" | line | 2 |
 | Top N | "Which 10 {dimension} have the highest total {measure}?" | bar | 2 |
 | Distributions | "How many {table} rows are there per {dimension}?" | bar | 2 |
+
+A dimension is grouped by only when it is text or yes/no, a price or rate per unit is not added up, and a table made
+only of keys is not counted. Titles that would be the same name their tables.
 """
 from __future__ import annotations
 
 import calendar
 import re
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from typing import Any, List, Optional, Tuple
 
 from nl2sql.dashboards.models import ChartPlan, DashboardFilter
-from nl2sql.dashboards.roles import Col, Table
+from nl2sql.dashboards.roles import Col, Table, words
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, GroupByItem, OrderItem, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
 
@@ -32,7 +36,6 @@ TREND_MONTHS = 12
 
 KINDS = {"totals": "big_number", "trend": "line", "top": "bar", "distribution": "bar"}  # the chart each should draw
 
-_WORDS = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
 _ISO_DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
 
 
@@ -47,6 +50,7 @@ class Candidate:
     kind: str
     datasource_id: str
     group: str  # totals, trend, top or distribution
+    subject: str  # the table's name, humanised
     time: Optional[Tuple[Table, Col]] = None
     dimension: Optional[Tuple[Table, Col]] = None
 
@@ -67,7 +71,7 @@ def filters_for(kept: List[Candidate]) -> List[DashboardFilter]:
         if full not in seen:
             seen.add(full)
             filters.append(DashboardFilter(
-                id=f"{_slug(table.name)}_{_slug(column.name)}", label=_cap(_words(column.name)), column=full, op=op,
+                id=f"{_slug(table.name)}_{_slug(column.name)}", label=_cap(words(column.name)), column=full, op=op,
                 kind="temporal" if op == "between" else (column.kind if column.kind != "other" else "text")))
     return filters
 
@@ -75,33 +79,53 @@ def filters_for(kept: List[Candidate]) -> List[DashboardFilter]:
 def candidates(datasource_id: str, tables: List[Table]) -> List[Candidate]:
     """Every chart the ranked ``tables`` suggest, in the order they are kept: key totals, trends, top N, distributions.
     The same tables always give the same list."""
-    if not tables:
-        return []
-    out: List[Candidate] = []
+    tables = [replace(t, measures=[m for m in t.measures if not _per_unit(m)],
+                      dimensions=[d for d in t.dimensions if d.kind in ("text", "boolean")]) for t in tables]
     measures = [(t, m) for t in tables for m in t.measures]
-    out.append(_total(datasource_id, tables[0], None))
+    out = [_total(datasource_id, t, None) for t in tables if not _keys_only(t)][:1]
     out += [_total(datasource_id, t, m) for t, m in measures[:MAX_TOTALS - 1]]
     out += [_trend(datasource_id, t, t.times[0], m) for t in tables if t.times for m in t.measures][:MAX_TRENDS]
     out += [_top(datasource_id, t, d, m) for t in tables for m in t.measures for d in t.dimensions][:MAX_TOPS]
     out += [_distribution(datasource_id, t, d) for t in tables for d in t.dimensions
             if d.distinct <= MAX_DISTRIBUTION_VALUES][:MAX_DISTRIBUTIONS]
-    return out
+    titles = Counter(c.title for c in out)
+    return [replace(c, title=f"{c.title} in {c.subject}") if titles[c.title] > 1 else c for c in out]
+
+
+def _per_unit(measure: Col) -> bool:
+    """A price or rate of one unit, which summed over rows means nothing."""
+    said = set(words(measure.name).split())
+    return bool(said & {"price", "rate"}) and not said & {"total", "amount"}
+
+
+def _keys_only(table: Table) -> bool:
+    contract = table.contract
+    foreign = {c.lower() for fk in contract.foreign_keys for c in fk.constrained_columns}
+    return all(c.is_primary_key or c.name.lower() in foreign for c in contract.columns.values())
 
 
 # ------------------------------------------------------------------ the four templates
 
 def _total(ds: str, table: Table, measure: Optional[Col]) -> Candidate:
     if measure is None:
-        question = f"How many rows are in {_words(table.name)}?"
+        question = f"How many rows are in {words(table.name)}?"
         select = SelectItem(expr=_count(), alias="row_count")
-        return _candidate("totals", ds, table, f"Number of {_words(table.name)}", question, [select])
-    name = _words(measure.name)
-    select = SelectItem(expr=_func("SUM", _col(measure)), alias=f"total_{_slug(measure.name)}")
-    return _candidate("totals", ds, table, f"Total {name}", f"What is the total {name}?", [select])
+        return _candidate("totals", ds, table, f"Number of {words(table.name)}", question, [select])
+    _, total = _phrases(table, measure)
+    select = SelectItem(expr=_func("SUM", _col(measure)), alias=_slug(total))
+    return _candidate("totals", ds, table, _cap(total), f"What is the {total}?", [select])
+
+
+def _phrases(table: Table, measure: Col) -> Tuple[str, str]:
+    """What a title calls the measure and what a question calls its sum, never "total total"."""
+    name = words(measure.name)
+    if name == "total":
+        return (f"{words(table.name)} total",) * 2
+    return name, name if name.split()[0] == "total" else f"total {name}"
 
 
 def _trend(ds: str, table: Table, time: Col, measure: Col) -> Candidate:
-    name = _words(measure.name)
+    name, summed = _phrases(table, measure)
     month = _func("DATE_TRUNC", _lit("month"), _col(time), aggregate=False)
     total = _func("SUM", _col(measure))
     where = None
@@ -109,24 +133,24 @@ def _trend(ds: str, table: Table, time: Col, measure: Col) -> Candidate:
         where = Expr(kind="binary", op=">=", left=_col(time), right=_lit(cutoff))
     return _candidate(
         "trend", ds, table, f"{_cap(name)} by month",
-        f"What is the total {name} by month over the last {TREND_MONTHS} months of data?",
-        [SelectItem(expr=month, alias="month"), SelectItem(expr=total, alias=f"total_{_slug(measure.name)}")],
+        f"What is the {summed} by month over the last {TREND_MONTHS} months of data?",
+        [SelectItem(expr=month, alias="month"), SelectItem(expr=total, alias=_slug(summed))],
         where=where, group_by=[GroupByItem(expr=month)], order_by=[OrderItem(expr=month, direction="asc")], time=time)
 
 
 def _top(ds: str, table: Table, dimension: Col, measure: Col) -> Candidate:
-    m, d = _words(measure.name), _words(dimension.name)
+    (name, summed), d = _phrases(table, measure), words(dimension.name)
     total = _func("SUM", _col(measure))
     return _candidate(
-        "top", ds, table, f"Top {TOP_N} {d} by {m}", f"Which {TOP_N} {d} have the highest total {m}?",
+        "top", ds, table, f"Top {TOP_N} {d} by {name}", f"Which {TOP_N} {d} have the highest {summed}?",
         [SelectItem(expr=_col(dimension), alias=dimension.name),
-         SelectItem(expr=total, alias=f"total_{_slug(measure.name)}")],
+         SelectItem(expr=total, alias=_slug(summed))],
         group_by=[GroupByItem(expr=_col(dimension))], order_by=[OrderItem(expr=total, direction="desc")], limit=TOP_N,
         dimension=dimension)
 
 
 def _distribution(ds: str, table: Table, dimension: Col) -> Candidate:
-    t, d = _words(table.name), _words(dimension.name)
+    t, d = words(table.name), words(dimension.name)
     count = _count()
     return _candidate(
         "distribution", ds, table, f"{_cap(t)} by {d}", f"How many {t} rows are there per {d}?",
@@ -149,8 +173,8 @@ def _candidate(group: str, ds: str, table: Table, title: str, question: str, sel
         CombineGroup(group_id="g1", operation="standalone", inputs=[CombineInput(subquery_id="sq1")])])
     stored = ChartPlan(decomposition=decomposition.model_dump(mode="json"),
                        plans={"sq1": plan.model_dump(mode="json")})
-    return Candidate(title, question, stored, KINDS[group], ds, group, time=(table, time) if time else None,
-                     dimension=(table, dimension) if dimension else None)
+    return Candidate(title, question, stored, KINDS[group], ds, group, words(table.name),
+                     time=(table, time) if time else None, dimension=(table, dimension) if dimension else None)
 
 
 _ALIAS = "t1"
@@ -185,12 +209,8 @@ def _cutoff(latest: Any) -> Optional[str]:
     return f"{year:04d}-{month:02d}-{min(day, calendar.monthrange(year, month)[1]):02d}"
 
 
-def _words(name: str) -> str:
-    return " ".join(w.lower() for w in _WORDS.findall(name))
-
-
 def _slug(name: str) -> str:
-    return _words(name).replace(" ", "_")
+    return words(name).replace(" ", "_")
 
 
 def _cap(text: str) -> str:
