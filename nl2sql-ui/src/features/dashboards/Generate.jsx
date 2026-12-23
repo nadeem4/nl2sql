@@ -1,16 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { listDatasources } from "../../shared/api/datasources.js";
-import { startDashboardJob } from "./api.js";
-import { cancelJob, followJob, listJobs } from "../../shared/api/jobs.js";
 import JobProgress from "../../shared/ui/JobProgress.jsx";
 import { describeGenerateError, findRunning, generateFlow, resumeFlow } from "./generate.js";
 
-const api = { startJob: startDashboardJob, follow: followJob };
 const running = (job) => job && ["queued", "running"].includes(job.status);
 
 // Builds a starter dashboard for a datasource from what the project already knows; no model is called. The job is
 // followed here, and the new dashboard opens (`onOpen(hash)`) when it is saved.
-export default function Generate({ workspaces, selected, onOpen }) {
+export default function Generate({ api, workspaces, selected, onOpen }) {
   const [sources, setSources] = useState(null);
   const [datasourceId, setDatasourceId] = useState("");
   const [title, setTitle] = useState("");
@@ -22,13 +18,13 @@ export default function Generate({ workspaces, selected, onOpen }) {
   const abort = useRef(null);
 
   useEffect(() => {
-    listDatasources()
+    api.datasources()
       .then((all) => setSources(all.filter((d) => !String(d.status || "").startsWith("failed"))))
       .catch((e) => { setSources([]); setFault(describeGenerateError(e)); });
     // A job the caller already has (a reload, another tab) comes back with its progress and Cancel.
     const controller = new AbortController();
     abort.current = controller;
-    listJobs().then((all) => {
+    api.jobs().then((all) => {
       const found = findRunning(all);
       if (found && !controller.signal.aborted) follow(resumeFlow(api, found, { onJob: setJob, signal: controller.signal }));
     }).catch(() => {});
@@ -85,7 +81,7 @@ export default function Generate({ workspaces, selected, onOpen }) {
           <input id="gen-count" className="dash-input dash-short" type="number" min="1" placeholder="Auto" value={maxTiles} disabled={busy} onChange={(e) => setMaxTiles(e.target.value)} />
         </div>
         <button type="submit" className="index-rebuild is-primary" disabled={busy || !chosen}>Generate</button>
-        {job && <JobProgress job={job} onCancel={busy ? () => cancelJob(job.id).catch((err) => setFault(describeGenerateError(err))) : undefined} />}
+        {job && <JobProgress job={job} onCancel={busy ? () => api.cancel(job.id).catch((err) => setFault(describeGenerateError(err))) : undefined} />}
         {fault && <p className="rows-error" role="alert">{fault}</p>}
       </form>
     </details>

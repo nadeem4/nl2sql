@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { deleteAnswer, listAnswers, runAnswer } from "./api.js";
 import { rerunApprovalIds, runView } from "./runView.js";
 import { answerDate } from "../../shared/lib/answers.js";
 import RowsTable from "../../shared/ui/outputs/RowsTable.jsx";
@@ -20,15 +19,15 @@ function Shown({ shown }) {
   );
 }
 
-export default function MyAnswers() {
+export default function MyAnswers({ onList, onRun, onDelete }) {
   const [answers, setAnswers] = useState(null);
   const [shown, setShown] = useState({});
   const [busy, setBusy] = useState(() => new Set());
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    listAnswers().then(setAnswers).catch((e) => { setAnswers([]); setError(e); });
-  }, []);
+    onList().then(setAnswers).catch((e) => { setAnswers([]); setError(e); });
+  }, [onList]);
 
   const guard = async (id, work) => {
     setBusy((prev) => new Set(prev).add(id));
@@ -42,13 +41,13 @@ export default function MyAnswers() {
     }
   };
   const run = (id, approvalIds) => guard(id, async () => {
-    const result = await runAnswer(id, approvalIds);
+    const result = await onRun(id, approvalIds);
     setShown((prev) => ({ ...prev, [id]: result }));
   });
   const remove = (answer) => {
     if (!window.confirm(`Delete "${answer.question}" from My answers?`)) return;
     guard(answer.id, async () => {
-      await deleteAnswer(answer.id);
+      await onDelete(answer.id);
       setAnswers((prev) => prev.filter((a) => a.id !== answer.id));
       setShown(({ [answer.id]: _gone, ...rest }) => rest);
     });
