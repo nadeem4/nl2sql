@@ -16,10 +16,10 @@ pip install --group dev
 ```
 
 These are the extras the full test suite needs (see `CONTRIBUTING.md`):
-`postgres` and `duckdb` supply the drivers the adapter tests import, and `demo`
-supplies the FastAPI/uvicorn server behind `nl2sql demo`. Add `mysql` or
+`postgres` and `duckdb` supply the drivers the adapter tests import, and
+`nl2sql-cli`'s `web` extra brings the server behind `nl2sql demo`. Add `mysql` or
 `mssql` for those drivers, or use `[all]` for every dialect driver (it does not
-include `demo`). There is no `sqlite` extra: that driver is in the standard
+include the web app). There is no `sqlite` extra: that driver is in the standard
 library. `pip install --group dev` (pip 25.1 or newer) installs the PEP 735
 `dev` group from the root `pyproject.toml`: `pytest`, `pytest-randomly`,
 `pytest-timeout` and `httpx`.

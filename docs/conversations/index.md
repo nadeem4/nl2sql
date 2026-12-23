@@ -62,7 +62,7 @@ flowchart TD
   `retry(conversation_id, user_context=..., approvals=[...])`, which re-runs the last `ask` step's question as
   a turn of kind `retry`, with no model call.
 - `ask_only(conversation_id, question, user_context=..., choice=None, cancellation_token=None)` runs just the `ask` tool (a turn of
-  kind `tool`, no model call) and returns the full `QueryResult` with its rows. MCP's `ask` will use it.
+  kind `tool`, no model call) and returns the full `QueryResult` with its rows. MCP's `ask` uses it.
 - A run that times out (`pipeline.timeout_s`) fails only its step, with `error.code` `PIPELINE_TIMEOUT`; the
   turn goes on and the model replies, for example by suggesting a narrower question. Each `ask` step runs on
   its own cancellation token, a child of the turn's, so the timeout never cancels the turn, while cancelling
@@ -80,11 +80,7 @@ iterator early cancels the turn and stores nothing. The step in flight still has
 the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
 whose last step was in flight may still be stored.
 
-In the web app, Enter (or Ctrl/Cmd+Enter) sends the question and Shift+Enter adds a line; after an answer or an
-error the focus is back in the box. A question stays in the box until its turn is stored, including over a reload; a sample question
-picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
-**Stop** or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
-server has accepted: coming back to the conversation shows it as running, with **Stop**.
+How the web app's Chat page behaves is in [Web app](../apps/web.md#chat).
 
 ## Ownership and retention
 
@@ -92,7 +88,7 @@ server has accepted: coming back to the conversation shows it as running, with *
 |---|---|
 | **Owner** | `start` records the caller's `tenant_id` (else the engine's) and `user_id`. Any other caller gets `ConversationNotFound`, as for an id that does not exist. |
 | **Roles** | Never stored. Each turn runs with the `user_context` passed to that call, so a role taken away applies at the next turn. |
-| **No `user_id`** | Allowed, and owned by "no user": every caller without one in that tenant sees those conversations. Fine for a script, not for a server. |
+| **No `user_id`** | Refused with a `TypeError`: a shared anonymous owner would let callers read each other's conversations. A script passes any fixed id. |
 | **One turn at a time** | A turn holds the state store's lock `conversation:<id>`; a second `ask`, `retry` or `stream` raises `ConversationBusy`. |
 | **Limits** | `conversations.max_turns` (50): the next turn, whichever of `ask`, `stream`, `retry` or `ask_only` it is, is a `ValueError` naming `CONVERSATION_TOO_LONG` and the fix, "Start a new conversation." |
 | **Results** | A stored step keeps its question, plan, SQL, explanation and summary, never the rows. Read them with `engine.results.page(step.trace_id, ..., user_context=caller)`, as the conversation's caller, until they are purged. |

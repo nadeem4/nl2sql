@@ -35,8 +35,8 @@ nl2sql demo   # starts nl2sql-api serve --demo and opens the browser
 ```
 
 Questions are limited to 6 a minute and 30 a browser session. Settings are not
-saved, the index cannot be rebuilt, and answers cannot be rated: everything
-that would write to this server's disk is off.
+saved and the index cannot be rebuilt. Conversations, ratings and dashboards
+live on the container's disk, which is wiped when the Space restarts.
 
 Source and documentation: <https://github.com/nadeem4/nl2sql>.
 
@@ -114,7 +114,7 @@ replaces its history with this folder's.
 
 **4. Check it.** Open the Space, go to **Settings**, paste a key, and ask a
 guided question. Without a key a guided question replays its recorded run (when
-recordings ship) and any other question answers with **Add a key in Settings**.
+recordings ship) and any other question answers with **Add your API key in Settings**.
 
 ### Which engine version it builds
 
@@ -147,7 +147,7 @@ None are required. The image's command and the demo's config set them all:
 | `--questions-per-session` | the `CMD` | `30` | cap per browser session |
 | `NL2SQL_CONFIG` | the image | `/home/demo/demo/nl2sql.yaml` | the config `nl2sql init --demo` wrote |
 | `settings.pipeline.timeout_s` | `settings.yaml` | `300` | how long one question may run |
-| `settings.traces.mode` | `settings.yaml` | `always` | what the web app's **Debug** drill-down reads. Every question writes a trace file to the container's own disk, which is wiped whenever the Space restarts; set it to `on_failure` to keep only the runs that went wrong |
+| `settings.traces.mode` | `settings.yaml` | `always` | what the web app's **Trace and cost** drill-down reads. Every question writes a trace file to the container's own disk, which is wiped whenever the Space restarts; set it to `on_failure` to keep only the runs that went wrong |
 
 **Never add an API key as a Space secret.** The whole point of hosted mode is
 that the server has none; a key here would be spent by every visitor, and

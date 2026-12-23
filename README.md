@@ -10,7 +10,8 @@ the SQL and the rows.
 [![License: MIT](https://img.shields.io/github/license/nadeem4/nl2sql)](LICENSE)
 
 **Live demo: <https://nl2sql.codewithnk.com>**, on three sample databases.
-Bring your own model key; nothing to install.
+The guided questions answer without a key; any other question runs on your own
+model key. Nothing to install.
 
 [![Ask a database in plain English; the model plans, the code writes the SQL](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/social-card.png)](https://nl2sql.codewithnk.com)
 

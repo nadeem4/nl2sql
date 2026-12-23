@@ -33,6 +33,12 @@ cancelled from the page, the button reads **Working** and is disabled. A second
 turn sent while one is running is refused by the server with 409, and the page
 says so.
 
+**The box.** Enter (or Ctrl/Cmd+Enter) sends the question and Shift+Enter adds a line; after an answer or an
+error the focus is back in the box. A question stays in the box until its turn is stored, including over a reload; a sample question
+picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
+**Stop** or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
+server has accepted: coming back to the conversation shows it as running, with **Stop**.
+
 **What an answered turn shows.** The answer text and the rows come first. Below
 them, in this order:
 
@@ -42,7 +48,9 @@ them, in this order:
 - **How this answer was made**, one disclosure holding **Why this answer** (how
   the question was read, which tables and curated answers were used, what the
   planner chose; the planner's note is marked as the model's own words),
-  **Plan**, **SQL** and **Trace and cost** (stations, timings and token use);
+  **Plan**, **SQL** and **Trace and cost** (stations, timings and token use for
+  each node in execution order; selecting a node opens what it read and returned,
+  the retrieval it ran, and each prompt and raw model response);
 - **Did this answer it?**, a light bar with **Yes** and **No**. **Yes**
   keeps the answer in **My answers** (`POST /answers`; the server also rates the
   run up) and says so, adding "sent for review" only when a proposal was filed.
@@ -178,7 +186,7 @@ The report shows, for each configuration: accuracy with its interval, the genera
 **Settings** (`#/settings`) holds up to four cards, depending on the server and on who you are.
 
 - **API key** and **Model for each step** appear when the server lets a request bring its own model (`api.request_llm`, which `GET /meta` reports). The key and the choices stay in this browser tab (`sessionStorage`) and travel as headers with each question; nothing is written on the server. A step put on a provider needs a key for it in the same tab, or the question is refused. The providers, their models and the steps come from `GET /llm/providers` and `GET /llm`.
-- **The server's model** (administrators) edits the default model and the model of each step, and saves with `PATCH /settings/llm`, which sends only the models you changed. Everything else in the server's `llm` section (`base_url`, `headers`, `prices`, temperatures, a key held in a custom variable) stays as it was; where a step's provider changes, its key and `base_url` are cleared and the new provider's standard key variable is used. A provider whose key the server does not have is labelled "(no key)". The change is in memory and in this server process only, so with more than one worker a save reaches just the one that answered; `llm.yaml` is read again on a restart. The page no longer warns about models that ignore temperature 0, because `GET /llm/providers` does not say which they are.
+- **The server's model** (administrators) edits the default model and the model of each step, and saves with `PATCH /settings/llm`, which sends only the models you changed. Everything else in the server's `llm` section (`base_url`, `headers`, `prices`, temperatures, a key held in a custom variable) stays as it was; where a step's provider changes, its key and `base_url` are cleared and the new provider's standard key variable is used. A provider whose key the server does not have is labelled "(no key)". The change is in memory and in this server process only, so with more than one worker a save reaches just the one that answered; `llm.yaml` is read again on a restart. The page does not warn about models that ignore temperature 0, because `GET /llm/providers` does not say which they are.
 - **API keys for this server** (administrators) lists the keys the server issues, and creates one from a user id, roles, an optional tenant and an optional label (`POST /api-keys`). The new key's token is shown once and never again. **Revoke** ends a key (`DELETE /api-keys/{id}`).
 
 A caller who is not an administrator, on a server that does not take a key with a question, sees that there is nothing to set.
@@ -205,7 +213,7 @@ step in `/about` runs on the `replay` provider.
 
 **Retrieval** (`#/retrieval`) searches the live index with no model and no key: `GET /index/inspect` gives the defaults
 (k, lambda, the entry types) and `POST /index/inspect` runs one search as the caller, so it shows only what the caller's
-scope reaches. The datasource list comes from `/meta`. With no datasource it says there is nothing to search yet.
+scope reaches. It shows the nearest entries with their similarity and which of them MMR picks. The datasource list comes from `/meta`. With no datasource it says there is nothing to search yet.
 
 **Hosted first run.** A hosted visitor without a key sees the guided questions replay recorded runs. A question with no
 recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings to add a key.
@@ -222,45 +230,3 @@ recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings 
 | `src/pages/Approvals.jsx` | The approvals queue |
 | `src/api/evals.js`, `src/pages/Evals.jsx`, `src/evals/report.js` | Run a suite and read the report |
 | `src/api/settings.js`, `src/pages/Settings.jsx`, `src/lib/settings.js` | The tab's keys and models, the server's model, API keys |
-
-## Screenshots
-
-Captured from the earlier front end on the demo project, asking about Chinook,
-with recorded model responses (so token counts are placeholders). The pages
-above describe the current app, which lays these out differently.
-
-**An answer:** the question, the plan the model wrote, the validator's checks,
-the generated SQL and the rows.
-
-![The question, plan, checks, SQL and rows for "Which artist has the most albums?"](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-answer.png)
-
-**Debug:** LLM calls, tokens and time per node in execution order. Open a node
-to see what it read and returned, the retrieval it ran, and each prompt and raw
-model response.
-
-![The per-node cost table with the datasource resolver opened on its model call](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-debug.png)
-
-**Pipeline:** every step of a run in order, with the seven a model decides
-marked and the deterministic ones left quiet. Before a question it shows the
-model each step is set to use; after one, the model that answered, that step's
-tokens and its time.
-
-![The Pipeline page listing each step of a run, the seven marked as decided by a model, with tokens and time from the last run](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-pipeline.png)
-
-**Settings:** enter an API key per provider and choose a provider and model for
-each LLM step.
-
-![The Settings page with the key form and a model per step](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-settings.png)
-
-**Retrieval inspector:** run the engine's vector search for any text against the
-live index, with k, lambda, entry types and datasource as knobs, and see what
-MMR picked and what it dropped, as the role you chose, so entries it may not
-read are not shown. No LLM call.
-
-![The Retrieval inspector page showing picks, similarity and MMR scores](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-retrieval.png)
-
-**Feedback:** rate an answer, with an optional note. Stored in the
-project with the question, role and SQL, never the rows;
-`nl2sql feedback stats` reports the rates.
-
-![The rating control after a thumbs-up](https://raw.githubusercontent.com/nadeem4/nl2sql/main/docs/assets/screenshots/playground-feedback.png)
