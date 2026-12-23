@@ -46,11 +46,6 @@ const LEGACY_UI_IMPORTS = [
 ];
 
 const COMPONENTS_CALLING_A_CLIENT = [
-  "features/dashboards/MyAnswers.jsx",
-  "features/dashboards/Builder.jsx",
-  "features/dashboards/Filters.jsx",
-  "features/dashboards/Generate.jsx",
-  "features/dashboards/Workspaces.jsx",
   "knowledge/Drift.jsx",
   "knowledge/Proposals.jsx",
   "pages/StartScreen.jsx",

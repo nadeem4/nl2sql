@@ -1,8 +1,4 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { listDatasources } from "../../shared/api/datasources.js";
-import { builderOptions, proposeTiles, startBuildJob } from "./api.js";
-import { cancelJob, followJob } from "../../shared/api/jobs.js";
-import { getMeta } from "../../shared/api/meta.js";
 import { answerDate } from "../../shared/lib/answers.js";
 import JobProgress from "../../shared/ui/JobProgress.jsx";
 import { readKeys } from "../../shared/lib/hostedKey.js";
@@ -11,7 +7,6 @@ import {
   sourceChoices, tick, toggle, withTiles,
 } from "./builder.js";
 
-const api = { startJob: startBuildJob, follow: followJob };
 const running = (job) => job && ["queued", "running"].includes(job.status);
 const CHART_NAMES = { auto: "Auto", line: "Line", bar: "Bar", big_number: "Big number", table: "Table" };
 const NAMES = { sources: "Sources", inputs: "What to ask", review: "Review", build: "Build" };
@@ -37,7 +32,7 @@ function Chips({ label, items, chosen, onToggle, disabled }) {
 
 // A four-step panel that makes a dashboard from the questions a person picks or describes: sources, chips, a list of
 // tiles to tick and reword, then a build job that answers each tile as the viewer. Generate (no model) stays beside it.
-export default function Builder({ workspaces, selected, onOpen }) {
+export default function Builder({ api, workspaces, selected, onOpen }) {
   const [step, setStep] = useState("sources");
   const [state, setState] = useState(emptyState(""));
   const [datasources, setDatasources] = useState(null);
@@ -54,16 +49,16 @@ export default function Builder({ workspaces, selected, onOpen }) {
   useEffect(() => {
     const controller = new AbortController();
     abort.current = controller;
-    listDatasources()
+    api.datasources()
       .then((all) => {
         const ready = all.filter((d) => !String(d.status || "").startsWith("failed"));
         setDatasources(ready);
         if (ready[0]) setState((s) => (s.datasourceId ? s : emptyState(ready[0].id)));
       })
       .catch((e) => { setDatasources([]); setFault(describeBuilderError(e)); });
-    getMeta().then((meta) => setBlock(askedBlock(meta, readKeys(window.sessionStorage)))).catch(() => {});
+    api.meta().then((meta) => setBlock(askedBlock(meta, readKeys(window.sessionStorage)))).catch(() => {});
     return () => controller.abort();
-  }, []);
+  }, [api]);
 
   // Next, Back and Build unmount the button that was pressed; move focus to the new step's heading.
   useEffect(() => { if (heading.current) heading.current.focus(); }, [step]);
@@ -73,11 +68,11 @@ export default function Builder({ workspaces, selected, onOpen }) {
     if (!datasourceId) return undefined;
     let current = true;
     setOptions(null);
-    builderOptions(datasourceId)
+    api.options(datasourceId)
       .then((o) => { if (current) { setOptions(o); setSaved(o.saved || []); } })
       .catch((e) => { if (current) { setOptions({ curated: [], saved: [], metrics: [], dimensions: [], time_columns: [], ranges: [] }); setFault(describeBuilderError(e)); } });
     return () => { current = false; };
-  }, [datasourceId]);
+  }, [api, datasourceId]);
 
   const set = (patch) => setState((s) => ({ ...s, ...patch }));
   const sources = sourceChoices(block);
@@ -90,7 +85,7 @@ export default function Builder({ workspaces, selected, onOpen }) {
     if (step === "inputs" && next === "review") {
       setBusy(true);
       try {
-        const tiles = await proposeTiles(proposalsBody(chosen));
+        const tiles = await api.propose(proposalsBody(chosen));
         setState((s) => withTiles(s, tiles));
         setStep("review");
       } catch (e) {
@@ -244,7 +239,7 @@ export default function Builder({ workspaces, selected, onOpen }) {
 
         {step === "build" && (
           <>
-            {job && <JobProgress job={job} onCancel={running(job) ? () => cancelJob(job.id).catch((e) => setFault(describeBuilderError(e))) : undefined} />}
+            {job && <JobProgress job={job} onCancel={running(job) ? () => api.cancel(job.id).catch((e) => setFault(describeBuilderError(e))) : undefined} />}
             {report && (
               <div className="build-report" role="status">
                 <p>Built {report.report.built.length} of {report.report.built.length + report.report.skipped.length} charts.</p>

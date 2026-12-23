@@ -1,17 +1,16 @@
 import React, { useRef, useState } from "react";
-import { filterValues } from "./api.js";
 import { activeCount, inputType, setValues } from "./filters.js";
 
 // A dashboard's filters. Applying them refreshes every chart with the values and shows the result; nothing is stored,
 // and Clear brings back the stored results. An `in` filter offers the column's values (read when it is first opened);
 // a `between` filter takes two ends.
-function InFilter({ dashboardId, filter, values, onChange, onError }) {
+function InFilter({ filter, values, onValues, onChange, onError }) {
   const [options, setOptions] = useState(null);
   const asked = useRef(false);
   const open = (e) => {
     if (!e.currentTarget.open || asked.current) return;
     asked.current = true;
-    filterValues(dashboardId, filter.id).then(setOptions).catch((err) => { asked.current = false; onError(err); });
+    onValues(filter.id).then(setOptions).catch((err) => { asked.current = false; onError(err); });
   };
   const toggle = (v) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
   return (
@@ -42,7 +41,7 @@ function BetweenFilter({ filter, values, onChange }) {
   );
 }
 
-export default function Filters({ dashboard, selection, filtered, busy, onSelect, onApply, onClear, onError, editing, onRemove }) {
+export default function Filters({ dashboard, selection, filtered, busy, onSelect, onApply, onClear, onError, onValues, editing, onRemove }) {
   const filters = dashboard.filters;
   if (!filters.length) return null;
   const ready = activeCount(filters, selection);
@@ -55,7 +54,7 @@ export default function Filters({ dashboard, selection, filtered, busy, onSelect
           <div key={f.id} className="dash-filter-wrap">
             {f.op === "between"
               ? <BetweenFilter filter={f} values={values} onChange={change} />
-              : <InFilter dashboardId={dashboard.id} filter={f} values={values} onChange={change} onError={onError} />}
+              : <InFilter filter={f} values={values} onValues={onValues} onChange={change} onError={onError} />}
             {editing && <button type="button" className="inspect-close dash-danger" disabled={busy} onClick={() => onRemove(f.id)}>Remove filter</button>}
           </div>
         );

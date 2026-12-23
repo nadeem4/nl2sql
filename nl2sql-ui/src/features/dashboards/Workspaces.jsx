@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { createWorkspace, deleteWorkspace, renameWorkspace } from "./api.js";
 import { hashFor } from "../../shared/lib/router.js";
 
 // The left column: workspaces, the saved dashboards of the chosen one, and the drafts waiting to be pinned. A
 // workspace is deleted only when it is empty; the server says so otherwise and the page shows its sentence.
-export default function Workspaces({ workspaces, selected, dashboards, drafts, currentId, onSelect, onChanged, onError }) {
+export default function Workspaces({ workspaces, selected, dashboards, drafts, currentId, onSelect, onCreate, onRename, onDelete, onChanged, onError }) {
   const [name, setName] = useState("");
   const [renaming, setRenaming] = useState(null);
   const [text, setText] = useState("");
@@ -21,11 +20,11 @@ export default function Workspaces({ workspaces, selected, dashboards, drafts, c
   const create = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    act(async () => { const w = await createWorkspace(name.trim()); setName(""); return w.id; });
+    act(async () => { const w = await onCreate(name.trim()); setName(""); return w.id; });
   };
   const rename = (e) => {
     e.preventDefault();
-    if (text.trim()) act(() => renameWorkspace(renaming, text.trim()));
+    if (text.trim()) act(() => onRename(renaming, text.trim()));
     setRenaming(null);
   };
 
@@ -51,7 +50,7 @@ export default function Workspaces({ workspaces, selected, dashboards, drafts, c
           <button type="button" className="inspect-close" onClick={() => { setRenaming(current.id); setText(current.name); }}>Rename</button>
           <button type="button" className="inspect-close dash-danger" disabled={dashboards.length > 0}
             title={dashboards.length ? "Move or delete its dashboards first" : undefined}
-            onClick={() => act(() => deleteWorkspace(current.id))}>Delete</button>
+            onClick={() => act(() => onDelete(current.id))}>Delete</button>
         </div>
       )}
       <form onSubmit={create} className="field dash-new">

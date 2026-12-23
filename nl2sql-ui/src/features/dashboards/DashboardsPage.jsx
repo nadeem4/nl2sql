@@ -1,8 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  arrange, deleteDashboard, listDashboards, listWorkspaces, moveDashboard, openDashboard, pinDashboard,
-  refreshDashboard, removeTile, renameDashboard, renameTile, setFilters, setSchedule, setTileChart,
+  arrange, builderOptions, createWorkspace, deleteAnswer, deleteDashboard, deleteWorkspace, filterValues, listAnswers,
+  listDashboards, listWorkspaces, moveDashboard, openDashboard, pinDashboard, proposeTiles, refreshDashboard,
+  removeTile, renameDashboard, renameTile, renameWorkspace, runAnswer, setFilters, setSchedule, setTileChart,
+  startBuildJob, startDashboardJob,
 } from "./api.js";
+import { listDatasources } from "../../shared/api/datasources.js";
+import { cancelJob, followJob, listJobs } from "../../shared/api/jobs.js";
+import { getMeta } from "../../shared/api/meta.js";
 import { hashFor } from "../../shared/lib/router.js";
 import MyAnswers from "./MyAnswers.jsx";
 import Grid from "./Grid.jsx";
@@ -27,6 +32,13 @@ function Notice({ error }) {
 }
 
 const api = { openDashboard, refreshDashboard };
+const builderApi = {
+  datasources: listDatasources, meta: getMeta, options: builderOptions, propose: proposeTiles,
+  startJob: startBuildJob, follow: followJob, cancel: cancelJob,
+};
+const generateApi = {
+  datasources: listDatasources, jobs: listJobs, startJob: startDashboardJob, follow: followJob, cancel: cancelJob,
+};
 
 export default function Dashboards({ param }) {
   const [workspaces, setWorkspaces] = useState(null);
@@ -48,6 +60,8 @@ export default function Dashboards({ param }) {
   const wanted = useRef(null);
 
   const fail = useCallback((e) => setError(e), []);
+  const dashboardId = dashboard && dashboard.id;
+  const onValues = useCallback((filterId) => filterValues(dashboardId, filterId), [dashboardId]);
 
   // `workspaceId` is the one to show; without it, the workspace of the dashboard being opened, else the first.
   const loadSide = useCallback(async (workspaceId) => {
@@ -237,11 +251,12 @@ export default function Dashboards({ param }) {
     <div className="sheet dash">
       <Workspaces workspaces={workspaces || []} selected={selected} dashboards={list} drafts={drafts}
         currentId={param} onSelect={(id) => { setSelected(id); listDashboards({ workspaceId: id }).then(setList).catch(fail); }}
+        onCreate={createWorkspace} onRename={renameWorkspace} onDelete={deleteWorkspace}
         onChanged={(id) => loadSide(id || selected)} onError={fail} />
       <section className="dash-main" aria-live="polite">
-        <Generate workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
-        <Builder workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
-        <MyAnswers />
+        <Generate api={generateApi} workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
+        <Builder api={builderApi} workspaces={workspaces} selected={selected} onOpen={(hash) => { window.location.hash = hash; }} />
+        <MyAnswers onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
         <Notice error={error} />
         {!param && <p className="page-note">Pick a dashboard, or ask the chat to build one and pin it to a workspace.</p>}
         {param && !dashboard && !error && <p className="page-note">Opening the dashboard</p>}
@@ -267,7 +282,7 @@ export default function Dashboards({ param }) {
             )}
 
             <Filters dashboard={dashboard} selection={selection} filtered={filtered} busy={busy} editing={editing}
-              onSelect={setSelection} onError={fail} onApply={apply} onClear={clear} onRemove={dropFilter} />
+              onSelect={setSelection} onValues={onValues} onError={fail} onApply={apply} onClear={clear} onRemove={dropFilter} />
 
             <Grid dashboard={dashboard} runs={runs} refreshing={refreshing} editing={editing} now={now} filtered={filtered} actions={actions} />
 
