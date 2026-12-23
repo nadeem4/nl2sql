@@ -589,6 +589,17 @@ def test_a_never_run_chart_the_viewer_may_not_read_comes_back_denied_without_row
     assert chart.status == "denied" and chart.chart is None
 
 
+def test_a_chart_denied_on_an_earlier_open_runs_again_once_access_is_granted(engine, runs):
+    seed(engine, tiles=[tile("t1")])
+    runs.respond = lambda call: failed("SECURITY_VIOLATION", "logical_validator", "No access to orders.")
+    engine.dashboards.open("d1", user_context=ANA)
+    runs.respond = lambda call: good()
+
+    [chart] = engine.dashboards.open("d1", user_context=ANA).runs
+
+    assert chart.status == "ok" and chart.chart is not None
+
+
 def test_a_chart_never_run_is_due_when_there_is_a_schedule(engine, runs):
     seed(engine, schedule=_due_schedule(every=60))
     put_run(engine, "t2")

@@ -170,7 +170,8 @@ class DashboardsAPI:
         both without rows. Only charts this call checked or refreshed are served. With
         ``refresh_due`` (the default) the charts that are due are then refreshed, as the caller and never with
         approvals: those with no stored result and, under an active schedule, those older than it. An app that
-        wants an instant open passes ``False`` and refreshes the ids in ``due`` itself. A dashboard being refreshed by someone else leaves its charts due.
+        wants an instant open passes ``False`` and refreshes the ids in ``due`` itself. A dashboard being refreshed by
+        someone else leaves its charts due.
 
         Raises:
             DashboardNotFound: it does not exist or is not the caller's.

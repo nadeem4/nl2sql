@@ -52,6 +52,25 @@ test("one failing tile does not stop the others", async () => {
   assert.deepEqual(seen.filter((s) => s[0] === "error" || s[0] === "run"), [["error", "t1", "DashboardBusy"], ["run", "t2"]]);
 });
 
+test("a tile the server is still busy with is tried again until it is free", async () => {
+  let busy = 2;
+  const calls = fakeApi((method) => {
+    if (method === "GET") return { ...view, due: ["t1"] };
+    return busy-- > 0 ? { __status: 409, code: "CONFLICT", message: "busy" } : run("t1");
+  });
+  const { seen, handlers } = recorder();
+  await openDashboardFlow(api, "d1", { ...handlers, live: () => true, wait: async () => {} });
+  assert.equal(calls.length, 4);
+  assert.deepEqual(seen.map((s) => s[0]), ["view", "due", "run", "due"]);
+});
+
+test("a tile that stays busy ends as an error", async () => {
+  fakeApi((method) => (method === "GET" ? { ...view, due: ["t1"] } : { __status: 409, code: "CONFLICT", message: "busy" }));
+  const { seen, handlers } = recorder();
+  await openDashboardFlow(api, "d1", { ...handlers, live: () => true, wait: async () => {} });
+  assert.deepEqual(seen.filter((s) => s[0] === "error"), [["error", "t1", "CONFLICT"]]);
+});
+
 test("a dashboard that cannot be opened rejects", async () => {
   fakeApi(() => ({ __status: 404, code: "DashboardNotFound", message: "gone" }));
   await assert.rejects(openDashboardFlow(api, "d1", { ...recorder().handlers, live: () => true }), { code: "DashboardNotFound" });
