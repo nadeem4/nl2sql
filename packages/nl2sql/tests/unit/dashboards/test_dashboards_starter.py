@@ -350,6 +350,21 @@ def test_a_measure_already_named_a_total_is_not_called_total_twice(engine, runs,
     assert tile.plan.plans["sq1"]["select_items"][0]["alias"] == "total_value"
 
 
+def test_no_question_is_asked_twice_when_only_the_titles_differ(engine, runs, monkeypatch):
+    def columns(amount):
+        return [(amount, "DECIMAL(10,2)", False, _stats(90)), ("PaidOn", "DATE", False, _stats(90, high="2024-06-15")),
+                ("Channel", "TEXT", False, _stats(3))]
+    index(engine, monkeypatch, snapshot_of(
+        orders_with(*columns("total_amount")),
+        _table("payments", 50, [("PaymentId", "INTEGER", True, None), *columns("amount")])))
+
+    dashboard, _ = engine.dashboards.generate("ds1", user_context=ANA)
+
+    asked = questions(dashboard)
+    assert len(set(asked)) == len(asked)
+    assert "Which 10 channel have the highest total amount in payments?" in asked
+
+
 def test_two_tiles_of_the_same_title_name_their_tables(engine, runs, monkeypatch):
     quantity = ("Quantity", "INTEGER", False, _stats(9))
     index(engine, monkeypatch, snapshot_of(

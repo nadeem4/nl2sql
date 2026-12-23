@@ -21,12 +21,13 @@ from nl2sql.dashboards.models import (
     AddSavedTile, AddTile, AddVerifiedTile, ChartChoice, Dashboard, DashboardFilter, SetFilters, SetTileChart,
     StepRef, TileProgress,
 )
-from nl2sql.dashboards.roles import Source, column_roles, words
+from nl2sql.dashboards.roles import Source, column_roles
 from nl2sql.dashboards.templates import _cap, _slug
 from nl2sql.events.catalog import DashboardGenerated
 from nl2sql.knowledge.resolve import resolve_column
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey, current_request_llms, use_llm_override
+from nl2sql.names import words
 from nl2sql.policies import UserContext
 
 logger = logging.getLogger(__name__)

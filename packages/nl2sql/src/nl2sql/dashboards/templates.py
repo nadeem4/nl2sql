@@ -13,13 +13,12 @@ is asked: a template is data and a few rules.
 | Distributions | "How many {table} rows are there per {dimension}?" | bar | 2 |
 
 A dimension is grouped by only when it is text or yes/no, a price or rate per unit is not added up, and a table made
-only of keys is not counted. Charts whose titles would be the same name their tables in title and question.
+only of keys is not counted. Charts that would share a title or a question name their tables in both.
 """
 from __future__ import annotations
 
 import calendar
 import re
-from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Any, List, Optional, Tuple
 
@@ -90,10 +89,15 @@ def candidates(datasource_id: str, tables: List[Table]) -> List[Candidate]:
     out += [_top(datasource_id, t, d, m) for t in tables for m in t.measures for d in t.dimensions][:MAX_TOPS]
     out += [_distribution(datasource_id, t, d) for t in tables for d in t.dimensions
             if d.distinct <= MAX_DISTRIBUTION_VALUES][:MAX_DISTRIBUTIONS]
-    titles = Counter(c.title for c in out)
-    tables_named = Counter((c.title, c.subject) for c in out)
-    return [c if titles[c.title] == 1 else
-            _in(c, c.subject if tables_named[c.title, c.subject] == 1 else f"{c.schema} {c.subject}") for c in out]
+    return [_told_apart(c, [o for o in out if o is not c and (o.title == c.title or o.question == c.question)])
+            for c in out]
+
+
+def _told_apart(candidate: Candidate, alike: List[Candidate]) -> Candidate:
+    if not alike:
+        return candidate
+    same_table_name = any(o.subject == candidate.subject for o in alike)
+    return _in(candidate, f"{candidate.schema} {candidate.subject}" if same_table_name else candidate.subject)
 
 
 def _in(candidate: Candidate, place: str) -> Candidate:
