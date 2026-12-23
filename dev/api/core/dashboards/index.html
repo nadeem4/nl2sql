@@ -6277,10 +6277,9 @@
 <p><code>engine.workspaces</code> and <code>engine.dashboards</code> store, open, refresh and generate dashboards, for applications that embed the engine (<a href="../../../dashboards/">Dashboards</a>). A conversation builds and edits a draft with the <code>dashboard_edit</code> and <code>dashboard_pin</code> chat tools.</p>
 <h2 id="key-modules">Key Modules</h2>
 <ul>
-<li><code>packages/nl2sql/src/nl2sql/api/workspaces_api.py</code> (<code>WorkspacesAPI</code>, internal)</li>
-<li><code>packages/nl2sql/src/nl2sql/api/dashboards_api.py</code> (<code>DashboardsAPI</code>, internal)</li>
-<li><code>packages/nl2sql/src/nl2sql/dashboards/models.py</code> (<code>Workspace</code>, <code>Dashboard</code>, <code>Tile</code>, <code>DashboardEdit</code>)</li>
-<li><code>packages/nl2sql/src/nl2sql/dashboards/</code> <code>workspaces.py</code>, <code>api.py</code>, <code>edits.py</code>, <code>store.py</code>, <code>run.py</code> (running the
+<li><code>packages/nl2sql/src/nl2sql/dashboards/facade.py</code> (<code>WorkspacesAPI</code>, <code>DashboardsAPI</code>, internal)</li>
+<li><code>packages/nl2sql/src/nl2sql/dashboards/models.py</code> (<code>Workspace</code>, <code>Dashboard</code>, <code>Tile</code>, <code>DashboardEdit</code>, <code>TileProgress</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/dashboards/</code> <code>workspaces.py</code>, <code>service.py</code>, <code>edits.py</code>, <code>store.py</code>, <code>run.py</code> (running the
   charts), <code>schedule.py</code>, and for the starter dashboard <code>roles.py</code>, <code>templates.py</code> and <code>layout.py</code> (the logic
   behind the two faces)</li>
 </ul>

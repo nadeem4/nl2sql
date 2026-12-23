@@ -6364,7 +6364,7 @@
 <h2 id="schedules">Schedules</h2>
 <p><code>set_schedule</code> re-runs a dashboard by itself, but only inside a long-running process: <code>nl2sql-api</code> runs <code>engine.dashboards.run_scheduled()</code> every minute, and <code>nl2sql dashboards refresh --due</code> does the same from cron. A schedule stops, visibly, when its saved identity is too old, a role is gone, a chart can no longer be read or a hook denied it. It never approves a request that needs a person's yes.</p>
 <h2 id="saved-answers">Saved answers</h2>
-<p>"Yes, this answered it" under a chat answer saves a <strong>saved answer</strong>: the question, the datasource and a <code>ChartPlan</code> (the same shape a tile holds), owned by the person who saved it (<code>packages/nl2sql/src/nl2sql/answers/</code>). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.</p>
+<p>"Yes, this answered it" under a chat answer saves a <strong>saved answer</strong>: the question, the datasource and a <code>ChartPlan</code> (the same shape a tile holds), owned by the person who saved it (<code>packages/nl2sql/src/nl2sql/dashboards/answers.py</code>). The click also files the existing thumbs-up proposal for the review queue, when a verified query can be made from the run.</p>
 <ul>
 <li>A saved answer runs again as the viewer, every time, through the same path as a tile.</li>
 <li>It is owner-only. There is no admin read, and a tile built from one carries a copy of the plan, so a shared dashboard never exposes another person's saved answer.</li>

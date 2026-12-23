@@ -6234,9 +6234,9 @@
 answer, not SQL and not rows, and runs it again on request. </p>
 <h2 id="key-modules">Key Modules</h2>
 <ul>
-<li><code>packages/nl2sql/src/nl2sql/api/answers_api.py</code> (<code>AnswersAPI</code>, internal)</li>
-<li><code>packages/nl2sql/src/nl2sql/answers/</code> <code>models.py</code> (<code>SavedAnswer</code>, <code>SaveReport</code>), <code>store.py</code> (the owner check),
-  <code>service.py</code> (the logic)</li>
+<li><code>packages/nl2sql/src/nl2sql/dashboards/facade.py</code> (<code>AnswersAPI</code>, internal)</li>
+<li><code>packages/nl2sql/src/nl2sql/dashboards/</code> <code>models.py</code> (<code>SavedAnswer</code>, <code>SaveReport</code>), <code>store.py</code> (the owner check),
+  <code>answers.py</code> (the logic)</li>
 </ul>
 <h2 id="public-surface">Public Surface</h2>
 <p>Every method takes <code>user_context</code> keyword-only and required. A missing caller, or one with no <code>user_id</code>, is a
