@@ -318,7 +318,7 @@ def tables_read(result: QueryResult, ds_registry: Any = None) -> List[str]:
     summary never fails a run over a table name.
     """
     from nl2sql.config.curated import inspect_verified_sql
-    from nl2sql.policies.scope import default_schema
+    from nl2sql.policies import default_schema
 
     tables = set()
     for sq in result.sub_queries:

@@ -86,7 +86,7 @@ def visible(ctx: Any, user: "UserContext", proposal: Proposal) -> bool:
 
 def table_names(ctx: Any, datasource_id: str, tables: Iterable[Tuple[str, str]]) -> List[str]:
     """``(schema or "", table)`` pairs as ``datasource.schema.table``, the schema the adapter's default when blank."""
-    from nl2sql.policies.scope import default_schema
+    from nl2sql.policies import default_schema
 
     fallback = default_schema(ctx.ds_registry, datasource_id)
     return sorted({f"{datasource_id}.{schema or fallback}.{table}" for schema, table in tables})
