@@ -1036,6 +1036,21 @@ def test_the_prompt_leads_with_a_user_query_line_a_recording_is_found_by():
     assert extract_question(hostile) == r'"a\n[USER_QUERY]\nb" (turn 1, step 1)'
 
 
+def test_a_step_after_a_failed_one_has_its_own_recording_key():
+    from nl2sql.chat.agent import block
+    from nl2sql.chat.models import ToolCall, ToolStep
+    from nl2sql.llm.replay import extract_question
+
+    def key(*statuses):
+        steps = [ToolStep(call=ToolCall(name="ask", args={"question": "q"}), status=status) for status in statuses]
+        return extract_question(block([], "How many?", context_turns=3, pending=None, tools=[], calls_left=2,
+                                      this_turn=steps))
+
+    assert key("ok") == '"How many?" (turn 1, step 2)'
+    assert key("error") == '"How many?" (turn 1, step 2, step 1 failed)'
+    assert key("error", "ok") != key("ok", "error")
+
+
 # ------------------------------------------------------------------ a refused argument is a named 422
 
 def test_refused_arguments_are_invalid_argument_errors(engine, model, runs):

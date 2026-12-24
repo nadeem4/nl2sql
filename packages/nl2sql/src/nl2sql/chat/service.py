@@ -312,7 +312,9 @@ class Conversations:
             if failure is None:
                 raise
             status = "error"
-            error = {"code": failure.code.value, "message": failure.message, "provider": failure.provider}
+            # With no recorded reply to a failed step, the step's own error says why, and a key would not help.
+            if failure.code != ErrorCode.REPLAY_MISS or not run.steps or run.steps[-1].status != "error":
+                error = {"code": failure.code.value, "message": failure.message, "provider": failure.provider}
         return self._finish(run, reply=reply, offers=offers, error=error, status=status)
 
     def _dashboard(self, run: _Run) -> Optional[Dict[str, Any]]:
