@@ -242,11 +242,11 @@ the release decision.
    checks the page, `/api/v1/health` (which must report `X.Y.Z` for the engine and
    the API), `/api/v1/meta`, each datasource's schema and `/api/v1/index`, then asks
    the advertised questions through `POST /api/v1/query` (no server error, one
-   answered) and one turn that must end typed. Once the answers are
-   re-recorded, add `--guided-turns`: every guided question and its scripted
-   follow-up as turns. This is
-   `python scripts/fresh_install_check.py --pypi X.Y.Z`, the same check the
-   `fresh-install` PR job runs on the wheels. PyPI accepts an upload at once,
+   answered), one turn that must end typed, and every guided question and a
+   scripted follow-up as turns. This is
+   `python scripts/fresh_install_check.py --pypi X.Y.Z --guided-turns`; the
+   `fresh-install` PR job runs the same check on the wheels without the guided
+   turns. PyPI accepts an upload at once,
    but the CDN in front of its index serves a new version a little later, so
    the install is retried up to ten times, 30 seconds apart, with pip's cache
    off.

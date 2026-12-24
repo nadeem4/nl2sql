@@ -48,7 +48,7 @@ Policies(default_role="viewer", admin_roles=["admin"],
 | `default_role` | none | The role used when the caller gives none. It must name one of `roles`. Without it, a question with no role is refused. |
 | `admin_roles` | `[admin]` | The roles `nl2sql-api` lets through on the routes that change datasources, LLMs or the index. See [REST API](api.md). |
 | `refusal_names_tables` | `false` | Name the role and the forbidden table in the refusal the user sees. Off, the message is "You do not have permission to see the data this question requires."; the table, the role and the rule that denied it are always in the log and the run trace. The demo (`nl2sql init --demo`) sets it, since showing a refusal is its point. See [Security Model](../security/model.md#hidden-tables-and-strict-refusal). |
-| `roles` | `{}` | Role name to its `description`, `allow` patterns and `deny` patterns. |
+| `roles` | `{}` | Role name to its `description`, `allow` patterns, `deny` patterns, [`cost`](#cost) rule and `sample_questions`: the starter questions the role is offered. A caller is offered the union of its roles' lists, or every starter when one of its roles lists none. |
 | `cost` | none | The [cost rule](#cost): a limit on the rows a query is estimated to read. Absent, no estimate is ever asked for. Valid beside `allow_all`. |
 | `check` | none | A [policy check](#a-policy-check): `{type: <name>, <its keys>}` naming a registered one, or, in Python, a check object. What it grants is intersected with the roles. |
 

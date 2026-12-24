@@ -44,3 +44,25 @@ SUPPORT_QUESTIONS = [
     "What is the average time to close a ticket, by category?",
     "Which customers raised the most support tickets?",
 ]
+
+SUPPORT_VERIFIED_QUERIES = [
+    {
+        "id": "agents_by_tickets_resolved",
+        "description": "Support agents ranked by the number of their tickets with status resolved",
+        "questions": [
+            "Which support agents resolved the most tickets?",
+            "Support agents by tickets resolved",
+            "How many tickets has each support agent resolved?",
+        ],
+        "sql": (
+            "SELECT a.full_name AS agent,\n"
+            "       a.team,\n"
+            "       COUNT(*) AS tickets_resolved\n"
+            "FROM tickets t\n"
+            "JOIN agents a ON a.agent_id = t.agent_id\n"
+            "WHERE t.status = 'resolved'\n"
+            "GROUP BY a.agent_id, a.full_name, a.team\n"
+            "ORDER BY tickets_resolved DESC, a.agent_id\n"
+        ),
+    },
+]

@@ -163,7 +163,14 @@ def test_converted_recording_replays_every_guided_question():
     assert "PlanModel" not in {r["name"] for r in raw}
     assert store.covered(DEMO_QUESTIONS) == list(DEMO_QUESTIONS)
 
-    planned = {r["when"]: r["payload"] for r in raw if r["name"] == "PlannerAnswer"}
+    planned = {}
+    for r in raw:
+        if r["name"] == "PlannerAnswer":
+            assert set(r["payload"]) == {"plan"}
+            plan = PlanModel.model_validate(r["payload"]["plan"])
+            assert plan.model_dump(mode="json", exclude_unset=True) == r["payload"]["plan"]
+            planned.setdefault(r["when"], r["payload"])  # one intent can have a plan per context; the server
+            # does not read the context and answers with the first
     intents = [sq["intent"] for r in raw if r["name"] == "DecomposerResponse" for sq in r["payload"]["sub_queries"]]
     assert intents and set(intents) <= set(planned), "every recorded sub-query has its planner answer"
 
@@ -172,10 +179,8 @@ def test_converted_recording_replays_every_guided_question():
         llm = ChatOpenAI(model="gpt-4o", base_url=server.base_url, api_key="sk-replay", max_retries=0)
         chain = ChatPromptTemplate.from_messages([("human", "[USER_QUERY]\n{q}")]) | structured(llm, PlannerAnswer)
         for intent, payload in planned.items():
-            assert set(payload) == {"plan"}
             answer = chain.invoke({"q": intent})
             assert answer == PlannerAnswer(plan=PlanModel.model_validate(payload["plan"]))
-            assert answer.plan.model_dump(mode="json", exclude_unset=True) == payload["plan"]
     finally:
         server.stop()
 
@@ -202,3 +207,33 @@ def test_a_verified_hit_is_covered_without_a_decomposer_recording():
 def test_none_of_these_still_needs_a_decomposer_recording():
     store = ReplayStore([_choice_recording("q1", "none_of_these"), _choice_recording("q2", "none_of_these"), _decomposer_recording("q2")])
     assert store.covered(["q1", "q2"]) == ["q2"]
+
+
+def test_two_planner_answers_to_one_intent_with_different_limits_both_replay(tmp_path):
+    """"top 5" and "top 10" can reach the planner as one intent; only its semantic context tells them apart."""
+    from pydantic import BaseModel
+
+    from nl2sql.llm.providers import ResolvedAgent
+    from nl2sql.llm.replay import Recorder, ReplayProvider
+    from nl2sql.llm.wires import structured
+    from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_PROMPT
+
+    class PlannerAnswer(BaseModel):
+        limit: int
+
+    def prompt(limit):
+        return PLANNER_PROMPT.format_messages(
+            examples="", relevant_tables="", allowed_joins="", today="2026-01-01", expected_schema=[],
+            semantic_context=f'{{"limit": {limit}}}', business_context="", feedback="",
+            user_query="top customers by spend")
+
+    agent = ResolvedAgent(name="default", model="claude-opus-5", temperature=None)
+    recorder = Recorder(ReplayProvider(ReplayStore([Recording("PlannerAnswer", None, {"limit": 5})])))
+    structured(recorder.create(agent), PlannerAnswer).invoke(prompt(5))
+    other = Recorder(ReplayProvider(ReplayStore([Recording("PlannerAnswer", None, {"limit": 10})])), recorder.store)
+    structured(other.create(agent), PlannerAnswer).invoke(prompt(10))
+
+    recorder.store.save(tmp_path / "store.json")
+    client = ReplayProvider(ReplayStore.load(tmp_path / "store.json")).create(agent)
+
+    assert [structured(client, PlannerAnswer).invoke(prompt(n)).limit for n in (5, 10)] == [5, 10]

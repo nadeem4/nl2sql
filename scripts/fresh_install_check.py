@@ -312,7 +312,7 @@ class Client:
 
 
 # The scripted follow-up that scripts/record_demo_answers.py records after its question (FOLLOW_UPS there).
-FOLLOW_UP = ("Who are the top 5 customers by total spend?", "And the top 10?")
+FOLLOW_UP = ("Which artist has the most albums?", "And the top 5?")
 
 
 def check_conversation(client: Client, meta: Mapping) -> List[str]:
@@ -331,8 +331,8 @@ def check_queries(client: Client, meta: Mapping) -> List[str]:
     """Asks the advertised questions through ``POST /query``: none may be a 5xx and at least one must answer.
 
     A hosted visitor's role can refuse some of them, so a typed error on one is fine. One turn is asked too and
-    must end with a typed error or an answer, never a 5xx. The recordings are one-question; the guided turns
-    (``check_conversation``) wait for the re-recorded set, behind ``--guided-turns``.
+    must end with a typed error or an answer, never a 5xx. Every recorded question as a conversation turn is
+    ``check_conversation``, behind ``--guided-turns``.
     """
     problems: List[str] = []
     answered, first = 0, None
@@ -434,8 +434,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     parser.add_argument("--timeout", type=float, default=900,
                         help="seconds to wait for the web app to serve (default 900; the first run downloads a model)")
     parser.add_argument("--guided-turns", action="store_true",
-                        help="also ask every guided question and the follow-up as conversation turns (turn this on "
-                             "once the answers are re-recorded)")
+                        help="also ask every recorded question and the follow-up as conversation turns")
     parser.add_argument("--keep", action="store_true", help="keep the virtualenv and demo folder afterwards")
     args = parser.parse_args(argv)
 

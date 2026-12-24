@@ -110,7 +110,8 @@ def test_replay_is_a_registered_provider_that_needs_no_key():
 
 def test_recorded_lists_covered_questions():
     """``engine.llm.recorded`` filters questions to those the replay provider can answer, in the order asked."""
-    store = ReplayStore([Recording("DecomposerResponse", QUESTION, {})])
+    store = ReplayStore([Recording("DecomposerResponse", QUESTION, {}),
+                         Recording("ModelStep", f'"{QUESTION}" (turn 1, step 1)', {"reply": "x"})])
     registry = Registry.empty()
     registry.add_llm("replay", ReplayProvider(store), replace=True)
     api = LLMAPI(fake_runtime(registry=registry))

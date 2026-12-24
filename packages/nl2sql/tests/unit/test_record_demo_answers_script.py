@@ -4,7 +4,9 @@ The recording itself, through a stand-in Anthropic upstream, is the e2e test
 ``tests/e2e/test_record_demo_answers_fake_llm.py``. Nothing here uses a real key.
 """
 import importlib.util
+import logging
 from pathlib import Path
+from types import SimpleNamespace
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "record_demo_answers.py"
 FAKE_CLAUDE = "-".join(["sk", "ant", "api03", "recordscript" + "e" * 24 + "7f1a"])
@@ -72,10 +74,11 @@ def test_without_the_anthropic_extra_it_says_what_to_install_without_running(tmp
 
 
 class _Result:
-    def __init__(self, ok):
+    def __init__(self, ok, rows=1):
         self.status = "success" if ok else "error"
         self.final_answer = {"summary": "ok"} if ok else None
         self.errors = [] if ok else [{"message": "boom"}]
+        self.result_manifest = [SimpleNamespace(node_id="n1", row_count=rows)]
 
 
 def test_record_script_writes_the_store(tmp_path):
@@ -92,18 +95,19 @@ def test_record_script_writes_the_store(tmp_path):
     class Thing(BaseModel):
         count: int
 
-    good, bad = "How many customers are there?", "Which genre sold the most?"
+    good, bad, empty = "How many customers are there?", "Which genre sold the most?", "Who bought nothing?"
     upstream = ReplayProvider(ReplayStore([Recording("Thing", good, {"count": 59}),
-                                           Recording("Thing", bad, {"count": 1})]))
+                                           Recording("Thing", bad, {"count": 1}),
+                                           Recording("Thing", empty, {"count": 0})]))
     recorder = Recorder(upstream, provider="anthropic")
     client = recorder.create(ResolvedAgent(name="default", model="claude-opus-5", temperature=None))
 
     class Engine:
         def run_query(self, question, user_context=None):
             structured(client, Thing).invoke(f"[USER_QUERY]\n{question}\n")
-            return _Result(question == good)
+            return _Result(question != bad, rows=0 if question == empty else 1)
 
-    recorded = _load().record_answers(Engine(), recorder, [good, bad])
+    recorded = _load().record_answers(Engine(), recorder, [good, bad, empty])
     out = tmp_path / "out.json"
     recorder.store.save(out)
 
@@ -113,48 +117,51 @@ def test_record_script_writes_the_store(tmp_path):
     assert (saved.provider, saved.model) == ("anthropic", "claude-opus-5")
 
 
-class _Turn:
-    def __init__(self, status, steps=()):
-        self.status, self.steps = status, list(steps)
-
-
-def test_record_script_keeps_only_the_conversation_messages_that_were_answered(tmp_path):
-    """A turn that ends answered or asking which reading keeps its model steps; a failed one loses them."""
+def test_record_script_keeps_only_the_turns_answered_with_rows_and_what_was_already_recorded():
+    """A turn that fails, asks back or returns no rows leaves the store as it was, finished questions included."""
     from nl2sql.llm.replay import Recorder, Recording, ReplayProvider, ReplayStore
 
-    module = _load()
-    good, bad, clarify = "Who spends most?", "And the rest?", "Which customers are best?"
-    store = ReplayStore([Recording("ModelStep", f'"{m}" (turn 1, step 1)', {"reply": "x"}) for m in (good, bad, clarify)])
-    recorder = Recorder(ReplayProvider(store), provider="anthropic")
-    recorder.store.add(Recording("ModelStep", f'"{good}" (turn 1, step 1)', {"reply": "x"}))
-    recorder.store.add(Recording("ModelStep", f'"{bad}" (turn 1, step 1)', {"reply": "x"}))
-    recorder.store.add(Recording("ModelStep", f'"{clarify}" (turn 1, step 1)', {"reply": "x"}))
-
-    statuses = {good: "answered", bad: "error", clarify: "needs_clarification"}
+    good, failed, clarify, empty = "Who spends most?", "And the rest?", "Which customers are best?", "Who is idle?"
+    recorder = Recorder(ReplayProvider(ReplayStore()), provider="anthropic")
+    finished = Recording("DecomposerResponse", "Which albums?", {"v": "finished"})
+    recorder.store.add(finished)
+    statuses = {good: "answered", failed: "error", clarify: "needs_clarification", empty: "answered"}
 
     class Conversations:
         def start(self, user_context=None):
-            return type("C", (), {"id": "c1"})()
+            return SimpleNamespace(id="c1")
 
         def ask(self, conversation_id, text, user_context=None):
-            return _Turn(statuses[text])
+            recorder.store.add(Recording("ModelStep", f'"{text}" (turn 1, step 1)', {"reply": "x"}))
+            if text != good:
+                recorder.store.add(Recording("DecomposerResponse", "Which albums?", {"v": "overwritten"}))
+            step = SimpleNamespace(call=SimpleNamespace(name="ask"), status="ok", trace_id=text,
+                                   error=None, result=SimpleNamespace(
+                                       result_manifest=[SimpleNamespace(node_id="n1")],
+                                       errors=[{"error_code": "PLANNER_FAILED", "message": "secret"}]
+                                       if text == failed else []))
+            return SimpleNamespace(status=statuses[text], steps=[step], error=None)
 
-    class Engine:
-        conversations = Conversations()
+    class Results:
+        def page(self, run_id, result_id, limit=None, user_context=None):
+            return SimpleNamespace(rows=[] if run_id == empty else [[1]])
 
-    kept = module.record_conversations(Engine(), recorder, [[good], [bad], [clarify]])
+    engine = SimpleNamespace(conversations=Conversations(), results=Results())
 
-    assert kept == [good, clarify]
-    assert [r.when for r in recorder.store._recordings] == [f'"{good}" (turn 1, step 1)',
-                                                           f'"{clarify}" (turn 1, step 1)']
+    reasons = {}
+
+    kept = _load().record_conversations(engine, recorder, [[good], [failed], [clarify], [empty]], reasons=reasons)
+
+    assert list(kept) == [good]
+    assert reasons == {failed: "live turn: error PLANNER_FAILED", clarify: "live turn: needs_clarification",
+                       empty: "live turn: answered, no rows"}
+    assert recorder.store.opening(statuses) == [good]
+    assert recorder.store.find("DecomposerResponse", "User Query: Which albums?").payload == {"v": "finished"}
 
 
-def test_the_chat_scripts_are_the_guided_questions_the_follow_ups_and_one_clarification():
-    from nl2sql.datasets.demo import DEMO_QUESTIONS
+def test_a_log_call_that_cannot_be_formatted_does_not_raise_or_show_its_arguments(caplog):
+    with _load().masked_logs(FAKE_CLAUDE):
+        logging.getLogger("nl2sql.test").warning("%d rows", FAKE_CLAUDE)
 
-    module = _load()
-    scripts = module.chat_scripts(list(DEMO_QUESTIONS))
-
-    assert scripts[: len(DEMO_QUESTIONS)] == [[q] for q in DEMO_QUESTIONS]
-    assert [s for s in scripts if len(s) == 2] == [list(p) for p in module.FOLLOW_UPS]
-    assert scripts[-1] == [module.CLARIFICATION_QUESTION]
+    assert "could not be formatted" in caplog.text
+    assert FAKE_CLAUDE not in caplog.text

@@ -204,3 +204,12 @@ def test_a_run_builds_each_datasources_scope_once():
     assert engine.scope(user, "sales") is not first
     with engine.run():
         assert engine.scope(user, "sales") is not first
+
+
+def test_starter_questions_are_all_offered_under_allow_all_and_to_a_role_no_policy_names():
+    questions = ["How many tracks?"]
+    stranger = UserContext(user_id="u", roles=["stranger"])
+
+    assert PolicyEngine(Policies.allow_all()).offered(stranger, questions) == questions
+    viewer = Role(description="reads", allow=[], sample_questions=[])
+    assert PolicyEngine(Policies(roles={"viewer": viewer})).offered(stranger, questions) == questions

@@ -8,7 +8,9 @@ without an API key.
 Recordings are keyed by the structured-output name plus the question text found
 in the prompt, so the same store can hold a different plan for every guided
 question. :func:`extract_question` finds that question, using the markers the
-real prompt templates put in front of it.
+real prompt templates put in front of it. A plan is also keyed by what the
+planner was asked to plan (:func:`planner_context`): two questions can share an
+intent and differ only in their limit or ordering.
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ import json
 import pathlib
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
@@ -51,15 +53,32 @@ def extract_question(prompt_text: str) -> Optional[str]:
     return None
 
 
+def planner_context(prompt_text: str) -> Optional[str]:
+    """The expected schema and semantic context of a planner prompt; not the date or the retry feedback."""
+    start = prompt_text.rfind("[EXPECTED_SCHEMA]")
+    end = prompt_text.find("[BUSINESS_CONTEXT]", start)
+    return prompt_text[start:end].strip() if start >= 0 and end >= 0 else None
+
+
 @dataclass
 class Recording:
     name: str                 # "DecomposerResponse" | "PlannerAnswer" | "AggregatedResponse" | "plain"
     when: Optional[str]       # question text that must appear in the prompt, or None
     payload: Any              # dict for structured outputs, str for plain
+    context: Optional[str] = None  # a plan's planner_context; None matches any
+
+    @property
+    def key(self) -> Tuple[str, Optional[str], Optional[str]]:
+        return (self.name, self.when, self.context)
+
+
+def _turn_prefix(message: str) -> str:
+    """How the key of every conversation step recorded for ``message`` starts."""
+    return json.dumps(message, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + " (turn "
 
 
 class ReplayStore:
-    """An ordered collection of :class:`Recording`, unique by ``(name, when)``.
+    """An ordered collection of :class:`Recording`, unique by ``(name, when, context)``.
 
     ``provider`` and ``model`` name what answered when the recordings were
     made, so a replayed run can say which model produced it rather than the
@@ -71,7 +90,7 @@ class ReplayStore:
     def __init__(self, recordings: Iterable[Recording] = (), provider: Optional[str] = None,
                  model: Optional[str] = None):
         self._recordings: List[Recording] = []
-        self._index: Dict[Tuple[str, Optional[str]], int] = {}
+        self._index: Dict[Tuple[str, Optional[str], Optional[str]], int] = {}
         self.provider = provider
         self.model = model
         for recording in recordings:
@@ -94,33 +113,52 @@ class ReplayStore:
         meta: Dict[str, Any] = {}
         if isinstance(raw, dict):
             meta, raw = raw, raw.get("recordings") or []
-        return cls((Recording(r["name"], r.get("when"), r["payload"]) for r in raw),
+        return cls((Recording(r["name"], r.get("when"), r["payload"], r.get("context")) for r in raw),
                    provider=meta.get("provider"), model=meta.get("model"))
 
     def save(self, path: pathlib.Path) -> None:
         path = pathlib.Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"provider": self.provider, "model": self.model,
-                   "recordings": [{"name": r.name, "when": r.when, "payload": r.payload}
+                   "recordings": [{"name": r.name, "when": r.when, "payload": r.payload,
+                                   **({"context": r.context} if r.context else {})}
                                   for r in self._recordings]}
         path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     def add(self, recording: Recording) -> None:
-        """Adds a recording, replacing any existing one with the same ``(name, when)``."""
-        key = (recording.name, recording.when)
-        existing = self._index.get(key)
+        """Adds a recording, replacing any existing one with the same ``(name, when, context)``."""
+        existing = self._index.get(recording.key)
         if existing is None:
-            self._index[key] = len(self._recordings)
+            self._index[recording.key] = len(self._recordings)
             self._recordings.append(recording)
         else:
             self._recordings[existing] = recording
 
+    def fill(self, other: "ReplayStore") -> None:
+        """Appends the recordings of ``other`` this store has none for, so its own are found first."""
+        self.provider, self.model = self.provider or other.provider, self.model or other.model
+        for recording in other._recordings:
+            if recording.key not in self._index:
+                self.add(recording)
+
+    def snapshot(self) -> List[Recording]:
+        return list(self._recordings)
+
+    def restore(self, snapshot: List[Recording]) -> None:
+        """Puts back the recordings a :meth:`snapshot` held."""
+        self._recordings = list(snapshot)
+        self._index = {r.key: i for i, r in enumerate(self._recordings)}
+
     def discard(self, question: str) -> None:
         """Drops every recording made for ``question``, a conversation step for it included; catch-alls (``when=None``) stay."""
-        turn = json.dumps(question, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + " (turn "
-        self._recordings = [r for r in self._recordings
-                            if r.when != question and not (r.when or "").startswith(turn)]
-        self._index = {(r.name, r.when): i for i, r in enumerate(self._recordings)}
+        turn = _turn_prefix(question)
+        self.restore([r for r in self._recordings
+                      if r.when != question and not (r.when or "").startswith(turn)])
+
+    def opening(self, messages: Iterable[str]) -> List[str]:
+        """The ``messages`` a conversation can start with: this store holds the first step of their first turn."""
+        steps = {r.when for r in self._recordings if r.name == "ModelStep"}
+        return [m for m in messages if f"{_turn_prefix(m)}1, step 1)" in steps]
 
     def covered(self, questions: Iterable[str]) -> List[str]:
         """The ``questions`` this store can start answering.
@@ -138,13 +176,20 @@ class ReplayStore:
     def find(self, name: str, prompt_text: str) -> Optional[Recording]:
         """The recording a call named ``name`` with this prompt replays, or None.
 
-        The first recording made for a question the prompt contains, else the
-        catch-all (``when=None``). The same order ``rules()`` gives the fake server.
+        A plan recorded for exactly this intent and context; else the first
+        recording made for a question the prompt contains and no other context,
+        else the catch-all (``when=None``).
         """
-        for recording in self._recordings:
-            if recording.name == name and recording.when is not None and recording.when in prompt_text:
+        context = planner_context(prompt_text)
+        if context is not None:
+            exact = self._index.get((name, extract_question(prompt_text), context))
+            if exact is not None:
+                return self._recordings[exact]
+        usable = [r for r in self._recordings if r.name == name and r.context in (None, context)]
+        for recording in usable:
+            if recording.when is not None and recording.when in prompt_text:
                 return recording
-        return next((r for r in self._recordings if r.name == name and r.when is None), None)
+        return next((r for r in usable if r.when is None), None)
 
     def rules(self) -> List[Rule]:
         """Rules for ``FakeLLMServer``, question-specific ones first.
@@ -272,7 +317,8 @@ class _Tap(BaseCallbackHandler):
         question = extract_question(prompt)
         if message.tool_calls:
             call = message.tool_calls[0]
-            self._store.add(Recording(call["name"], question, call["args"]))
+            context = planner_context(prompt) if call["name"] == "PlannerAnswer" else None
+            self._store.add(Recording(call["name"], question, call["args"], context))
         else:
             self._store.add(Recording("plain", question, message.content))
 
@@ -285,9 +331,12 @@ class Recorder:
     config resolves a key as it would for the upstream. ``store`` collects a
     recording per call, keyed by the structured-output name and the question
     the prompt carries; ``store.provider`` and ``store.model`` name what answered.
+    ``callbacks`` are added to every client, for a spend cap.
     """
 
-    def __init__(self, upstream: Any, store: Optional[ReplayStore] = None, *, provider: Optional[str] = None) -> None:
+    def __init__(self, upstream: Any, store: Optional[ReplayStore] = None, *, provider: Optional[str] = None,
+                 callbacks: Sequence[BaseCallbackHandler] = ()) -> None:
+        self.callbacks = list(callbacks)
         self.upstream = upstream
         self.store = store if store is not None else ReplayStore()
         self.provider = provider
@@ -302,7 +351,7 @@ class Recorder:
         client = self.upstream.create(agent)
         self.store.provider = self.provider or self.store.provider
         self.store.model = agent.model
-        client.callbacks = [*(client.callbacks or []), _Tap(self.store)]
+        client.callbacks = [*(client.callbacks or []), *self.callbacks, _Tap(self.store)]
         return client
 
 

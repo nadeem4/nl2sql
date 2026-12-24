@@ -100,7 +100,7 @@ policies.yaml          # the admin, analyst and viewer roles below
 storage.yaml           # path: .nl2sql (index, state.db, traces, results)
 knowledge.yaml         # one yaml knowledge source: glossary.yaml
 glossary.yaml          # the Chinook glossary: descriptions, roles, terms, a rule
-curated.yaml           # six verified queries on Chinook
+curated.yaml           # thirteen verified queries
 settings.yaml          # a 300 s timeout and a trace for every run
 data/                  # chinook.sqlite, support.sqlite, webanalytics.sqlite
 .gitignore             # .nl2sql/ and .env
@@ -155,24 +155,24 @@ Three registered datasources also change how a question is routed. With one, the
 resolver took the only datasource and skipped the vector search; with three, the
 datasource search and the LLM answerability judge run on every question, so the
 demo exercises the part of the pipeline a single-dataset demo never reached.
-Indexing all three writes 186 entries - 111 for `chinook` (24 of them the verified queries' phrasings and descriptions), 36 for `support` and
-39 for `webanalytics` - and `nl2sql index` takes about
+Indexing all three writes 238 entries - 143 for `chinook`, 44 for `support` and
+51 for `webanalytics`, 52 of them the verified queries' phrasings and
+descriptions - and `nl2sql index` takes about
 seven or eight seconds once the embedding model is cached; the first run on a
 machine still downloads the model.
 
 ### Verified answers
 
-`curated.yaml` holds six verified queries on Chinook: SQL written
-and reviewed in advance, with typed params, and the questions each answers
-(top customers by revenue in a year, revenue by year, monthly revenue in a
-year, sales by country, best-selling genres, top artists by tracks sold).
+`curated.yaml` holds thirteen verified queries, ten on Chinook, one on
+`support` and two on `webanalytics`: SQL written and reviewed in advance, with typed
+params, and the questions each answers.
 `nl2sql.yaml` includes it as the `curated` section, so curated answers are
 on, and indexing embeds their questions
 beside the schema. A question one of them answers runs its SQL with the values
 bound instead of a generated plan, and **Why this answer** names the verified
 query used. "What is the total revenue per year?" and
-"Which genre sells the most tracks?" among the guided questions are two of
-them. See [Curated answers](../configuration/curated.md#in-the-demo).
+"What is the longest track in each genre?" are two of the nine guided
+questions they answer. See [Curated answers](../configuration/curated.md#in-the-demo).
 
 The keyless replay includes the matcher's recorded choices, so a verified query
 answers without a key too, on the guided questions it covers.
@@ -187,6 +187,10 @@ datasources, so the policy check is visible without editing anything:
 | `admin` | `allow: ["*"]` | every table in every demo database |
 | `analyst` | `allow: [chinook, support, webanalytics]`, `deny: [chinook.main.Employee, support.main.agents]` | everything except employee and support-agent records |
 | `viewer` | `allow:` the seven Chinook catalog tables and `webanalytics.main.devices`, `webanalytics.main.page_views`, `webanalytics.main.referrers` | no customer, invoice or ticket-message data, and no access to `support` at all |
+
+A role's `sample_questions` in `policies.yaml` are the starter questions it is
+offered: `viewer` is offered the four it can answer, and `admin` and `analyst`,
+which list none, are offered all of them.
 
 Ask the `viewer` role about customers and no model ever sees the `Customer`
 or `Invoice` tables: they are hidden from the planner, so the answer is that
@@ -408,15 +412,18 @@ person must review each draft, approve it and run `engine.evals.regenerate`
 before it runs; see
 [Feedback and Signals](../observability/feedback.md#growing-an-eval-suite-nl2sql-feedback-export-good).
 
-Recording (`scripts/record_demo_answers.py`) turns the cache off
+Recording (`scripts/record_demo_answers.py`) asks each guided question as a
+**Chat** turn, spends at most `--max-usd` (5 dollars by default; see
+[Making the recordings](../deployment/hosted-demo.md#making-the-recordings))
+and turns the plan cache off
 (`settings.pipeline.plan_cache` is off in the engine it builds; the files are
 not changed), so every planner
 answer is captured. It also stops with exit `1`, recording nothing, when the
 demo's indexing fails: a plain `nl2sql demo` keeps going,
 but answers recorded against no index would be the wrong ones. Only a
-question whose run succeeded (rows, an answer, no error) keeps its recordings;
-a failed run's are dropped, the question is listed as not recorded, and the
-command exits `1` after writing `recordings.json` with the rest. The file names
+message whose turn was answered with rows, and replays with the same status and
+rows with no model, keeps its recordings; any other is listed as not recorded,
+and the command exits `1` after writing the recordings file with the rest. The file names
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
@@ -460,7 +467,7 @@ Then four on `support`:
 
 And four on `webanalytics`:
 
-- Which pages were viewed the most last year?
+- Which pages were viewed the most in 2013?
 - How many sessions came from each marketing channel?
 - What is the bounce rate by device type?
 - How many purchases were there per month in 2013?

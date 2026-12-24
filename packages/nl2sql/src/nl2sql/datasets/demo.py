@@ -21,11 +21,13 @@ from .support import (
     SUPPORT_DATASOURCE,
     SUPPORT_QUESTIONS,
     SUPPORT_ROLES,
+    SUPPORT_VERIFIED_QUERIES,
 )
 from .webanalytics import (
     WEBANALYTICS_DATASOURCE,
     WEBANALYTICS_QUESTIONS,
     WEBANALYTICS_ROLES,
+    WEBANALYTICS_VERIFIED_QUERIES,
 )
 
 # (datasource id, packaged file name, datasource config). The file name is both
@@ -46,10 +48,13 @@ DEMO_QUESTIONS_BY_DATASOURCE = {
     "webanalytics": list(WEBANALYTICS_QUESTIONS),
 }
 
-# The demo's ``curated`` section: verified queries by datasource. Only Chinook
-# has them.
+# The demo's ``curated`` section: verified queries by datasource.
 DEMO_CURATED = {
-    "datasources": {"chinook": {"verified_queries": CHINOOK_VERIFIED_QUERIES}},
+    "datasources": {
+        "chinook": {"verified_queries": CHINOOK_VERIFIED_QUERIES},
+        "support": {"verified_queries": SUPPORT_VERIFIED_QUERIES},
+        "webanalytics": {"verified_queries": WEBANALYTICS_VERIFIED_QUERIES},
+    },
 }
 
 # The guided questions the playground offers, and the list ``--record`` walks.
@@ -66,10 +71,12 @@ _ROLES = (CHINOOK_ROLES, SUPPORT_ROLES, WEBANALYTICS_ROLES)
 
 
 def _patterns(role: str, description: str) -> dict:
-    """One role's allow and deny patterns, merged across the three databases."""
+    """One role's patterns and starter questions, merged across the three databases."""
     allow = [p for roles in _ROLES for p in roles[role].get("allow", [])]
     deny = [p for roles in _ROLES for p in roles[role].get("deny", [])]
-    return {"description": description, "allow": allow, **({"deny": deny} if deny else {})}
+    starters = [q for roles in _ROLES for q in roles[role].get("sample_questions", [])]
+    return {"description": description, "allow": allow, **({"deny": deny} if deny else {}),
+            **({"sample_questions": starters} if starters else {})}
 
 
 # The demo's policies, one role across all three datasources. Admin sees

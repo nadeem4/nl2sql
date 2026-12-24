@@ -248,7 +248,7 @@ def test_demo_config_has_the_demo_roles_and_curated_answers():
 
     assert set(config.policies.roles) == {"admin", "analyst", "viewer"}
     assert config.policies.allow_all is False
-    assert set(config.curated.datasources) == {"chinook"}
+    assert set(config.curated.datasources) == {"chinook", "support", "webanalytics"}
     assert config.storage.path == Path(".nl2sql-demo")
 
 

@@ -230,11 +230,8 @@ How the engine uses it:
   the engine asks for): the price table's Claude rows say so, and an
   `llm.prices` row without its own `cache_write` gets it from the wire.
 
-`scripts/record_demo_answers.py` records Claude too: with an Anthropic key the recording
-proxy speaks Anthropic's Messages API to `https://api.anthropic.com`, and stores
-each answer under the same name and question an OpenAI one would get, so replay
-(which answers on the OpenAI wire) serves it unchanged. The hosted demo's shipped
-recordings are made this way; see
+`scripts/record_demo_answers.py` records Claude's answers for the `replay` provider,
+and the hosted demo's shipped recordings are made this way; see
 [Hosted demo](../deployment/hosted-demo.md#recorded-answers-without-a-key).
 
 ### OpenRouter

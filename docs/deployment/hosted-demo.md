@@ -35,12 +35,13 @@ on the command, and the container's `CMD` passes them.
 A visitor does not need a key to see the demo work. The guided questions are
 answered from **recordings of real runs**: every model step's actual reply to
 each guided question, captured once from a Claude model and shipped in the wheel
-at `nl2sql/datasets/recordings/chinook.json` (none ship until the first
-recording run below has been made and merged). At start-up the hosted server loads
-them into a replay server on loopback (the same `FakeLLMServer` local replay
-mode uses) and, for a question that carries no key:
+at `nl2sql/datasets/recordings/chinook.json`. The hosted server configures the
+[`replay` provider](../configuration/llm.md#replay-recorded-answers-no-key),
+which answers in process from these recordings, for a question that carries no
+key:
 
-- **a guided question with a recording** runs the whole pipeline -- retrieval,
+- **a guided question with a recording**, asked as the first message of a
+  conversation or through `POST /query`, runs the whole pipeline -- retrieval,
   the checks, SQL generation and the query against the sample database are all
   real and run now -- with each model step answered from the recording. The
   response carries `"recorded": true`, and the page puts a **Recorded run**
@@ -63,21 +64,20 @@ file says which provider and model answered (`{"provider": "anthropic", "model":
 "claude-opus-5", "recordings": [...]}`; a bare list, the older format, still
 loads and names none). The hosted server's own config falls back to an OpenAI
 default, so without this a keyless visitor would be told a model produced the
-answer that did not. Instead, a keyless replay asks the replay server for the
-recorded model, which echoes it, so every call in the run's usage ledger -- and
+answer that did not. Instead, the replay provider reports the recorded model, so every call in the run's usage ledger -- and
 the Debug pane and the trace with it -- names `claude-opus-5`. `GET /meta` and
 `GET /about` report the same `recorded_with`, and the Pipeline page shows
 that model on each model step, tagged **recorded**, until the visitor adds a
 key; then it shows the models their run will use, as before. Local replay mode
 (`nl2sql demo` with no key) does the same.
 
-**Verified answers replay too.** The image's demo project has the six
+**Verified answers replay too.** The image's demo project has the thirteen
 verified queries of its `curated.yaml` indexed (see
-[Curated answers](../configuration/curated.md#in-the-demo)), so every question
-first asks the curated matcher's model call, `VerifiedQueryChoice`. The shipped
-recordings hold that call for every guided question, so a guided question a
-verified query answers replays with the **Verified** badge, and the rest replay
-the model's `none_of_these` and their generated answer. If a recording ever
+[Curated answers](../configuration/curated.md#in-the-demo)), so a question
+close to one of theirs first asks the curated matcher's model call,
+`VerifiedQueryChoice`. The shipped recordings hold that call for every guided
+question that reaches it, so a guided question a verified query answers replays
+with the **Verified** badge, and the rest replay their generated answer. If a recording ever
 lacks the call, the matcher falls back (`model_failed`) and the run goes on to
 the recorded generated answer.
 
@@ -103,19 +103,47 @@ deliberate act, never part of CI. Either:
   environment; nothing prints the key), builds a fresh demo project, and runs
   the recorder with that key passed explicitly, so
   an exported OpenAI or OpenRouter key never wins. The script writes nothing to
-  the environment. The demo records through the recording proxy
-  on Anthropic's own wire with the Anthropic preset's default model, and writes
+  the environment. The recorder wraps Anthropic's client with the Anthropic
+  preset's default model, and writes
   `packages/nl2sql/src/nl2sql/datasets/recordings/chinook.json`, stamped with
-  the provider and the model the proxy saw requested. A question is
-  recorded only when its run succeeded -- rows, an answer, no error. A failed
-  run's recordings are dropped, because every model call is recorded as it
-  passes through the proxy and a run that failed in the aggregator would
-  otherwise still count (a real run once said "Recorded 20 of 20" with ten
-  failed). The file is written with the runs that succeeded, and every question
-  that was not recorded is listed with its error. It exits `0`
-  when every guided question was recorded, `1` when some were not or when the
-  demo stopped before recording (its indexing failed: the recorder
-  refuses to record answers given against no index, and nothing is written),
+  the provider and the model that answered.
+
+  Each guided question is asked as a **Chat** turn, so the conversation
+  agent's own steps are recorded along with the pipeline's; a question the turn
+  does not ask word for word is also run on its own, for `POST /query`. A
+  recording is keyed by the question, not by the role, so each question is
+  recorded once: as `viewer` (the hosted visitor's role) when that role is
+  offered it, and those first, else as `admin`. The recordings then replay for
+  the hosted visitor and for the local demo's admin.
+
+  The plan cache is off while recording, so every plan is a model call. A
+  question counts as recorded only when its Chat turn was answered with rows
+  from the data, the turn replays from the recordings with no model and
+  returns the same status and rows, both with its datasource picked and with
+  none, and `POST /query` has a recording to start
+  from. A turn or run that fails leaves the recordings as they were, because
+  every model call is recorded as it passes and a run that failed in the
+  aggregator would otherwise still count. Each conversation is replayed right
+  after it is recorded, and all of them again from the written file at the
+  end. The file is written with what passed, and every message that did not,
+  follow-ups included, is listed as not recorded, with the status or error
+  code that kept it out.
+
+  A run spends at most `--max-usd` (5 dollars by default) and prints what it
+  spent. No question starts with less than 0.50 dollars left and no model call
+  starts within 0.25 dollars of the cap, so the total passes the cap only if
+  the calls already in flight cost more than 0.25 dollars; a failed call whose
+  provider reports no token usage is not counted.
+
+  The file is saved after every conversation, with the old recordings of the
+  questions not yet reached, so a crash, Ctrl+C or the cap loses at most the
+  conversation in flight. A run that finishes leaves only its own recordings.
+  `--resume` keeps each conversation the file already replays, every message of
+  it answered with rows, and records the rest, the failed ones included;
+  `--max-usd` applies to that run alone. It exits `0` when every message was
+  recorded, `1` when some were not, when the cap stopped the run,
+  or when it failed, for example because the demo's indexing failed (the
+  recorder refuses to record answers given against no index),
   `2` with no key or without `langchain-anthropic`
   (`pip install "nl2sql-engine[anthropic]"`). Its output is safe to redirect
   to a file on Windows: it makes stdout and stderr UTF-8 before the demo prints
@@ -133,8 +161,8 @@ release (see [Deployed by the release](#deployed-by-the-release)), not when
 their pull request merges.
 
 `tests/e2e/test_record_demo_answers_fake_llm.py` runs the whole chain -- the
-script, the proxy on the Anthropic wire, a keyless hosted visitor replaying the
-result -- against a stand-in provider, so it is tested with no key and nothing
+script, then `viewer` and `admin` Chat turns replaying the result -- against
+a stand-in provider, so it is tested with no key and nothing
 spent.
 
 ## What the visitor's key does, and does not do

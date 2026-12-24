@@ -508,24 +508,21 @@ it any other way.
 ## Demo
 
 `nl2sql init --demo` (which `nl2sql demo` runs the first time) writes
-`curated.yaml` with six Chinook verified queries (`top_customers_by_revenue`,
-`revenue_by_year`, `monthly_revenue`, `sales_by_country`,
-`best_selling_genres`, `top_artists_by_tracks_sold`), included by its
+`curated.yaml` with thirteen verified queries
+([the list](../configuration/curated.md#in-the-demo)), included by its
 `nl2sql.yaml`; `NL2SQL.demo()` builds the same section in code. The queries
-are data in `datasets/chinook.py` (`CHINOOK_VERIFIED_QUERIES`), and
+are data in the module of each database under `datasets/`, gathered as
+`DEMO_CURATED` in `datasets/demo.py`, and
 `nl2sql index` indexes their questions with the schema, so the hosted Space's
-image has them too. No
-guided question was added: two of the existing ones ("What is the total
-revenue per year?", "Which genre sells the most tracks?") are phrasings of
-verified queries, and a new guided question would have no recording.
+image has them too. Nine guided questions are phrasings of verified queries.
 
 The keyless demo replays recorded model answers, keyed on the structured-output
 name and the question. The matcher's call is a new name
-(`VerifiedQueryChoice`), recorded for every guided question from the
-recordings in `cli/demo/recordings/chinook.json`
+(`VerifiedQueryChoice`), recorded for every guided question that reaches it, in `nl2sql/datasets/recordings/chinook.json`
 (`python scripts/record_demo_answers.py` makes them and needs a model key). A
 guided question that matches a verified query replays verified, badge and all;
-the others replay the model's `none_of_these` and then their generated answer.
+the others replay their generated answer, after the model's `none_of_these` when
+a candidate scored high enough to ask it.
 A verified run never reaches the decomposer, so `ReplayStore.covered()` counts
 a question whose recorded choice picked a query as covered too.
 
