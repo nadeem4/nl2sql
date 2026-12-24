@@ -6420,7 +6420,7 @@ bad SQL from being generated, it does not contain a driver that misbehaves on
 SQL that passed.</p>
 <h3 id="per-run-cancellation">Per-run cancellation</h3>
 <p>Each invocation constructs its own <code>CancellationToken</code>
-(<a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/common/cancellation.py"><code>common/cancellation.py</code></a>)
+(<a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/cancellation.py"><code>cancellation.py</code></a>)
 and threads it to nodes through
 <code>config={"configurable": {"cancellation_token": token}}</code>. Because the token is
 per-run, cancelling one run never affects another.</p>
@@ -6441,7 +6441,7 @@ The underlying thread is not killed; it winds down in the background once its
 nodes observe the cancelled token, or once its current I/O completes.</p>
 <h3 id="one-circuit-breaker">One circuit breaker</h3>
 <p><code>VECTOR_BREAKER</code>
-(<a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/common/resilience.py"><code>common/resilience.py</code></a>)
+(<a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/indexing/resilience.py"><code>indexing/resilience.py</code></a>)
 is the only breaker the system defines (<code>fail_max=5</code>, <code>reset_timeout=30</code>). It
 wraps vector-store retrieval in
 <a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/indexing/retrieval.py"><code>indexing/retrieval.py</code></a>
@@ -6478,7 +6478,7 @@ is raised. Treat <code>max_bytes</code> as documentation of intent, not a limit.
 </tr>
 <tr>
 <td style="text-align: left;"><code>CancellationToken</code></td>
-<td style="text-align: left;"><code>common/cancellation.py</code></td>
+<td style="text-align: left;"><code>cancellation.py</code></td>
 <td style="text-align: left;">One run, cooperatively</td>
 </tr>
 <tr>
@@ -6488,7 +6488,7 @@ is raised. Treat <code>max_bytes</code> as documentation of intent, not a limit.
 </tr>
 <tr>
 <td style="text-align: left;"><code>VECTOR_BREAKER</code></td>
-<td style="text-align: left;"><code>common/resilience.py</code></td>
+<td style="text-align: left;"><code>indexing/resilience.py</code></td>
 <td style="text-align: left;">Vector retrieval only</td>
 </tr>
 <tr>

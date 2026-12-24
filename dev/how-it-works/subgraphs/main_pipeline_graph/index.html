@@ -3060,7 +3060,7 @@ Source file path: <code>packages/nl2sql/src/nl2sql/pipeline/graph.py</code></p>
 <hr/>
 <h2 id="observability">Observability</h2>
 <ul>
-<li>Each node uses <code>nl2sql.common.logger.get_logger()</code> with node-specific names.</li>
+<li>Each node uses <code>nl2sql.logger.get_logger()</code> with node-specific names.</li>
 <li><code>GraphState.trace_id</code> is propagated into subgraph IDs and executor requests, but no code binds it into logging context (<code>trace_context</code> is defined but not used).</li>
 <li><code>run_with_graph()</code> accepts LangGraph callbacks via <code>config={"callbacks": callbacks}</code>.</li>
 <li>No explicit metrics or tracing spans are emitted in the graph code.</li>

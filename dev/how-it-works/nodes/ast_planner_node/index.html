@@ -3152,7 +3152,7 @@ edges as the validator's join hint, so the prompt and the validator's check cann
 retry stay as the backstop. The per-table JSON is unchanged (it still carries each table's own <code>relationships</code>, and the
 refiner shares it); the block adds about 12 tokens per declared join, a few hundred for a 15-table schema, once per
 question in the cached prefix.</p>
-<p><code>[TODAY]</code> is the run date (<code>run_date(today)</code> in <code>common/dates.py</code>, given
+<p><code>[TODAY]</code> is the run date (<code>run_date(today)</code> in <code>pipeline/run_date.py</code>, given
 <code>settings.pipeline.today</code>: that date when it is set, else the UTC date), so "this year" or "the last 30 days" resolve to
 real dates rather than a year the model guessed. It is in the human message
 because it changes daily; in the system message it would invalidate the cached

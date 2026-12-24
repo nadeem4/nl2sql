@@ -7520,7 +7520,7 @@ where LangGraph provides it, so the keys are node names such as <code>ast_planne
 <code>logical_validator</code>, <code>generator</code> and <code>executor</code>.</p>
 <h3 id="usage-tokens-calls-and-model-time">Usage: tokens, calls and model time</h3>
 <p><code>usage</code> is collected by <code>TokenUsageCallback</code>
-(<code>packages/nl2sql/src/nl2sql/services/callbacks/token_handler.py</code>), which
+(<code>packages/nl2sql/src/nl2sql/llm/usage.py</code>), which
 <code>run_with_graph</code> attaches to every run, so the Python API, the REST API, the CLI
 and the demo web app all report it. It is also filled in, with whatever had
 been recorded, on a timed-out or cancelled run.</p>
