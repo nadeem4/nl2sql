@@ -114,7 +114,9 @@ deliberate act, never part of CI. Either:
   recording is keyed by the question, not by the role, so each question is
   recorded once: as `viewer` (the hosted visitor's role) when that role is
   offered it, and those first, else as `admin`. The recordings then replay for
-  the hosted visitor and for the local demo's admin.
+  the hosted visitor and for the local demo's admin. A reply recorded after a
+  step that worked is never replayed after one that failed, so a visitor whose
+  role is refused the data sees the refusal, not the recorded answer.
 
   The plan cache is off while recording, so every plan is a model call. A
   question counts as recorded only when its Chat turn was answered with rows

@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from nl2sql import NL2SQL, UserContext, load_config
-from nl2sql.datasets.demo import CHINOOK_QUESTIONS
+from nl2sql.datasets.demo import CHINOOK_QUESTIONS, DEMO_POLICIES, DEMO_QUESTIONS, DEMO_QUESTIONS_BY_DATASOURCE
 from nl2sql.llm.replay import Recording, ReplayProvider, packaged_store
 from nl2sql.registry import Registry
 
@@ -60,6 +60,28 @@ def test_recorded_follow_up_replays_the_models_steps(demo_project, tmp_path):
     assert step.result.status == "success"
 
 
+@pytest.mark.e2e
+@pytest.mark.parametrize("picked", [True, False])
+def test_a_role_denied_the_data_never_gets_the_reply_recorded_from_it(demo_project, tmp_path, picked):
+    """The replies were recorded as a role that may read the data; the rows they quote are not the viewer's to see."""
+    viewer = UserContext(user_id="vic", roles=["viewer"])
+    denied = []
+    with _engine(demo_project, tmp_path) as engine:
+        for source, questions in DEMO_QUESTIONS_BY_DATASOURCE.items():
+            for question in questions:
+                conversation = engine.conversations.start(user_context=viewer, datasource_id=source if picked else None)
+                turn = engine.conversations.ask(conversation.id, question, user_context=viewer)
+                if turn.status != "answered":
+                    denied.append(turn)
+                    continue
+                [step] = turn.steps
+                assert step.status == "ok" and step.result.result_manifest, question
+
+    assert len(denied) == len(DEMO_QUESTIONS) - len(DEMO_POLICIES["viewer"]["sample_questions"])
+    assert [(turn.reply, turn.error) for turn in denied] == [(None, None)] * len(denied)
+    assert all(turn.status == "error" and turn.steps[-1].error for turn in denied)
+
+
 def _planning_every_time(path):
     """The project's config with the plan cache off, so a repeated question reaches the planner."""
     config = load_config(path)
@@ -71,7 +93,6 @@ def _planning_every_time(path):
 def test_every_recorded_question_replays_after_add_demo_on_a_code_built_engine(tmp_path):
     """Try the demo on an empty project: whatever ``llm.recorded`` lists must run, with no REPLAY_MISS."""
     from nl2sql.config import Embeddings, default_llm, starter_config
-    from nl2sql.datasets.demo import DEMO_QUESTIONS
     from nl2sql.llm.replay import REPLAY
 
     registry = Registry.default()
@@ -99,7 +120,6 @@ def test_every_recorded_question_replays_and_streams_on_a_project_and_after_a_re
     its rows saved. Then a new engine from the same folder: the queries and glossary came back.
     """
     from nl2sql.config import init_project
-    from nl2sql.datasets.demo import DEMO_QUESTIONS
     from nl2sql.llm.replay import REPLAY
 
     init_project(tmp_path, provider="replay")

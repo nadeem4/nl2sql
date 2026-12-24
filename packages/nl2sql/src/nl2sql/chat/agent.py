@@ -110,7 +110,8 @@ def block(turns: Sequence[Turn], text: str, *, context_turns: int, pending: Opti
     Every piece of earlier text, the new text included, is a JSON string value, so none of it can start a
     line of its own or pass for a marker. ``[USER_QUERY]`` is the one-line key a recorded step is found by
     (``nl2sql.llm.replay.extract_question``): the text with its turn and step number, since the same message
-    is answered differently at each step of a turn.
+    is answered differently at each step of a turn, and the steps of this turn that failed: a reply recorded from
+    rows must not be replayed to a caller who was refused them.
     """
     state = {
         "turns": [_turn_view(t) for t in turns[-context_turns:]],
@@ -123,7 +124,8 @@ def block(turns: Sequence[Turn], text: str, *, context_turns: int, pending: Opti
     }
     if dashboard is not None:  # the one the dashboard tools change; absent when the conversation has none
         state["dashboard"] = dashboard
-    key = f"{_dump(text)} (turn {len(turns) + 1}, step {len(this_turn) + 1})"
+    failed = "".join(f", step {i} failed" for i, step in enumerate(this_turn, 1) if step.status != "ok")
+    key = f"{_dump(text)} (turn {len(turns) + 1}, step {len(this_turn) + 1}{failed})"
     return f"[USER_QUERY]\n{key}\n\n[CONVERSATION]\n{_dump(state)}\n\n[USER_TEXT]\n{_dump(text)}"
 
 
