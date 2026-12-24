@@ -139,9 +139,6 @@ export function askHeaders(keys, models) {
   for (const provider of names) {
     headers[`${KEY_HEADER}-${provider}`] = held[provider].trim();
   }
-  // With exactly one key, the unnamed header keeps the simplest path working
-  // exactly as it did: one key, defaults everywhere, ask a question.
-  if (names.length === 1) headers[KEY_HEADER] = held[names[0]].trim();
   const chosen = models && Object.keys(models).length ? models : null;
   if (chosen) headers[MODELS_HEADER] = JSON.stringify(chosen);
   return headers;

@@ -517,8 +517,8 @@ are data in the module of each database under `datasets/`, gathered as
 image has them too. Nine guided questions are phrasings of verified queries.
 
 The keyless demo replays recorded model answers, keyed on the structured-output
-name and the question. The matcher's call is a new name
-(`VerifiedQueryChoice`), recorded for every guided question that reaches it, in `nl2sql/datasets/recordings/chinook.json`
+name and the question. The matcher's call is
+`VerifiedQueryChoice`, recorded for every guided question that reaches it, in `nl2sql/datasets/recordings/chinook.json`
 (`python scripts/record_demo_answers.py` makes them and needs a model key). A
 guided question that matches a verified query replays verified, badge and all;
 the others replay their generated answer, after the model's `none_of_these` when

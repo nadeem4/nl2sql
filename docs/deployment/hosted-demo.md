@@ -5,18 +5,19 @@ databases**, where the server holds no API key and every visitor brings their
 own.
 
 It is a third state, not a loosened local server. Locally, `nl2sql demo`
-(the launcher for `nl2sql-api serve --demo`) saves your key to the demo project's `.env` and spends it on your
-questions; that is right on your own machine and wrong on a shared address.
+(the launcher for `nl2sql-api serve --demo`) uses a key from the environment or
+the demo project's `.env` for every question; that is right on your own machine
+and wrong on a shared address.
 Hosted mode removes the key from the server entirely instead of relaxing the
 gate that protects it.
 
 | | local (`nl2sql demo`) | hosted (`nl2sql-api serve --demo --hosted`) |
 | --- | --- | --- |
-| the API keys | saved to the project's `.env`, used by the process | one per provider, held by the browser tab, sent per request, used in memory, dropped |
-| a model per step | written to the project's `llm.yaml` | chosen in the browser tab, sent per request, saved nowhere |
-| Settings | writes `.env` and `llm.yaml` | writes nothing; the page keeps the keys and the choices |
-| Answer ratings | on | off |
-| Retrieval inspector | on | on, read only, at the hosted rate |
+| the API keys | from the environment or the project's `.env`, or held by the browser tab | one per provider, held by the browser tab, sent per request, used in memory, dropped |
+| a model per step | from `llm.yaml`, or chosen in the browser tab; an administrator's change is in memory | chosen in the browser tab, sent per request, saved nowhere |
+| Settings | writes no file | writes nothing; the page keeps the keys and the choices |
+| Answer ratings | on | on |
+| Retrieval inspector | on | on, read only |
 | Pipeline page | on | on, read only: it names the steps and their models, never a key |
 | recording answers | `scripts/record_demo_answers.py` (a maintainer's script) | not offered |
 | a visitor with no key | replay mode, if no key is configured | the guided questions replay recorded runs; anything else asks for a key |
@@ -43,12 +44,12 @@ key:
 - **a guided question with a recording**, asked as the first message of a
   conversation or through `POST /query`, runs the whole pipeline -- retrieval,
   the checks, SQL generation and the query against the sample database are all
-  real and run now -- with each model step answered from the recording. The
-  response carries `"recorded": true`, and the page puts a **Recorded run**
-  badge beside the question, so nobody mistakes it for a live run. It is paced
-  by the per-minute limit but not counted against the session cap, since it
-  spends nothing.
-- **anything else** never runs. `POST /query` answers `200` with
+  real and run now -- with each model step answered from the recording. Chat
+  labels the answer **Recorded run**, so nobody mistakes it for a live run. It
+  counts toward both limits like any question. The recorded follow-ups of three
+  of them ("And the top 10?", "And the top 3?", "And the top 5?") replay too,
+  asked straight after their question.
+- **anything else** has no recording and ends with a `REPLAY_MISS`. `POST /query` answers `200` with
   `"status": "error"` and a `REPLAY_MISS` error, "No recorded answer for this
   question. Add an API key to ask it live."
   In **Chat** the turn reads "No recorded answer for this question. The demo answers its starter questions from
@@ -56,8 +57,8 @@ key:
   provider failed (a refused key, a rate limit, a timeout) says what happened and links to Settings.
 
 With a key, every question -- guided or not -- runs live on that key, exactly as
-before. `/api/v1/meta` lists the questions that replay as `recorded`, and the page
-marks those chips with a dot.
+before. `/api/v1/meta` lists the questions that replay as `recorded`; the status
+pill says how many.
 
 **The model a replayed run names is the one that recorded it.** The recordings
 file says which provider and model answered (`{"provider": "anthropic", "model":
@@ -65,7 +66,7 @@ file says which provider and model answered (`{"provider": "anthropic", "model":
 loads and names none). The hosted server's own config falls back to an OpenAI
 default, so without this a keyless visitor would be told a model produced the
 answer that did not. Instead, the replay provider reports the recorded model, so every call in the run's usage ledger -- and
-the Debug pane and the trace with it -- names `claude-opus-5`. `GET /meta` and
+**Trace and cost** and the trace with it -- names `claude-opus-5`. `GET /meta` and
 `GET /about` report the same `recorded_with`, and the Pipeline page shows
 that model on each model step, tagged **recorded**, until the visitor adds a
 key; then it shows the models their run will use, as before. Local replay mode
@@ -83,9 +84,8 @@ the recorded generated answer.
 
 **If no recordings ship** (the file is missing or covers no guided question),
 the keyless path still works: the chips and the question box stay open and
-every question answers with the key prompt. The console line at start-up says
-which: "N guided questions answer from recordings without a key", or "No
-recordings ship with this install".
+every question answers with the key prompt. `GET /api/v1/meta` then lists no
+`recorded` questions.
 
 ### Making the recordings
 
@@ -167,19 +167,12 @@ spent.
 
 ## What the visitor's key does, and does not do
 
-A visitor without a key is told what they can do before they ask. The **Ask**
-page opens with the pitch and, when recordings ship, the guided questions
-straight under it, the recorded ones marked; the key form (a provider choice,
-the key and **Use this key**, under three facts -- **Stored** in this browser
-tab only, **Sent** with each question in a request header, **Never** written to
-disk, logs or traces) is folded under **Use your own key**, and open from the
-start when nothing is recorded. Nothing is disabled: a question nobody recorded
-comes back with the way to add a key. The moment a key is saved the block
-clears, with no reload. The status pill in the top bar reads **Hosted demo ·
-Recorded runs** (or **Hosted demo · No key yet** with nothing recorded), and
-once there is a key it names whose key answers (**Hosted demo · OpenAI key in
-this tab**), with the limits in its tooltip. None of this appears in local
-mode.
+**Home** offers **Ask a sample question**, and an empty **Chat** offers the
+datasource's starter questions. Nothing is disabled: a question nobody recorded
+comes back with a link to **Settings**, where the key goes. The status pill in
+the top bar reads **Hosted demo · Recorded runs** (or **Hosted demo · No key
+yet** with nothing recorded), and once there is a key it names whose key answers
+(**Hosted demo · OpenAI key in this tab**), with the limits in its tooltip.
 
 The visitor pastes a key on the **Settings** page, one per provider. From there:
 
@@ -187,15 +180,14 @@ The visitor pastes a key on the **Settings** page, one per provider. From there:
    provider's own name. Closing the tab clears it. Nothing else in the page
    reads it.
 2. **It travels as a request header of its own**, `X-NL2SQL-Api-Key-<provider>`
-   (`X-NL2SQL-Api-Key-anthropic`), on the question routes (`POST /query`, `POST /query/stream` and a conversation's `POST /conversations/{id}/turns`
-   and `.../turns/stream`, which apply the same rules) and nowhere else. A
-   header rather than the body, because a body is what request logs and
-   validation errors quote back; one header per provider, so a key never shares
-   a header with anything else and nothing that parses or quotes a header can
-   expose two at once. With exactly one key the older `X-NL2SQL-Api-Key` is
-   sent as well, and on its own it still means what it always did. The
-   web app is served over plain HTTP locally and over the host's TLS when it
-   is published, so deploy it behind HTTPS.
+   (`X-NL2SQL-Api-Key-anthropic`), on every call the page makes to `/api/v1`;
+   the server reads it only on routes that can call a model (questions,
+   conversation turns and retries, a saved answer's run, the dashboard
+   builder). A header rather than the body, because a body is what request logs
+   and validation errors quote back; one header per provider, so a key never
+   shares a header with anything else and nothing that parses or quotes a header
+   can expose two at once. The web app is served over plain HTTP locally and over
+   the host's TLS when it is published, so deploy it behind HTTPS.
 3. **The server uses it for that one request.** It is bound to the request with
    [`nl2sql.llm.request_key`][key-module] and the LLM registry builds each
    step's client from it while the pipeline graph is constructed. The client is
@@ -204,11 +196,8 @@ The visitor pastes a key on the **Settings** page, one per provider. From there:
    environment variable, never held in a module-level cache, and never included
    in a response.
 
-A key sent without naming a provider has its provider read from its shape,
-by the engine's own rule: `sk-ant-` is Anthropic, `sk-or-` is OpenRouter,
-anything else is OpenAI. Such a key also moves the model to that provider's
-default when it differs from the server's configured one, since a `gpt-` model
-means nothing to Anthropic.
+A key is always sent under its provider's name; a header with no provider is
+ignored.
 
 ## A model for each step
 
@@ -234,9 +223,8 @@ provider it names: the planner can be on Claude while the answer writer stays
 on OpenAI, each calling its own endpoint with its own key.
 
 **A step whose chosen provider has no key is refused before the question
-runs**, with `400` and a sentence naming both, for example *"The Query planner
-step is set to run on Anthropic, but no Anthropic key was supplied. Add one
-under Settings, or put that step back on a provider you have a key for."*
+runs**, with `422` and a message naming both, for example *"No API key was
+supplied for provider 'anthropic', which step '<step>' is set to run on."*
 Nothing is spent on the keys that were supplied. A step nobody chose a provider
 for is never refused this way: it takes the key for the provider it is
 configured on, or, failing that, the first key the request brought, exactly as
@@ -247,7 +235,7 @@ What it does **not** do:
 - It is not stored, so it cannot be reused for anyone else's question, and there
   is nothing to leak if the container is compromised later.
 - It does not reach a trace. Run traces are written as usual (that is what the
-  web app's **Debug** drill-down reads), and the trace redactor is told about
+  web app's **Trace and cost** drill-down reads), and the trace redactor is told about
   the request's key along with every other credential, so it is masked if it ever
   reaches a prompt or an error. The demo project's `settings.yaml` sets
   `traces: { mode: always }`, so every question leaves a file on the
@@ -259,23 +247,21 @@ What it does **not** do:
 
 A question with no key at all is never a `401`: it replays, or it is a replay
 miss that asks for a key (see [above](#recorded-answers-without-a-key)). A
-malformed key answers `400` without quoting what was sent, and no refusal
-ever repeats something shaped like a key, not even when one was pasted into the
-model header by hand.
+malformed `X-NL2SQL-Models` answers `422`, with any key pasted into it cut out.
+A key the provider refuses ends the
+question with an error that never quotes it.
 
 ## Serving it with `nl2sql-api`
 
-The same demo is served by the API server, which also serves the web app:
-
-```bash
-nl2sql-api serve --demo --hosted --host 0.0.0.0 --port 7860 --questions-per-minute 6 --questions-per-session 30
-```
+The same demo is served by the API server, which also serves the web app.
 
 `--demo` prepares the demo project in `--dir` (default `nl2sql-demo`) and serves it; with `--hosted` the project is
 prepared on the `replay` provider, and the server refuses to start while a model key is in its environment (the
 message names the provider, never the key) or when the visitor role (`policies.default_role`, else `viewer`) is an
 admin role. `NL2SQL_MODE` (`demo`, `your_data` or `hosted`) sets the mode when no flag does, and beats the `mode:`
 key of `nl2sql.yaml`; `GET /api/v1/meta` reports it.
+
+The hosted server always answers on the `replay` provider, whatever its project file names: `nl2sql-api serve --demo --hosted` replaces the `llm` section at start, and the Space image is built with `nl2sql init --demo --provider replay`. A keyed provider with no key ends a turn with a `MISSING_LLM` error, never a 500.
 
 In hosted mode every browser is an anonymous session: a random `nl2sql_demo_session` cookie (`HttpOnly`,
 `SameSite=Lax`) finds it. The cookie is a secret and is never sent back: the server turns it into a one-way visitor id
@@ -310,9 +296,7 @@ no storage.
 
 Hitting one is a `429` with a sentence, never a stack trace: the rate limit says
 to wait a moment, the session cap says to run the demo locally for no limit at
-all. The retrieval inspector spends from the same rate bucket (it costs no
-tokens, but it does embed text) and does not count against the session's
-questions.
+all. The retrieval inspector is not limited: it costs no model tokens.
 
 These limits hold an honest browser to its share; they do not stop a script. The session cap counts a cookie the
 client keeps or drops, and the rate bucket is keyed by the first hop of `X-Forwarded-For`, which the client writes
@@ -323,8 +307,7 @@ sample databases from one.
 Builder proposals (`POST /dashboard-builder/proposals`) spend a question like a query, because they may ask the model;
 so does the start of the dashboard build job. A refused or invalid request still spends a question (the charge comes before the route runs, so a `403` or a `422`
 costs one). Writes that start no model work spend none and are uncapped: workspaces, conversations, knowledge
-choices, corrections, example proposals, a dashboard refresh and the retrieval inspector (it spends from the rate
-bucket only); the disk is ephemeral.
+choices, corrections, example proposals, a dashboard refresh and the retrieval inspector; the disk is ephemeral.
 
 A question is charged when it arrives, before it runs, so one the visitor
 stops still counts toward both limits. Stopping does end the work: the page
@@ -347,9 +330,8 @@ environment and is not part of any response or log.
 ## What is off, and what is on
 
 **Off:** Settings *persistence* (choosing a model is on; it is only the saving
-that is off), and answer ratings. A server-side key is refused: it is the
-one thing hosted mode is built to avoid, and any provider key exported into the
-process is cleared at start-up so nothing can fall back to it.
+that is off). A server-side key is refused: the server does not start while a
+provider key variable is set, so nothing can fall back to it.
 
 The index was built before the demo started and nothing rebuilds it: the
 sample data never changes.
@@ -431,7 +413,7 @@ domain; <https://nadeem4nk-nl2sql-demo.hf.space> serves the same app too. Both
 hosts serve every path, so deep links and API calls work on either:
 
 ```bash
-curl https://nl2sql.codewithnk.com/api/health
+curl https://nl2sql.codewithnk.com/api/v1/health
 ```
 
 The custom domain is set up in two places, and redoing it is the same two
@@ -473,7 +455,7 @@ flowchart LR
    PyPI's simple index lists `X.Y.Z`, and the Dockerfile retries its install
    (10 attempts, 30 seconds apart): the index the Hub's builder sees can lag
    a fresh upload, which is what failed `v0.2.0`'s first Space build.
-3. **`space-smoke`** polls `https://nadeem4nk-nl2sql-demo.hf.space/api/health`
+3. **`space-smoke`** polls `https://nadeem4nk-nl2sql-demo.hf.space/api/v1/health`
    until it reports `X.Y.Z`, then checks the page and `/api/v1/meta`. A Space goes
    on serving its previous image while the new one builds, so a build that
    finished is not yet proof that visitors see it. It then runs the same check
@@ -676,5 +658,3 @@ See [Demo](../get-started/demo.md).
 [space-readme]: https://github.com/nadeem4/nl2sql/blob/main/deploy/huggingface/README.md
 [workflow]: https://github.com/nadeem4/nl2sql/blob/main/.github/workflows/publish_space.yml
 [publish]: https://github.com/nadeem4/nl2sql/blob/main/.github/workflows/publish_pypi.yaml
-
-The hosted server always answers on the `replay` provider, whatever its project file names: `nl2sql-api serve --demo --hosted` replaces the `llm` section at start, and the Space image is built with `nl2sql init --demo --provider replay`. A keyed provider with no key ends a turn with a `MISSING_LLM` error, never a 500.

@@ -14,7 +14,8 @@ The tables, columns and row counts are in
 [Demo datasets](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/datasets/README.md).
 
 To see it before installing anything, the same web app runs at
-<https://nl2sql.codewithnk.com>, where you bring your own model key.
+<https://nl2sql.codewithnk.com>, where the guided questions answer without a
+key and any other question runs on your own model key.
 
 ## What to expect
 
@@ -257,7 +258,7 @@ This covers the embedding step only. The demo is **not** key-free end to end:
   set.
 - The demo's model is `gpt-5.4` with `temperature: 0.0`, which it accepts. To use a model that rejects it (`gpt-5.5`, `gpt-5-mini`),
   set `temperature: null` in `llm.yaml` - see
-  [LLM configuration â†’ Temperature](../configuration/llm.md#temperature). With an
+  [LLM configuration → Temperature](../configuration/llm.md#temperature). With an
   OpenRouter key or Ollama, change `model` to one that provider serves: live
   mode switches the provider, not the model name.
 - Indexing calls no model: the demo's own indexing (the first run and the startup
@@ -277,7 +278,7 @@ This covers the embedding step only. The demo is **not** key-free end to end:
 - Pointing `llm.yaml` at `provider: ollama` removes the chat key
   requirement, but a local model's ability to satisfy the pipeline's structured
   output is model-dependent - see
-  [LLM configuration â†’ Ollama](../configuration/llm.md#ollama).
+  [LLM configuration → Ollama](../configuration/llm.md#ollama).
 
 Sharing the demo with other people is the one case where none of this applies:
 `nl2sql-api serve --demo --hosted` serves the web app with **no key on the server at
@@ -341,9 +342,11 @@ older engine, or in one with no stamp at all, it warns and suggests a fresh
 
 Asking, the pipeline view, Settings, the retrieval inspector and answer ratings
 are pages of the web app, described in [Web app](../apps/web.md). **Did this
-answer it?** files the rating through `POST /feedback`; it is stored in the
-demo's state store (`.nl2sql/state.db`) with the question, role, SQL, the model
-per step and the engine version, never the rows; see
+answer it?** keeps the answer in **My answers** on **Yes** (`POST /answers`,
+which also rates the run up) and rates it down on **No** (`POST /feedback`); the
+rating is stored in the demo's state store (`.nl2sql/state.db`) with the
+question, role, SQL, the model per step and the engine version, never the rows;
+see
 [Feedback and Signals](../observability/feedback.md).
 
 ## 3. Use the demo from the CLI
@@ -427,7 +430,7 @@ and the command exits `1` after writing the recordings file with the rest. The f
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
-[Determinism â†’ The plan cache](../how-it-works/determinism.md#the-plan-cache-determinism-from-the-architecture).
+[Determinism → The plan cache](../how-it-works/determinism.md#the-plan-cache-determinism-from-the-architecture).
 
 The `.env` next to `nl2sql.yaml` is loaded by the CLI and `nl2sql-api` at
 startup (`nl2sql serve` and `nl2sql demo` leave it to the server they start), so
@@ -495,14 +498,3 @@ that exist and writes nothing. It never touches `.env`, so a saved key
 survives, and it leaves the index under `.nl2sql/` alone: run `nl2sql index`
 afterwards. `nl2sql demo` never rewrites an existing project's config; start a new `--dir` for a
 fresh one.
-
-## The datasets that are not here
-
-`--lite` and `--docker` chose between a generated manufacturing dataset in
-SQLite and the same data in a Postgres/MySQL/MSSQL Compose stack. Both are gone:
-the manufacturing DDL declared no foreign keys, so it could not answer a join
-question, and it was the only dataset the test suite ran on. The Postgres, MySQL
-and MSSQL **adapters** are unaffected - they are product features, configured
-like any other datasource. The demo's three SQLite databases took their place.
-A question that has to read two of them at once is still not answerable: the
-engine plans each sub-query against a single datasource.

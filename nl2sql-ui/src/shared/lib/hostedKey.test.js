@@ -94,17 +94,14 @@ test("each key travels in its own header, never in the body", () => {
   assert.equal(headers[`${KEY_HEADER}-openai`], KEY);
   assert.equal(headers[`${KEY_HEADER}-anthropic`], CLAUDE);
   assert.equal(headers["Content-Type"], "application/json");
-  // With more than one, no header stands in for "the key".
-  assert.equal(KEY_HEADER in headers, false);
   // And no header holds two of them.
   assert.equal(Object.values(headers).filter((v) => v.includes(KEY) && v.includes(CLAUDE)).length, 0);
 });
 
-test("one key also goes in the unnamed header, so the simple path is what it was", () => {
+test("a single key travels under its provider's name only", () => {
   const headers = askHeaders({ openrouter: ROUTER });
 
-  assert.equal(headers[KEY_HEADER], ROUTER);
-  assert.equal(headers[`${KEY_HEADER}-openrouter`], ROUTER);
+  assert.deepEqual(headers, { "Content-Type": "application/json", [`${KEY_HEADER}-openrouter`]: ROUTER });
 });
 
 test("no key means no key header, so the server answers with its own sentence", () => {

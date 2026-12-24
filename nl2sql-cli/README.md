@@ -12,4 +12,4 @@ Without the `web` extra, `pip install nl2sql-cli` gives the command alone (every
 
 The distribution depends on `nl2sql-engine` and `textual` only. It is imported as `nl2sql_cli` and installs one console script, `nl2sql`. The engine and the web app never import it.
 
-Documentation: <https://nl2sql.codewithnk.com> and the repository's `docs/`.
+Documentation: <https://nadeem4.github.io/nl2sql/latest/> and the repository's `docs/`.
