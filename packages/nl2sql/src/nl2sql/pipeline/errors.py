@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from nl2sql.errors import NL2SQLError, PipelineError
 
-__all__ = ["NL2SQLError", "PipelineExecutionError"]
-
 
 class PipelineExecutionError(NL2SQLError):
     """Raised when a pipeline step fails where a PipelineError cannot be returned.
