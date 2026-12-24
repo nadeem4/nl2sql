@@ -15,10 +15,10 @@ from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
 from nl2sql.llm.providers import LLM_PROVIDERS, ResolvedAgent
 from nl2sql.llm.registry import PROVIDER_PRESETS, agents_from_config
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.llm.wires import structured
 from nl2sql.registry import Registry, RegistryError
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 FAKE_KEY = "-".join(["sk", "fake", "key", "for", "tests", "only"])
 HEADER_SECRET = "-".join(["header", "secret", "value"])

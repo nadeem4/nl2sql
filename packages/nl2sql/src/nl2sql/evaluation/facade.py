@@ -5,8 +5,9 @@ three modes and returns an ``EvalReport``, ``regenerate`` writes a suite's
 expected rows through the datasource's adapter, and ``scorers`` lists the
 registered scorer names, ``gate`` compares a report with a baseline (the
 regression gate), and ``seed`` drafts cases from a datasource for a person to
-review. This module never imports ``nl2sql.evaluation`` at module scope:
-building an engine never loads it.
+review. The modules that do this work are imported inside each method, and
+nothing imports this one until ``engine.evals`` is read, so building an engine
+loads none of them.
 """
 from __future__ import annotations
 

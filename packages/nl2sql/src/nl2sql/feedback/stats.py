@@ -11,7 +11,7 @@ import pathlib
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from nl2sql.feedback.record import REFUSAL_CODES, run_signals
-from nl2sql.tracing.document import load_trace
+from nl2sql.tracing import load_trace
 
 _SIGNALS = ("error_codes", "retries", "validator_failures", "plan_cache_hits", "sub_queries")
 

@@ -13,7 +13,7 @@ import json
 import pytest
 import yaml
 
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 from .conftest import _base_env, run_in_process
 from .recordings_chinook import (

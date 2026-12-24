@@ -25,7 +25,7 @@ from nl2sql.llm.wires import WIRES
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource
 from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode
 from nl2sql.pipeline.state import GraphState
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 
 QUESTION = "Which customers bought jazz tracks but never rock?"
 

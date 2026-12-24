@@ -22,7 +22,7 @@ from nl2sql import InvalidArgument, NL2SQL, Embeddings, UserContext
 from nl2sql_cli.main import app
 from nl2sql.llm.prices import UnknownPriceError
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql_sdk.stores import BuildPointer
 
 MODEL = "gpt-profiler-test"  # priced by llm.prices only: $1 per million tokens in and out

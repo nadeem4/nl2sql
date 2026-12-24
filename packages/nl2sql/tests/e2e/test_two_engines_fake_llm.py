@@ -14,7 +14,7 @@ import pytest
 
 from nl2sql import LLM, NL2SQL, UserContext
 from nl2sql.config import demo_config
-from nl2sql.testing.fake_llm import FakeLLMServer
+from nl2sql.llm.scripted import FakeLLMServer
 
 from .conftest import private_storage
 from .recordings_chinook import RULES_ALBUMS_PER_ARTIST

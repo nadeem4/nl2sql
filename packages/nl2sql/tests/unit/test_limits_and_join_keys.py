@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from nl2sql.aggregation.engines.polars_duckdb import PolarsDuckdbEngine
 from nl2sql.errors import ErrorCode, ErrorSeverity
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.llm.wires import WIRES
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource
@@ -27,7 +28,6 @@ from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table
 from nl2sql.pipeline.nodes.validator.node import LogicalValidatorNode
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState
 from nl2sql.policies import UserContext
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime, stub_ds_registry
 
 QUESTION = "Which customers with an open support ticket spent the most on music?"

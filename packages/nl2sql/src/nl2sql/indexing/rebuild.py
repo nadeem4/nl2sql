@@ -173,7 +173,7 @@ def _publish(ctx, progress: IndexProgress) -> None:
         ctx.bus.publish("index.started", {"datasource_id": progress.datasource_id, "namespace": ctx.namespace},
                         tenant_id=ctx.tenant_id)
     elif progress.state == "failed":
-        from nl2sql.tracing.trace import redact_for
+        from nl2sql.tracing import redact_for
 
         # The reason is exception text, so it is redacted.
         ctx.bus.publish("index.failed", {"datasource_id": progress.datasource_id,

@@ -16,8 +16,8 @@ import yaml
 from langchain_core.embeddings import DeterministicFakeEmbedding
 
 from nl2sql import NL2SQL, Embeddings, UserContext
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 FAKE_KEY = "-".join(["sk", "knowledge", "runs", "0000"])
 

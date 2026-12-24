@@ -23,9 +23,9 @@ from nl2sql.dashboards.models import AddSavedTile, AddVerifiedTile
 from nl2sql.errors import AnswerNotFound, InvalidArgument, NoTiles
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.query import QueryResult
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 CURATED = {"datasources": {"shop": {"verified_queries": [
     {"id": "order_count", "description": "How many orders there are.", "questions": ["How many orders are there?"],

@@ -92,7 +92,7 @@ jobs:
       # duckdb extra is installed because the DuckDB adapter tests run against
       # a real in-memory database and would fail without duckdb-engine. The
       # anthropic extra is installed so the Claude client tests run, against
-      # the fake Anthropic endpoint in nl2sql.testing.fake_llm. The mcp extra
+      # the fake Anthropic endpoint in nl2sql.llm.scripted. The mcp extra
       # is installed so the MCP server's tests run rather than skip.
       - name: Install packages
         run: |
@@ -152,7 +152,7 @@ jobs:
       # Indexing, datasource resolution, physical validation and the local
       # embedder -- plus tests/e2e, which
       # generates its own Chinook demo in a temp directory and drives the whole
-      # graph through `nl2sql.testing.fake_llm`, an OpenAI-compatible fake, so
+      # graph through `nl2sql.llm.scripted`, an OpenAI-compatible fake, so
       # a full question-to-answer run is covered here with no API key. The
       # gold plans through the validator, generator and executor run in the
       # eval-gates job.

@@ -22,7 +22,7 @@ from nl2sql import Candidate, NL2SQL, UserContext, load_config
 from nl2sql.check import DatasourceStatus
 from nl2sql_cli.main import app
 from nl2sql.config import default_llm, starter_config, write_project
-from nl2sql.testing.fake_llm import FakeLLMServer
+from nl2sql.llm.scripted import FakeLLMServer
 
 runner = CliRunner()
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")

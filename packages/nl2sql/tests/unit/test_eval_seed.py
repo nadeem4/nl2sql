@@ -19,18 +19,18 @@ import pytest
 import yaml
 from langchain_core.embeddings import FakeEmbeddings
 
-from nl2sql.api.evals_api import EvalsAPI
 from nl2sql.config import Embeddings
 from nl2sql.datasets import CHINOOK_DB_PATH
+from nl2sql.evaluation.facade import EvalsAPI
 from nl2sql.evaluation.seed import BATCH_SIZE, SeedReport
 from nl2sql.evaluation.suite import CHINOOK_SUITE_PATH, check_target, load_suite
 from nl2sql.hooks import Allow, Deny, HookBinding, HookRunner, Modify, NeedsApproval
 from nl2sql.indexing.orchestrator import IndexingOrchestrator
 from nl2sql.llm.prices import UnknownPriceError
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 MODEL = "gpt-seed-test"  # priced by llm.prices only: $1 per million tokens in and out
 GOLD = {c.id: c for c in load_suite(CHINOOK_SUITE_PATH).cases}
@@ -423,8 +423,8 @@ def test_seed_refuses_a_role_that_cannot_read_the_datasource(env, tmp_path, role
 
 
 def test_the_drafts_target_guard_lives_with_the_suites():
-    import nl2sql.api.feedback_api as feedback_api
     import nl2sql.evaluation.seed as seed_module
+    import nl2sql.feedback.facade as feedback_api
 
     assert seed_module.check_target is check_target
     assert "holds_approved_cases" not in open(feedback_api.__file__, encoding="utf-8").read()

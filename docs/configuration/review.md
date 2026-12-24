@@ -176,7 +176,7 @@ A refusal (`ReviewError`) prints its message and fix and exits 1.
 - The review file: `packages/nl2sql/src/nl2sql/review/review_file.py`
 - The facade: `packages/nl2sql/src/nl2sql/review/facade.py`
 - The proposals in the state store: `packages/nl2sql/src/nl2sql/review/store.py`
-- Thumbs-up proposals: `packages/nl2sql/src/nl2sql/api/feedback_api.py`, `packages/nl2sql/src/nl2sql/feedback/proposals.py`
+- Thumbs-up proposals: `packages/nl2sql/src/nl2sql/feedback/facade.py`, `packages/nl2sql/src/nl2sql/feedback/proposals.py`
 - Corrections: `packages/nl2sql/src/nl2sql/feedback/corrections.py`, and `nl2sql feedback correct` in `nl2sql-cli/src/nl2sql_cli/commands/feedback.py`
 - The command: `nl2sql-cli/src/nl2sql_cli/commands/review.py`
 - 

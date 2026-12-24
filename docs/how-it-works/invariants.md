@@ -448,15 +448,15 @@ The schema view, the retrieval inspector, index health, feedback, traces, the pi
 ## Features Are Layered and Self-Contained
 
 ### Definition
-Engine code is laid out by feature, and the web app's code by folder. Where the code does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
+Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no exceptions. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
 
 In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PACKAGES` the rest; a package in neither fails):
 
-- One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class. The test checks the facade's location only: a module in `nl2sql/api/` that defines a class is listed in `FACADES_OUTSIDE_THEIR_FEATURE`.
-- A feature that keeps state has a `store.py`, and calls run facade, service, store. Only a store calls the state layer (`.state.<method>`); `nl2sql/storage/`, which is the state layer, is exempt, apart from `storage/facade.py`. The rest are in `STATE_CALLS_OUTSIDE_STORES`. `pipeline/plan_cache.py` is the pipeline's store: it holds the state store as `_store` and is not listed. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by `schema/store.py` (`SnapshotStore`), which other features take from `nl2sql.schema`; the index build lock is `indexing/store.py`.
-- A feature imports another feature only through that feature's `__init__`. The deep imports that remain are in `DEEP_FEATURE_IMPORTS`; `nl2sql/api/`, which holds facades that are not in their feature, is checked the same way.
+- One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class. The test checks the facade's location only: it fails on any `.py` file in an `api/` folder of the engine.
+- A feature that keeps state has a `store.py`, and calls run facade, service, store. Only a store calls the state layer (`.state.<method>`); `nl2sql/storage/`, which is the state layer, is exempt, apart from `storage/facade.py`. `pipeline/plan_cache.py` is the pipeline's store: it holds the state store as `_store`. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by `schema/store.py` (`SnapshotStore`), which other features take from `nl2sql.schema`; the index build lock is `indexing/store.py` and the answer ratings are `feedback/store.py`.
+- A feature imports another feature only through that feature's `__init__`.
 - Shared code lives in a module named for what it is, never `util`, `utils`, `helper`, `helpers` or `misc`, and only once a second feature uses it. There is no `common/` or `services/` folder. The names and the two folders are tested; the second-feature condition is left to review.
-- Production code never imports `nl2sql.testing` (`TESTING_IMPORTS_IN_PRODUCTION`).
+- Production code never imports `nl2sql.testing`.
 - REST routes, CLI commands and MCP tools import only the top-level `nl2sql` (see [Package boundaries](#package-boundaries-are-one-way)) and hold no logic: parse, one facade call, shape the answer. Only the import half is tested; review holds the rest.
 
 In the web app (`nl2sql-ui/src/`):
@@ -470,13 +470,13 @@ In the web app (`nl2sql-ui/src/`):
 - `nl2sql-ui/src/architecture.test.js`, run by `npm test`
 
 ### Failure Behavior
-A failing test that states the rule and names each file or import that broke it, or each allow-list entry to remove.
+A failing test that states the rule and names each file or import that broke it; in the web app, also each allow-list entry to remove.
 
 ### Why It Exists
 A feature spread over folders cannot be changed or removed as one piece. Rules kept in a service can be tested without storage, and a change of storage touches one file per feature. An import of another feature's internals turns an internal rename into a change in two features. A folder named for nothing grows without an owner, test doubles in shipped code blur what runs for users, and a component that fetches cannot be tested without a server.
 
 ### Example
-`from nl2sql.dashboards import X` in another feature passes; `from nl2sql.dashboards.store import DashboardStore` fails unless that pair is already listed. A `ctx.state.get_proposal(...)` in a module that is not already listed fails: the call belongs in the feature's `store.py`.
+`from nl2sql.dashboards import X` in another feature passes; `from nl2sql.dashboards.store import DashboardStore` fails. A `ctx.state.get_proposal(...)` outside a store fails: the call belongs in the feature's `store.py`.
 
 ---
 
@@ -663,7 +663,7 @@ A run records who asked it, `(tenant_id, user_id)` plus the sorted roles of an a
 ### Enforcement Points
 - `ResultOwner.of` in `nl2sql.execution.artifacts.results`: the one rule for who an owner is, used by the manifest writer, the results reader, the trace writer (`write_run_trace`) and `TracesAPI.get`
 - `ResultReader` (manifest check on every read) and `TracesAPI.get` (owner check) behind `engine.results` and `engine.traces`
-- `FeedbackAPI.record` and `feedback.corrections._find_run`: read the run through `TracesAPI.get` with the caller
+- `feedback.record_rating` and `feedback.corrections._find_run`: read the run through `TracesAPI.get` with the caller
 - `test_trace_records_the_asker`, `test_another_users_trace_is_not_found`, `test_cli_trace_reads_any_run`, `test_ownerless_trace_is_read_only_by_the_operator`, `test_record_of_another_users_run_is_not_found` and `test_record_requires_a_caller` in `packages/nl2sql/tests/unit/test_trace_owner.py`; `test_another_users_run_cannot_be_corrected_or_rated_down` in `packages/nl2sql/tests/unit/test_corrections.py`; `test_another_callers_trace_id_is_not_found` and `test_a_manifest_with_no_asker_recorded_is_refused` in `packages/nl2sql/tests/unit/test_results_owner.py`
 
 ### Failure Behavior

@@ -22,8 +22,8 @@ from typing import Any, Callable, Dict, Iterable, Optional
 
 from nl2sql.evaluation.suite import EvalCase
 from nl2sql.llm.models import AgentConfig
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 ANSWER = {"summary": "Gold plan answer.", "format_type": "text", "content": "Gold plan answer.", "warnings": []}
 

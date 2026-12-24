@@ -22,7 +22,7 @@ from nl2sql import NL2SQL
 from .conftest import private_storage, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS, RULES_TOP_CUSTOMERS, count_customers_answer
 from .test_trace_fake_llm import _serve
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 TOP_SQL = """SELECT c.CustomerId,
        c.FirstName || ' ' || c.LastName AS customer,

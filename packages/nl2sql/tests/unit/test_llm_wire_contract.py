@@ -21,6 +21,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
 from nl2sql.llm.registry import PROVIDER_PRESETS
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.llm.wires import WIRES, structured, wire_of
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AggregatedResponse
@@ -28,7 +29,6 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import AnswerabilityResponse
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 pytest.importorskip("langchain_anthropic")
 

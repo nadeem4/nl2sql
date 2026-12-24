@@ -72,7 +72,7 @@ def _rules_with_one_retry():
     The logical validator rejects it, the refiner runs, and the planner's second
     plan is the right one: two planner calls and one refiner call per question.
     """
-    from nl2sql.testing.fake_llm import Rule
+    from nl2sql.llm.scripted import Rule
 
     from .recordings_chinook import (ANSWERABLE, COUNT_CUSTOMERS_DECOMPOSER, COUNT_CUSTOMERS_PLAN,
                                      count_customers_answer)

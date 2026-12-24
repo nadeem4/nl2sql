@@ -1,7 +1,7 @@
 import json
 import urllib.request
 
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 
 
 def _post(url, body):

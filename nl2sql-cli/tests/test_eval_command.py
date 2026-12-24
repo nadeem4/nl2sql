@@ -14,7 +14,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from nl2sql.api.evals_api import EvalsAPI
+from nl2sql.evaluation.facade import EvalsAPI
 from nl2sql_cli.main import app
 from nl2sql.config.models import EvalsConfig
 from nl2sql.evaluation import report as report_module

@@ -22,7 +22,7 @@ import re
 
 import pytest
 
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 from .conftest import run_in_process
 from .test_trace_fake_llm import _serve

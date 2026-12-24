@@ -461,7 +461,7 @@ class DatasourcesAPI:
         """``status`` with the datasource's secret literals, and every secret the engine knows, taken out of the
         driver's words: a driver may echo the password it was given, and a Connect form shows these."""
         from nl2sql.config.writer import adapter_secret_fields
-        from nl2sql.tracing.trace import collect_secrets
+        from nl2sql.tracing import collect_secrets
 
         # Exact values only: a pattern would also eat the words around "password:" in a validation message.
         known = _secret_literals(datasource.connection, adapter_secret_fields(self._ctx.registry, datasource.type))

@@ -12,8 +12,8 @@ import anyio  # noqa: E402
 from mcp.shared.memory import create_connected_server_and_client_session  # noqa: E402
 
 from nl2sql import NL2SQL, UserContext  # noqa: E402
+from nl2sql.llm.scripted import FakeLLMServer  # noqa: E402
 from nl2sql.mcp.server import build_server  # noqa: E402
-from nl2sql.testing.fake_llm import FakeLLMServer  # noqa: E402
 
 from .conftest import fake_llm_section, private_storage, project_config  # noqa: E402
 from .recordings_chinook import RULES_ALBUMS_PER_ARTIST  # noqa: E402

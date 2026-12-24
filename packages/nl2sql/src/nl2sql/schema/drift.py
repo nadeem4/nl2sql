@@ -57,7 +57,7 @@ def check_drift(ctx: "Runtime", datasource_id: str, scope: "Scope") -> DriftRepo
     Drift only in tables the scope denies is ``unchanged`` for this caller.
     Nothing is stored and nothing is rebuilt.
     """
-    from nl2sql.tracing.trace import redact_for
+    from nl2sql.tracing import redact_for
 
     now = datetime.now(timezone.utc)
     pointer = ctx.index.pointers(ctx.namespace).get(datasource_id)

@@ -44,6 +44,7 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tup
 
 from nl2sql.feedback.proposals import DESCRIPTION_PLACEHOLDER, _slug
 from nl2sql.feedback.record import rated_row
+from nl2sql.feedback.store import FeedbackStore
 from nl2sql.logger import get_logger
 
 logger = get_logger(__name__)
@@ -102,12 +103,11 @@ def _find_run(ctx: Any, trace_id: str, user: Any, as_operator: bool = False) -> 
     without a kept trace is not readable. ``as_operator`` (the CLI) reads any run, and may
     fall back to its rating.
     """
-    from nl2sql.api.traces_api import TracesAPI
-    from nl2sql.tracing.document import validate_trace_id
+    from nl2sql.tracing import TracesAPI, validate_trace_id
 
     rating = None
     if as_operator:
-        rating = next((row for row in ctx.state.list_feedback() if row.get("trace_id") == trace_id), None)
+        rating = next((row for row in FeedbackStore(ctx.state).list() if row.get("trace_id") == trace_id), None)
     try:
         trace = TracesAPI(ctx).get(validate_trace_id(trace_id), user_context=None if as_operator else user)
     except (ValueError, OSError):
@@ -152,7 +152,7 @@ def _rate_down(ctx: Any, run: _Run, user: Any, note: Optional[str], rate: Callab
         rate({**run.result, "trace_id": run.trace_id}, question=run.question, role=",".join(user.roles),
              rating="down", note=note)
     else:
-        ctx.state.add_feedback(rated_row(run.rating, "down", note))
+        FeedbackStore(ctx.state).add(rated_row(run.rating, "down", note))
 
 
 def _plan_model(plan: Any):

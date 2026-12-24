@@ -24,9 +24,9 @@ from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.errors import ConversationBusy, ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.query import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 ANA = UserContext(user_id="ana", tenant_id="acme", roles=["analyst"])
 BOB = UserContext(user_id="bob", tenant_id="acme", roles=["analyst"])

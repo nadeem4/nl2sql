@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 
 from .conftest import _base_env, fake_llm_section, private_storage, project_config, run_cli, run_in_process
 from .recordings_chinook import (

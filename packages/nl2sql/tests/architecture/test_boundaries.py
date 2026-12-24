@@ -363,7 +363,7 @@ def test_only_storage_imports_sqlite3():
 # Where a dialect name or a dialect's SQL would be a boundary break. The CLI is
 # not here: it names adapters to install and configure them, which is registry
 # knowledge, not SQL. Neither is datasets/, whose literals are file names.
-DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm", "aggregation",
+DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "feedback", "llm", "aggregation",
                 "schema", "datasources", "policies", "tracing", "storage", "runtime.py",
                 "public_api.py",
                 # The profiler's probe and the cost
@@ -833,15 +833,24 @@ RUNTIME = ["pipeline", "execution", "indexing", "datasources", "curated", "llm",
            "schema", "runtime.py", "public_api.py"]
 
 
+def _type_only_lines(path: pathlib.Path) -> set[int]:
+    """The lines under ``if TYPE_CHECKING:``: a type checker reads them, nothing executes them."""
+    return {line for node in ast.walk(_tree(path))
+            if isinstance(node, ast.If) and getattr(node.test, "id", None) == "TYPE_CHECKING"
+            for statement in node.body for line in range(statement.lineno, statement.end_lineno + 1)}
+
+
 def test_the_runtime_never_imports_evaluation_or_feedback_at_module_scope():
     """Answering a question must not load the evals or the feedback store."""
     offenders = []
     for name in RUNTIME:
         target = ENGINE / name
         for path in python_files(target) if target.is_dir() else [target]:
+            typed = _type_only_lines(path)
             offenders += [f"{_where(path)}:{lineno} {imported}"
                           for lineno, imported, at_module_scope in imports(path)
-                          if at_module_scope and re.match(r"nl2sql\.(evaluation|feedback)\b", imported)]
+                          if at_module_scope and lineno not in typed
+                          and re.match(r"nl2sql\.(evaluation|feedback)\b", imported)]
     assert not offenders, _broke(
         "The runtime never imports nl2sql.evaluation or nl2sql.feedback at module scope. "
         "Both are opt-in tools; importing one costs every SDK user the YAML loaders, the "
@@ -1038,7 +1047,7 @@ def test_every_access_decision_goes_through_scope():
 KNOWLEDGE_READ_METHODS = {
     ("knowledge/facade.py", "KnowledgeAPI"): ("sources", "show", "export", "reload", "profile", "save_choice"),
     ("review/facade.py", "ProposalsAPI"): ("list", "get", "current", "export"),
-    ("api/feedback_api.py", "FeedbackAPI"): ("correct",),  # checked as the corrector, so it names one
+    ("feedback/facade.py", "FeedbackAPI"): ("correct",),  # checked as the corrector, so it names one
 }
 
 
@@ -1462,56 +1471,15 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
 # --------------------------------------------------------------------------
 # Architecture: feature packages, layering and shared code
 # --------------------------------------------------------------------------
-# Each allow-list holds the places that break a rule today. An entry leaves when the code is fixed; none is added.
-
-# ``api`` is not a feature: it holds the facades that have not moved into theirs, and is checked the same way.
 FEATURE_PACKAGES = (
     "chat", "clarify", "approvals", "dashboards", "charts", "datasources",
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
-    "feedback", "explain", "query", "curated", "api",
+    "feedback", "explain", "query", "curated",
 )
 NON_FEATURE_PACKAGES = (
     "adapters", "aggregation", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
     "observers", "pipeline", "secrets", "storage", "testing",
 )
-
-FACADES_OUTSIDE_THEIR_FEATURE = {
-    "api/evals_api.py", "api/feedback_api.py", "api/traces_api.py",
-}
-
-STATE_CALLS_OUTSIDE_STORES = {
-    "api/feedback_api.py", "feedback/corrections.py",
-}
-
-DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
-    "api.evals_api": (
-        "evaluation.gate", "evaluation.records", "evaluation.regenerate", "evaluation.report", "evaluation.run",
-        "evaluation.seed", "evaluation.suite",
-    ),
-    "api.feedback_api": (
-        "evaluation.suite", "feedback.corrections", "tracing.document", "tracing.trace",
-    ),
-    "api.traces_api": ("tracing.document", "tracing.replay"),
-    "dashboards.answers": ("api.feedback_api",),
-    "datasources.facade": ("tracing.trace",),
-    "evaluation.records": ("schema.fingerprint",),
-    "feedback.corrections": ("api.traces_api", "tracing.document"),
-    "feedback.drafts": ("evaluation.suite",),
-    "feedback.stats": ("tracing.document",),
-    "indexing.orchestrator": ("tracing.trace",),
-    "indexing.rebuild": ("tracing.trace",),
-    "schema.drift": ("tracing.trace",),
-}
-
-TESTING_IMPORTS_IN_PRODUCTION = {
-    "evaluation/gold_llm.py", "llm/replay.py", "tracing/replay.py",
-}
-
-
-def _only_shrinks(rule: str, found: set[str], allowed: set[str]) -> None:
-    broke, fixed = sorted(found - allowed), sorted(allowed - found)
-    assert not broke, _broke(rule, broke)
-    assert not fixed, f"{rule}\nNo longer broken, so remove from the allow-list:\n  " + "\n  ".join(fixed)
 
 
 def _in_engine(path: pathlib.Path) -> str:
@@ -1519,11 +1487,9 @@ def _in_engine(path: pathlib.Path) -> str:
 
 
 def test_a_facade_lives_in_its_feature_package():
-    found = {_in_engine(path) for path in python_files(ENGINE / "api")
-             if any(isinstance(node, ast.ClassDef) for node in ast.walk(_tree(path)))}
-    _only_shrinks(
-        "One package per feature: nl2sql/<feature>/ owns its facade class; none is added to nl2sql/api/.",
-        found, FACADES_OUTSIDE_THEIR_FEATURE)
+    found = [_in_engine(path) for path in python_files(ENGINE / "api")]
+    assert not found, _broke(
+        "One package per feature: nl2sql/<feature>/ owns its facade class; the engine has no api/ folder.", found)
 
 
 def test_only_a_store_calls_the_state_layer():
@@ -1542,9 +1508,9 @@ def test_only_a_store_calls_the_state_layer():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in methods
         and getattr(node.func.value, "attr", getattr(node.func.value, "id", None)) in ("state", "_state")
     }
-    _only_shrinks(
+    assert not found, _broke(
         "Only a feature's store.py calls the state layer (.state.<method>); calls run facade, service, store.",
-        found, STATE_CALLS_OUTSIDE_STORES)
+        sorted(found))
 
 
 def test_a_feature_imports_another_only_through_its_surface():
@@ -1564,9 +1530,8 @@ def test_a_feature_imports_another_only_through_its_surface():
             if (len(parts) > 2 and parts[0] == "nl2sql" and parts[1] in FEATURE_PACKAGES
                     and parts[1] != importer.partition(".")[0]):
                 found.add(f"{importer} -> {name.removeprefix('nl2sql.')}")
-    _only_shrinks(
-        "A feature imports another feature only through that feature's __init__.",
-        found, {f"{importer} -> {name}" for importer, names in DEEP_FEATURE_IMPORTS.items() for name in names})
+    assert not found, _broke("A feature imports another feature only through that feature's __init__.",
+                             sorted(found))
 
 
 def test_shared_code_is_named_for_what_it_is():
@@ -1585,4 +1550,4 @@ def test_production_code_does_not_import_the_test_doubles():
         for path in python_files(*SOURCES) if not path.is_relative_to(ENGINE / "testing")
         for _, name, _ in imports(path) if name == "nl2sql.testing" or name.startswith("nl2sql.testing.")
     }
-    _only_shrinks("Production code never imports nl2sql.testing.", found, TESTING_IMPORTS_IN_PRODUCTION)
+    assert not found, _broke("Production code never imports nl2sql.testing.", sorted(found))

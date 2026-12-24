@@ -11,7 +11,7 @@ import json
 import pytest
 
 from nl2sql.hooks import Allow, NeedsApproval
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 from .recordings_chinook import RULES_COUNT_CUSTOMERS
 from .test_approval_fake_llm import COUNT

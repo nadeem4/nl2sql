@@ -4,10 +4,10 @@ import pytest
 from langchain_core.prompts import ChatPromptTemplate
 
 from nl2sql.llm.replay import Recording, ReplayStore, extract_question
+from nl2sql.llm.scripted import FakeLLMServer
 from nl2sql.pipeline.nodes.answer_synthesizer.prompts import ANSWER_SYNTHESIZER_PROMPT
 from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_EXAMPLES, PLANNER_PROMPT
 from nl2sql.pipeline.nodes.decomposer.prompts import DECOMPOSER_PROMPT, DECOMPOSER_RETRY_FEEDBACK
-from nl2sql.testing.fake_llm import FakeLLMServer
 
 QUESTION = "Which artist has the most albums?"
 

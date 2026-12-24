@@ -22,7 +22,7 @@ from nl2sql.pipeline.nodes.datasource_resolver.node import DatasourceResolverNod
 from nl2sql.pipeline.routes import resolver_route
 from nl2sql.pipeline.state import GraphState
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime
 
 FAKE_KEY = "-".join(["fake", "key", "for", "tests"])

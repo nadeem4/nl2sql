@@ -231,9 +231,9 @@ def test_parse_retries_count_as_calls():
 
     from nl2sql.llm import LLMRegistry
     from nl2sql.llm.models import AgentConfig
+    from nl2sql.llm.scripted import FakeLLMServer, Rule
     from nl2sql.llm.wires import structured
     from nl2sql.secrets import SecretManager
-    from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
     class Pick(BaseModel):
         table: str

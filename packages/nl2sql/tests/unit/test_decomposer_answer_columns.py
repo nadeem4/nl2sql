@@ -24,7 +24,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse
 from nl2sql.llm.wires import WIRES
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource
 from nl2sql.pipeline.state import GraphState
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql.pipeline.nodes.decomposer.prompts import ANSWER_COLUMNS, DECOMPOSER_RETRY_FEEDBACK, DECOMPOSER_SYSTEM_PROMPT
 

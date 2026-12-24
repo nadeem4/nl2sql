@@ -16,8 +16,8 @@ How it works:
   report names the node, sub-query and attempt where it happened.
 
 The request is classified and answered with the fake server's own helpers
-(:func:`nl2sql.testing.fake_llm.classify_request` and
-:func:`nl2sql.testing.fake_llm.completion`).
+(:func:`nl2sql.llm.scripted.classify_request` and
+:func:`nl2sql.llm.scripted.completion`).
 
 Limits: replay exercises the code downstream of the model. After a prompt
 change the recorded answer is stale and a real run is needed. The datasource
@@ -37,7 +37,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
 from nl2sql.cancellation import CancellationToken
-from nl2sql.testing.fake_llm import classify_request, completion
+from nl2sql.llm.scripted import classify_request, completion
 from nl2sql.tracing.document import Limits, Redactor, cap
 from nl2sql.tracing.recorder import TraceRecorder, prompt_sha256
 from nl2sql.tracing.trace import collect_secrets
