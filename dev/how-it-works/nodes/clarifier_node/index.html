@@ -2901,7 +2901,7 @@ for the datasource's knowledge digest.</p>
   <code>knowledge_digest</code>, <code>sub_query</code> and <code>options</code> (<code>id</code>, <code>label</code>, <code>plan</code>; the
   default reading, <code>a</code>, has no label from the planner). The result adds the
   question, the asker and each option's explanation (<code>result_from_state</code> in
-  <code>api/query_api.py</code>).</li>
+  <code>query/result.py</code>).</li>
 </ul>
 <hr/>
 <h2 id="when-it-asks">When it asks</h2>
@@ -2948,7 +2948,7 @@ the sub-query with status <code>needs_clarification</code> and no <code>MISSING_
 <ul>
 <li><code>packages/nl2sql/src/nl2sql/pipeline/nodes/clarifier/node.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/pipeline/subgraphs/sql_agent.py</code></li>
-<li><code>packages/nl2sql/src/nl2sql/api/query_api.py</code> (<code>result_from_state</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/query/result.py</code> (<code>result_from_state</code>)</li>
 <li><code>packages/nl2sql/tests/unit/test_clarifier.py</code></li>
 </ul>
 </article>

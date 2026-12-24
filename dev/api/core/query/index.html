@@ -6703,8 +6703,9 @@
 <h2 id="key-modules">Key Modules</h2>
 <ul>
 <li><code>packages/nl2sql/src/nl2sql/public_api.py</code> (<code>NL2SQL.run_query</code>, <code>NL2SQL.stream_query</code>)</li>
-<li><code>packages/nl2sql/src/nl2sql/api/query_api.py</code> (<code>QueryResult</code>, <code>result_from_state</code>)</li>
-<li><code>packages/nl2sql/src/nl2sql/api/results_api.py</code> (<code>ResultsAPI</code>, internal)</li>
+<li><code>packages/nl2sql/src/nl2sql/query/models.py</code> (<code>QueryResult</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/query/result.py</code> (<code>result_from_state</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/query/facade.py</code> (<code>QueryAPI</code> and <code>ResultsAPI</code>, internal)</li>
 <li><code>packages/nl2sql/src/nl2sql/pipeline/runtime.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/pipeline/graph.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/pipeline/state.py</code></li>
@@ -6712,7 +6713,7 @@
 <h2 id="public-surface">Public Surface</h2>
 <h3 id="nl2sqlrun_query">NL2SQL.run_query</h3>
 <p>Source:
-<code>packages/nl2sql/src/nl2sql/public_api.py</code>, <code>packages/nl2sql/src/nl2sql/api/query_api.py</code></p>
+<code>packages/nl2sql/src/nl2sql/public_api.py</code>, <code>packages/nl2sql/src/nl2sql/query/facade.py</code></p>
 <p>Signature:
 <code>run_query(question: str, *, datasource_id: Optional[str] = None, execute: bool = True, user_context: Optional[UserContext] = None, cancellation_token: Optional[CancellationToken] = None, plan: Optional[SuppliedPlan] = None, approvals: Optional[Sequence[Approval]] = None, clarify: bool = True, choice: Optional[ClarificationChoice] = None, answer: bool = True, llm_override: Optional[LLMOverride] = None) -&gt; QueryResult</code></p>
 <p>Every argument after the question is keyword-only. <code>run_query</code> passes the runtime's artifact store to <code>result_from_state</code>, so each
@@ -6854,7 +6855,7 @@ No exceptions are raised by <code>run_query</code>; errors are returned in <code
 </ul>
 <h3 id="queryresult">QueryResult</h3>
 <p>Source:
-<code>packages/nl2sql/src/nl2sql/api/query_api.py</code></p>
+<code>packages/nl2sql/src/nl2sql/query/models.py</code></p>
 <p>Fields:
 | name | type | required | meaning |
 | --- | --- | --- | --- |
@@ -7157,7 +7158,7 @@ test run, so a change to the wording is a reviewed diff. </p>
 <h2 id="streaming-a-run">Streaming a run</h2>
 <h3 id="nl2sqlstream_query">NL2SQL.stream_query</h3>
 <p>Source:
-<code>packages/nl2sql/src/nl2sql/api/query_api.py</code>, step events in
+<code>packages/nl2sql/src/nl2sql/query/facade.py</code>, step events in
 <code>packages/nl2sql/src/nl2sql/pipeline/events.py</code>, the allow-list in
 <code>packages/nl2sql/src/nl2sql/events/catalog.py</code></p>
 <p>Signature:

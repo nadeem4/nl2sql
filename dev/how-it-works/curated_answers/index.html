@@ -3498,7 +3498,7 @@ from.</p>
 <h2 id="provenance">Provenance</h2>
 <p>Every answer says where it came from:</p>
 <ul>
-<li><code>QueryResult</code> (<code>nl2sql/api/query_api.py</code>) gains
+<li><code>QueryResult</code> (<code>nl2sql/query/models.py</code>) gains
   <code>source: AnswerSource</code>, <code>{type: "verified", id, datasource_id, params}</code> or
   <code>{type: "generated"}</code>. The REST API's response model, <code>QueryResult</code>,
   subclasses <code>QueryResult</code>, so <code>POST /query</code> and the final event of <code>POST /query/stream</code> carry it with
