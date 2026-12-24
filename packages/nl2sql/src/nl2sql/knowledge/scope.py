@@ -101,7 +101,7 @@ def _names(value) -> List[str]:
 
 
 def visible_knowledge(knowledge: DatasourceKnowledge, snapshot: Optional[SchemaSnapshot], allows: Allows,
-            also_denied: Iterable[str] = ()) -> DatasourceKnowledge:
+                      also_denied: Iterable[str] = ()) -> DatasourceKnowledge:
     """What of ``knowledge`` a caller whose scope ``allows`` may see; nothing without a snapshot.
 
     ``also_denied``: more table names no text may mention (``deny_names(scope)``).

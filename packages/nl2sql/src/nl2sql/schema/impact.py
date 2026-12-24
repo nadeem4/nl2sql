@@ -141,7 +141,7 @@ def _glossary_items(ctx: Any, diff: SchemaDiff, tables: List[TableRef], impact: 
 
     readable = [*tables, *diff.tables_dropped]
     block = visible_knowledge(block, ctx.vector_store.snapshot(diff.datasource_id),
-                    lambda schema, name: any(_same_table(ref, schema or "", name) for ref in readable))
+                              lambda schema, name: any(_same_table(ref, schema or "", name) for ref in readable))
 
     def table_dropped(name: str) -> bool:
         schema, _, table = name.rpartition(".")
