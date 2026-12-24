@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.11.0](https://github.com/nadeem4/nl2sql/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* **architecture:** tested rules for feature layout and layering (A0) ([#464](https://github.com/nadeem4/nl2sql/issues/464)) ([e74a377](https://github.com/nadeem4/nl2sql/commit/e74a37720f1443ca0edd31b346aff1fc549182cd))
+* **chat:** a designed transcript, Enter to send, scroll and focus (C5) ([#469](https://github.com/nadeem4/nl2sql/issues/469)) ([7394963](https://github.com/nadeem4/nl2sql/commit/7394963af6e8dab52630472af57067d3dc878127))
+* **cli:** nl2sql serve starts the web app on any config (C1) ([#465](https://github.com/nadeem4/nl2sql/issues/465)) ([c0b98e6](https://github.com/nadeem4/nl2sql/commit/c0b98e6ba49e088531997845cecd57759dea7c67))
+* **ui:** dashboards that fit the page, wide and narrow (DF3) ([#476](https://github.com/nadeem4/nl2sql/issues/476)) ([76826fa](https://github.com/nadeem4/nl2sql/commit/76826fac65e386a97a910a3ea514ccdea7c751d3))
+
+
+### Bug Fixes
+
+* **chat:** every failure shows a sentence and a fix (C4) ([#468](https://github.com/nadeem4/nl2sql/issues/468)) ([89b5165](https://github.com/nadeem4/nl2sql/commit/89b516597d73b4f6f9e6ed525ef3fa1ce6b42ef8))
+* **chat:** no recorded reply after a refused step ([#480](https://github.com/nadeem4/nl2sql/issues/480)) ([d7a6a56](https://github.com/nadeem4/nl2sql/commit/d7a6a56a0b0522477bf145905d4d07267aaa8206))
+* **dashboards:** a chart that never ran runs on open (DF1) ([#474](https://github.com/nadeem4/nl2sql/issues/474)) ([5242869](https://github.com/nadeem4/nl2sql/commit/524286937097d8802331b5293712046ff3576b57))
+* **dashboards:** better starter charts, no ids or unit prices (DF2) ([#475](https://github.com/nadeem4/nl2sql/issues/475)) ([6b53d99](https://github.com/nadeem4/nl2sql/commit/6b53d99c0849f325c9352b873be1c1a3d2cf6076))
+* **demo:** every starter question answers in chat with no key (C6) ([#477](https://github.com/nadeem4/nl2sql/issues/477)) ([099c910](https://github.com/nadeem4/nl2sql/commit/099c910cde0ea27158ac6da56112be009adddbce))
+* **deps:** cap opentelemetry-api below 1.46, which breaks every REST request ([#455](https://github.com/nadeem4/nl2sql/issues/455)) ([b5c3190](https://github.com/nadeem4/nl2sql/commit/b5c3190eaf16722b216d01257a0b6abc9775b341))
+* **deps:** cap tokenizers below 1.0, which breaks indexing with the local embedder ([#458](https://github.com/nadeem4/nl2sql/issues/458)) ([ac3fa39](https://github.com/nadeem4/nl2sql/commit/ac3fa39b08891f0655937b67fab5692d75dc9984))
+* **deps:** cap typer below 0.28 and duckdb below 2 ([#452](https://github.com/nadeem4/nl2sql/issues/452)) ([90c187e](https://github.com/nadeem4/nl2sql/commit/90c187e1a4910bdd720ca8f8039d3e14f5e30836))
+* **docs:** link to docs pages through /latest/ so they resolve ([#449](https://github.com/nadeem4/nl2sql/issues/449)) ([6081ae6](https://github.com/nadeem4/nl2sql/commit/6081ae60d749e94ac7979398fb840ac5d1479e0d))
+* **engine:** keep parse-and-retry with langchain-openai 1.7's refusal check ([#450](https://github.com/nadeem4/nl2sql/issues/450)) ([7aaf05f](https://github.com/nadeem4/nl2sql/commit/7aaf05fbed52f3a58fe574715acdf4c26b43b94b))
+* **testbed:** repin the Sakila archive after MySQL re-published it ([#453](https://github.com/nadeem4/nl2sql/issues/453)) ([5ab4e21](https://github.com/nadeem4/nl2sql/commit/5ab4e2138d5a1f53a2c5481c489cf1eb42cbf2a3))
+
+
+### Documentation
+
+* **chat:** match the hosted demo and chat pages to the code ([#478](https://github.com/nadeem4/nl2sql/issues/478)) ([8f3814a](https://github.com/nadeem4/nl2sql/commit/8f3814a4d6c8398a79bb49eaae268d82a83445c3))
+* **dashboards:** match the pages to the code ([#473](https://github.com/nadeem4/nl2sql/issues/473)) ([3f20da5](https://github.com/nadeem4/nl2sql/commit/3f20da5920706b024a7c024e7c743b4e1de10371))
+* none (CI install step only; the documented setup commands are unchanged) ([b4cf10e](https://github.com/nadeem4/nl2sql/commit/b4cf10e838d160e7e50912d61f489a1e705b7370))
+* none (CLAUDE.md is the doc) ([09e8074](https://github.com/nadeem4/nl2sql/commit/09e80745b6d0289093338d2c621315ec942e984d))
+* none (dependency cap only) ([ac3fa39](https://github.com/nadeem4/nl2sql/commit/ac3fa39b08891f0655937b67fab5692d75dc9984))
+* none (dependency pin only; no documented behaviour changes) ([90c187e](https://github.com/nadeem4/nl2sql/commit/90c187e1a4910bdd720ca8f8039d3e14f5e30836))
+* none (test files only) ([f59b207](https://github.com/nadeem4/nl2sql/commit/f59b207d28203708e78a3e53ebffc0b6ae90b03d))
+* none (tests only) ([6d0bbe6](https://github.com/nadeem4/nl2sql/commit/6d0bbe6a1ad760acf731f041b77f940c873c514d))
+* none (tests only) ([b67588b](https://github.com/nadeem4/nl2sql/commit/b67588bef1ffddd56a8a9b3a69adfc89fa43fe2a))
+* none (the docs do not quote the hash) ([5ab4e21](https://github.com/nadeem4/nl2sql/commit/5ab4e2138d5a1f53a2c5481c489cf1eb42cbf2a3))
+* **release:** notes for 0.11.0 ([#479](https://github.com/nadeem4/nl2sql/issues/479)) ([2e472f8](https://github.com/nadeem4/nl2sql/commit/2e472f87cbea29caf535c26a284642f71cf5f8b9))
+* testing.md and chinook-suite.md match the path filter and the new fixtures ([644bc53](https://github.com/nadeem4/nl2sql/commit/644bc530731cc7201c7301a5ec6de015caf9e0ee))
+
+
+### Code Refactoring
+
+* **chat:** one chat package for conversation, tools and facade (C3) ([#467](https://github.com/nadeem4/nl2sql/issues/467)) ([fa648ea](https://github.com/nadeem4/nl2sql/commit/fa648ea236b50fb78a2c1c82d9b8bc5740c179aa))
+* **dashboards:** one engine package, saved answers included ([#471](https://github.com/nadeem4/nl2sql/issues/471)) ([180c5f7](https://github.com/nadeem4/nl2sql/commit/180c5f7124c5d9b4f77ce5e5730d9c7ef4efcc82))
+* **ui:** chat moves to features/chat, shared code to shared/ (C2) ([#466](https://github.com/nadeem4/nl2sql/issues/466)) ([93f9e68](https://github.com/nadeem4/nl2sql/commit/93f9e684b5e8f49d702967f6478137389dcd16ab))
+* **ui:** dashboard components get data from the page (D3) ([#472](https://github.com/nadeem4/nl2sql/issues/472)) ([79e8c68](https://github.com/nadeem4/nl2sql/commit/79e8c683c8347eb22e2743cc121cc3a8f48042dd))
+* **ui:** dashboards moves to features/dashboards (D1) ([#470](https://github.com/nadeem4/nl2sql/issues/470)) ([c1f3cb7](https://github.com/nadeem4/nl2sql/commit/c1f3cb7e49a88743aaf790079f2063fc9e060cf9))
+
 ## [0.10.0](https://github.com/nadeem4/nl2sql/compare/v0.9.1...v0.10.0) (2026-11-04)
 
 
