@@ -4,7 +4,7 @@
 * :mod:`store` -- the proposals in the state store.
 * :mod:`models` -- ``AcceptReport``, ``ReviewError`` and its codes.
 * :mod:`queue` -- filing a proposal (identity, supersede), who sees one, who decides.
-* :mod:`accept` -- accept and reject; the only caller of the two writers below.
+* :mod:`accept` -- accept and reject; writes through ``write_glossary`` and ``write_curated``.
 * :mod:`review_file` -- the review file, the queue's export and import format.
 
 Nothing here is imported by ``import nl2sql``.
