@@ -54,21 +54,6 @@ class DatasourceType:
     connection_schema: Dict[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
-class IndexProgress:
-    """One datasource's step in ``engine.index.build``, handed to its ``on_datasource`` callback.
-
-    ``state`` is ``started``, then ``done`` with ``counts`` (the entries
-    written, by kind) or ``failed`` with ``reason``. The same value serves a
-    console line and a job's status record.
-    """
-
-    datasource_id: str
-    state: Literal["started", "done", "failed"]
-    counts: Dict[str, int] = field(default_factory=dict)
-    reason: Optional[str] = None
-
-
 class Candidate(StrictModel):
     """A database `engine.datasources.scan()` found, with the connection fields it could fill in.
 

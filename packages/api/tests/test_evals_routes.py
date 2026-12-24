@@ -8,7 +8,7 @@ import pytest
 from dashboard_stubs import Recorder
 
 from nl2sql import EvalReport, UserContext
-from nl2sql.api.types import IndexProgress
+from nl2sql import IndexProgress
 
 API = "/api/v1"
 ADMIN = UserContext(roles=["admin"])

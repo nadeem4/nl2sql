@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from nl2sql.api.datasource_api import DatasourcesAPI
     from nl2sql.api.evals_api import EvalsAPI
     from nl2sql.api.feedback_api import FeedbackAPI
-    from nl2sql.api.indexing_api import IndexAPI
+    from nl2sql.indexing.facade import IndexAPI
     from nl2sql.api.knowledge_api import KnowledgeAPI
     from nl2sql.api.proposals_api import ProposalsAPI
     from nl2sql.query import QueryResult
@@ -120,7 +120,7 @@ class NL2SQL:
     @cached_property
     def index(self) -> "IndexAPI":
         """The vector index: ``build``, ``health``, ``clear``, ``inspect``, ``inspect_defaults``."""
-        from nl2sql.api.indexing_api import IndexAPI
+        from nl2sql.indexing.facade import IndexAPI
 
         return IndexAPI(self._runtime)
 

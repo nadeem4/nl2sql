@@ -80,7 +80,7 @@ def test_add_demo_adds_the_samples_and_indexes_them(tmp_path, monkeypatch):
         built.append((list(ids), kwargs["on_datasource"]))
         return "built"
 
-    monkeypatch.setattr("nl2sql.api.indexing_api.IndexAPI.build", _build)
+    monkeypatch.setattr("nl2sql.indexing.facade.IndexAPI.build", _build)
     seen = []
     with _engine(tmp_path) as engine:
         result = engine.add_demo(on_datasource=seen.append)
@@ -96,7 +96,7 @@ def test_add_demo_adds_the_samples_and_indexes_them(tmp_path, monkeypatch):
 
 
 def test_add_demo_needs_an_admin_when_a_caller_is_named(tmp_path, monkeypatch):
-    monkeypatch.setattr("nl2sql.api.indexing_api.IndexAPI.build", lambda self, ids=None, **kw: None)
+    monkeypatch.setattr("nl2sql.indexing.facade.IndexAPI.build", lambda self, ids=None, **kw: None)
     policies = nl2sql.config.Policies(roles={"viewer": nl2sql.config.Role(description="read only")},
                                       admin_roles=["admin"])
     with _engine(tmp_path, policies=policies) as engine:
@@ -195,7 +195,7 @@ def test_the_replay_entry_point_is_declared_and_builds_a_replay_model():
 # ---------------------------------------------------------------- add_demo, scoped and persisted
 
 def _no_build(monkeypatch):
-    monkeypatch.setattr("nl2sql.api.indexing_api.IndexAPI.build", lambda self, ids=None, **kw: "built")
+    monkeypatch.setattr("nl2sql.indexing.facade.IndexAPI.build", lambda self, ids=None, **kw: "built")
 
 
 def test_add_demo_adds_the_verified_queries_and_a_glossary_copy_inside_the_project(tmp_path, monkeypatch):

@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional
 
-from nl2sql.api.types import IndexProgress
 from nl2sql.errors import DatasourceNotFound
+from nl2sql.indexing.models import IndexProgress
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 
 if TYPE_CHECKING:
     from nl2sql.cancellation import CancellationToken
     from nl2sql.policies import Scope
-    from nl2sql.schema.drift import DriftReport, SchemaVersionInfo
+    from nl2sql.schema import DriftReport, SchemaVersionInfo
     from nl2sql_sdk.schema import SchemaDiff
 
 
@@ -177,13 +177,13 @@ class IndexAPI:
             DatasourceNotFound: a named datasource is not configured (a ``ValueError``), or the caller
                 cannot reach it (the same message, so neither is told apart).
         """
-        from nl2sql.schema.drift import check
+        from nl2sql.schema import check_drift
 
         configured = [d.id for d in self._ctx.config.datasources]
         if datasource_ids is None:
             scopes = [(ds, self._ctx.policy_engine.scope(user_context, ds)) for ds in configured]
-            return [check(self._ctx, ds, scope) for ds, scope in scopes if scope.reaches_datasource()]
-        return [check(self._ctx, ds, self._scope(ds, user_context)) for ds in datasource_ids]
+            return [check_drift(self._ctx, ds, scope) for ds, scope in scopes if scope.reaches_datasource()]
+        return [check_drift(self._ctx, ds, self._scope(ds, user_context)) for ds in datasource_ids]
 
     def versions(self, datasource_id: str, *, user_context: UserContext) -> List["SchemaVersionInfo"]:
         """Each stored schema version of the datasource, newest first.
@@ -195,9 +195,9 @@ class IndexAPI:
         Raises:
             DatasourceNotFound: the datasource is not configured or the caller cannot reach it.
         """
-        from nl2sql.schema.drift import versions
+        from nl2sql.schema import schema_versions
 
-        return versions(self._ctx, datasource_id, self._scope(datasource_id, user_context))
+        return schema_versions(self._ctx, datasource_id, self._scope(datasource_id, user_context))
 
     def diff(self, datasource_id: str, schema_version: Optional[str] = None, *,
              user_context: UserContext) -> Optional["SchemaDiff"]:
@@ -209,7 +209,7 @@ class IndexAPI:
         Raises:
             DatasourceNotFound: the datasource is not configured or the caller cannot reach it.
         """
-        from nl2sql.schema.drift import stored_diff
+        from nl2sql.schema import stored_diff
 
         return stored_diff(self._ctx, datasource_id, schema_version, self._scope(datasource_id, user_context))
 
@@ -266,9 +266,9 @@ class IndexAPI:
         Raises:
             TypeError: ``user_context`` is not a ``UserContext``.
         """
-        from nl2sql.api.knowledge_api import _caller
+        from nl2sql.knowledge.scope import require_caller
 
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         kwargs = {"lambda_mult": lambda_mult} if lambda_mult is not None else {}
         return self._ctx.vector_store.inspect(query, k=k, types=types, datasource_id=datasource_id,
                                               allow=self._reachable(caller), **kwargs)

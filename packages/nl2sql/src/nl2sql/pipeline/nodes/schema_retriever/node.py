@@ -14,6 +14,7 @@ from nl2sql.logger import get_logger
 from nl2sql.knowledge.models import KnowledgeUsed, TermMatch
 from nl2sql.limits import LimitReached
 from nl2sql.runtime import Runtime
+from nl2sql.schema import SnapshotStore
 from nl2sql.datasources.models import matches_table
 from .join_path import connect
 from .schema import Table, Column
@@ -309,7 +310,7 @@ class SchemaRetrieverNode:
     def _resolve_snapshot(self, datasource_id: str, schema_version: Optional[str]) -> Optional[SchemaSnapshot]:
         """The snapshot of ``schema_version``, else of the datasource's live build (the run's pinned pointer)."""
         if schema_version:
-            return self.state.get_snapshot(datasource_id, schema_version) if self.state else None
+            return SnapshotStore(self.state).get(datasource_id, schema_version) if self.state else None
         return self.vector_store.snapshot(datasource_id) if self.vector_store else None
 
     def _build_tables_from_snapshot(

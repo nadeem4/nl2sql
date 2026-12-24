@@ -15,7 +15,7 @@ empty, and ``nl2sql index`` fills it.
 A build holds the state store's ``index`` lock, so ``nl2sql index`` is safe
 to run while ``nl2sql-api`` serves the same ``storage.path``: a second build
 started meanwhile fails at once, naming when the lease runs out. The lease
-expires after ``INDEX_LOCK_TTL_S``, so a build that died cannot block forever.
+expires after ``INDEX_LOCK_TTL_S`` (``indexing/store.py``), so a build that died cannot block forever.
 
 Each datasource's start and failure is published on the engine's bus
 (``index.started``, ``index.failed``); the orchestrator publishes the rest.
@@ -26,8 +26,9 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional
 
-from nl2sql.api.types import IndexProgress
+from nl2sql.indexing.models import IndexProgress
 from nl2sql.indexing.orchestrator import IndexingOrchestrator
+from nl2sql.indexing.store import index_lock
 from nl2sql.logger import get_logger
 
 if TYPE_CHECKING:
@@ -36,9 +37,6 @@ if TYPE_CHECKING:
 logger = get_logger("indexing_rebuild")
 
 MODEL_STEP = "Loading the embedding model (the first run downloads about 79 MB)"
-
-INDEX_LOCK = "index"
-INDEX_LOCK_TTL_S = 3600
 
 
 @dataclass
@@ -70,7 +68,7 @@ def rebuild_index(
         ctx: The engine's ``Runtime``.
         datasource_ids: Only these datasources; all registered ones when None.
         on_progress: Called with a sentence before each step.
-        on_datasource: Called with an :class:`~nl2sql.api.types.IndexProgress`
+        on_datasource: Called with an :class:`~nl2sql.indexing.models.IndexProgress`
             as each datasource starts, is done (with its entry counts) or
             fails (with the reason).
         refresh: Write each datasource's entries again from its stored
@@ -114,7 +112,7 @@ def rebuild_index(
 
     with ExitStack() as held:
         try:
-            held.enter_context(ctx.state.lock(INDEX_LOCK, ttl_s=INDEX_LOCK_TTL_S))
+            held.enter_context(index_lock(ctx.state))
         except Exception as exc:
             reason = f"Another index build is running: {exc}"
             logger.error(reason)
