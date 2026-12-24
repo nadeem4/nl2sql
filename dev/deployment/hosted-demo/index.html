@@ -2975,8 +2975,9 @@
 databases</strong>, where the server holds no API key and every visitor brings their
 own.</p>
 <p>It is a third state, not a loosened local server. Locally, <code>nl2sql demo</code>
-(the launcher for <code>nl2sql-api serve --demo</code>) saves your key to the demo project's <code>.env</code> and spends it on your
-questions; that is right on your own machine and wrong on a shared address.
+(the launcher for <code>nl2sql-api serve --demo</code>) uses a key from the environment or
+the demo project's <code>.env</code> for every question; that is right on your own machine
+and wrong on a shared address.
 Hosted mode removes the key from the server entirely instead of relaxing the
 gate that protects it.</p>
 <table>
@@ -2990,28 +2991,28 @@ gate that protects it.</p>
 <tbody>
 <tr>
 <td>the API keys</td>
-<td>saved to the project's <code>.env</code>, used by the process</td>
+<td>from the environment or the project's <code>.env</code>, or held by the browser tab</td>
 <td>one per provider, held by the browser tab, sent per request, used in memory, dropped</td>
 </tr>
 <tr>
 <td>a model per step</td>
-<td>written to the project's <code>llm.yaml</code></td>
+<td>from <code>llm.yaml</code>, or chosen in the browser tab; an administrator's change is in memory</td>
 <td>chosen in the browser tab, sent per request, saved nowhere</td>
 </tr>
 <tr>
 <td>Settings</td>
-<td>writes <code>.env</code> and <code>llm.yaml</code></td>
+<td>writes no file</td>
 <td>writes nothing; the page keeps the keys and the choices</td>
 </tr>
 <tr>
 <td>Answer ratings</td>
 <td>on</td>
-<td>off</td>
+<td>on</td>
 </tr>
 <tr>
 <td>Retrieval inspector</td>
 <td>on</td>
-<td>on, read only, at the hosted rate</td>
+<td>on, read only</td>
 </tr>
 <tr>
 <td>Pipeline page</td>
@@ -3056,12 +3057,12 @@ key:</p>
 <li><strong>a guided question with a recording</strong>, asked as the first message of a
   conversation or through <code>POST /query</code>, runs the whole pipeline -- retrieval,
   the checks, SQL generation and the query against the sample database are all
-  real and run now -- with each model step answered from the recording. The
-  response carries <code>"recorded": true</code>, and the page puts a <strong>Recorded run</strong>
-  badge beside the question, so nobody mistakes it for a live run. It is paced
-  by the per-minute limit but not counted against the session cap, since it
-  spends nothing.</li>
-<li><strong>anything else</strong> never runs. <code>POST /query</code> answers <code>200</code> with
+  real and run now -- with each model step answered from the recording. Chat
+  labels the answer <strong>Recorded run</strong>, so nobody mistakes it for a live run. It
+  counts toward both limits like any question. The recorded follow-ups of three
+  of them ("And the top 10?", "And the top 3?", "And the top 5?") replay too,
+  asked straight after their question.</li>
+<li><strong>anything else</strong> has no recording and ends with a <code>REPLAY_MISS</code>. <code>POST /query</code> answers <code>200</code> with
   <code>"status": "error"</code> and a <code>REPLAY_MISS</code> error, "No recorded answer for this
   question. Add an API key to ask it live."
   In <strong>Chat</strong> the turn reads "No recorded answer for this question. The demo answers its starter questions from
@@ -3069,15 +3070,15 @@ key:</p>
   provider failed (a refused key, a rate limit, a timeout) says what happened and links to Settings.</li>
 </ul>
 <p>With a key, every question -- guided or not -- runs live on that key, exactly as
-before. <code>/api/v1/meta</code> lists the questions that replay as <code>recorded</code>, and the page
-marks those chips with a dot.</p>
+before. <code>/api/v1/meta</code> lists the questions that replay as <code>recorded</code>; the status
+pill says how many.</p>
 <p><strong>The model a replayed run names is the one that recorded it.</strong> The recordings
 file says which provider and model answered (<code>{"provider": "anthropic", "model":
 "claude-opus-5", "recordings": [...]}</code>; a bare list, the older format, still
 loads and names none). The hosted server's own config falls back to an OpenAI
 default, so without this a keyless visitor would be told a model produced the
 answer that did not. Instead, the replay provider reports the recorded model, so every call in the run's usage ledger -- and
-the Debug pane and the trace with it -- names <code>claude-opus-5</code>. <code>GET /meta</code> and
+<strong>Trace and cost</strong> and the trace with it -- names <code>claude-opus-5</code>. <code>GET /meta</code> and
 <code>GET /about</code> report the same <code>recorded_with</code>, and the Pipeline page shows
 that model on each model step, tagged <strong>recorded</strong>, until the visitor adds a
 key; then it shows the models their run will use, as before. Local replay mode
@@ -3093,9 +3094,8 @@ lacks the call, the matcher falls back (<code>model_failed</code>) and the run g
 the recorded generated answer.</p>
 <p><strong>If no recordings ship</strong> (the file is missing or covers no guided question),
 the keyless path still works: the chips and the question box stay open and
-every question answers with the key prompt. The console line at start-up says
-which: "N guided questions answer from recordings without a key", or "No
-recordings ship with this install".</p>
+every question answers with the key prompt. <code>GET /api/v1/meta</code> then lists no
+<code>recorded</code> questions.</p>
 <h3 id="making-the-recordings">Making the recordings</h3>
 <p>The recordings are made with a real Claude model, which costs money, so it is a
 deliberate act, never part of CI. Either:</p>
@@ -3165,34 +3165,26 @@ script, then <code>viewer</code> and <code>admin</code> Chat turns replaying the
 a stand-in provider, so it is tested with no key and nothing
 spent.</p>
 <h2 id="what-the-visitors-key-does-and-does-not-do">What the visitor's key does, and does not do</h2>
-<p>A visitor without a key is told what they can do before they ask. The <strong>Ask</strong>
-page opens with the pitch and, when recordings ship, the guided questions
-straight under it, the recorded ones marked; the key form (a provider choice,
-the key and <strong>Use this key</strong>, under three facts -- <strong>Stored</strong> in this browser
-tab only, <strong>Sent</strong> with each question in a request header, <strong>Never</strong> written to
-disk, logs or traces) is folded under <strong>Use your own key</strong>, and open from the
-start when nothing is recorded. Nothing is disabled: a question nobody recorded
-comes back with the way to add a key. The moment a key is saved the block
-clears, with no reload. The status pill in the top bar reads <strong>Hosted demo ·
-Recorded runs</strong> (or <strong>Hosted demo · No key yet</strong> with nothing recorded), and
-once there is a key it names whose key answers (<strong>Hosted demo · OpenAI key in
-this tab</strong>), with the limits in its tooltip. None of this appears in local
-mode.</p>
+<p><strong>Home</strong> offers <strong>Ask a sample question</strong>, and an empty <strong>Chat</strong> offers the
+datasource's starter questions. Nothing is disabled: a question nobody recorded
+comes back with a link to <strong>Settings</strong>, where the key goes. The status pill in
+the top bar reads <strong>Hosted demo · Recorded runs</strong> (or <strong>Hosted demo · No key
+yet</strong> with nothing recorded), and once there is a key it names whose key answers
+(<strong>Hosted demo · OpenAI key in this tab</strong>), with the limits in its tooltip.</p>
 <p>The visitor pastes a key on the <strong>Settings</strong> page, one per provider. From there:</p>
 <ol>
 <li><strong>The browser keeps it</strong>, in that tab's <code>sessionStorage</code>, under that
    provider's own name. Closing the tab clears it. Nothing else in the page
    reads it.</li>
 <li><strong>It travels as a request header of its own</strong>, <code>X-NL2SQL-Api-Key-&lt;provider&gt;</code>
-   (<code>X-NL2SQL-Api-Key-anthropic</code>), on the question routes (<code>POST /query</code>, <code>POST /query/stream</code> and a conversation's <code>POST /conversations/{id}/turns</code>
-   and <code>.../turns/stream</code>, which apply the same rules) and nowhere else. A
-   header rather than the body, because a body is what request logs and
-   validation errors quote back; one header per provider, so a key never shares
-   a header with anything else and nothing that parses or quotes a header can
-   expose two at once. With exactly one key the older <code>X-NL2SQL-Api-Key</code> is
-   sent as well, and on its own it still means what it always did. The
-   web app is served over plain HTTP locally and over the host's TLS when it
-   is published, so deploy it behind HTTPS.</li>
+   (<code>X-NL2SQL-Api-Key-anthropic</code>), on every call the page makes to <code>/api/v1</code>;
+   the server reads it only on routes that can call a model (questions,
+   conversation turns and retries, a saved answer's run, the dashboard
+   builder). A header rather than the body, because a body is what request logs
+   and validation errors quote back; one header per provider, so a key never
+   shares a header with anything else and nothing that parses or quotes a header
+   can expose two at once. The web app is served over plain HTTP locally and over
+   the host's TLS when it is published, so deploy it behind HTTPS.</li>
 <li><strong>The server uses it for that one request.</strong> It is bound to the request with
    <a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/llm/request_key.py"><code>nl2sql.llm.request_key</code></a> and the LLM registry builds each
    step's client from it while the pipeline graph is constructed. The client is
@@ -3201,11 +3193,8 @@ mode.</p>
    environment variable, never held in a module-level cache, and never included
    in a response.</li>
 </ol>
-<p>A key sent without naming a provider has its provider read from its shape,
-by the engine's own rule: <code>sk-ant-</code> is Anthropic, <code>sk-or-</code> is OpenRouter,
-anything else is OpenAI. Such a key also moves the model to that provider's
-default when it differs from the server's configured one, since a <code>gpt-</code> model
-means nothing to Anthropic.</p>
+<p>A key is always sent under its provider's name; a header with no provider is
+ignored.</p>
 <h2 id="a-model-for-each-step">A model for each step</h2>
 <p>Choosing a model asks the server to remember nothing, so hosted mode keeps it.
 Under <strong>Model for each step</strong> on the Settings page (open beside the key card on a wide window, collapsed on a narrow one), the
@@ -3224,9 +3213,8 @@ anything reaches a client. Each step is then built from the key for the
 provider it names: the planner can be on Claude while the answer writer stays
 on OpenAI, each calling its own endpoint with its own key.</p>
 <p><strong>A step whose chosen provider has no key is refused before the question
-runs</strong>, with <code>400</code> and a sentence naming both, for example <em>"The Query planner
-step is set to run on Anthropic, but no Anthropic key was supplied. Add one
-under Settings, or put that step back on a provider you have a key for."</em>
+runs</strong>, with <code>422</code> and a message naming both, for example <em>"No API key was
+supplied for provider 'anthropic', which step '<step>' is set to run on."</step></em>
 Nothing is spent on the keys that were supplied. A step nobody chose a provider
 for is never refused this way: it takes the key for the provider it is
 configured on, or, failing that, the first key the request brought, exactly as
@@ -3236,7 +3224,7 @@ a single key has always worked.</p>
 <li>It is not stored, so it cannot be reused for anyone else's question, and there
   is nothing to leak if the container is compromised later.</li>
 <li>It does not reach a trace. Run traces are written as usual (that is what the
-  web app's <strong>Debug</strong> drill-down reads), and the trace redactor is told about
+  web app's <strong>Trace and cost</strong> drill-down reads), and the trace redactor is told about
   the request's key along with every other credential, so it is masked if it ever
   reaches a prompt or an error. The demo project's <code>settings.yaml</code> sets
   <code>traces: { mode: always }</code>, so every question leaves a file on the
@@ -3248,18 +3236,17 @@ a single key has always worked.</p>
 </ul>
 <p>A question with no key at all is never a <code>401</code>: it replays, or it is a replay
 miss that asks for a key (see <a href="#recorded-answers-without-a-key">above</a>). A
-malformed key answers <code>400</code> without quoting what was sent, and no refusal
-ever repeats something shaped like a key, not even when one was pasted into the
-model header by hand.</p>
+malformed <code>X-NL2SQL-Models</code> answers <code>422</code>, with any key pasted into it cut out.
+A key the provider refuses ends the
+question with an error that never quotes it.</p>
 <h2 id="serving-it-with-nl2sql-api">Serving it with <code>nl2sql-api</code></h2>
-<p>The same demo is served by the API server, which also serves the web app:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-3-1" id="__codelineno-3-1" name="__codelineno-3-1"></a>nl2sql-api<span class="w"> </span>serve<span class="w"> </span>--demo<span class="w"> </span>--hosted<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">7860</span><span class="w"> </span>--questions-per-minute<span class="w"> </span><span class="m">6</span><span class="w"> </span>--questions-per-session<span class="w"> </span><span class="m">30</span>
-</code></pre></div>
+<p>The same demo is served by the API server, which also serves the web app.</p>
 <p><code>--demo</code> prepares the demo project in <code>--dir</code> (default <code>nl2sql-demo</code>) and serves it; with <code>--hosted</code> the project is
 prepared on the <code>replay</code> provider, and the server refuses to start while a model key is in its environment (the
 message names the provider, never the key) or when the visitor role (<code>policies.default_role</code>, else <code>viewer</code>) is an
 admin role. <code>NL2SQL_MODE</code> (<code>demo</code>, <code>your_data</code> or <code>hosted</code>) sets the mode when no flag does, and beats the <code>mode:</code>
 key of <code>nl2sql.yaml</code>; <code>GET /api/v1/meta</code> reports it.</p>
+<p>The hosted server always answers on the <code>replay</code> provider, whatever its project file names: <code>nl2sql-api serve --demo --hosted</code> replaces the <code>llm</code> section at start, and the Space image is built with <code>nl2sql init --demo --provider replay</code>. A keyed provider with no key ends a turn with a <code>MISSING_LLM</code> error, never a 500.</p>
 <p>In hosted mode every browser is an anonymous session: a random <code>nl2sql_demo_session</code> cookie (<code>HttpOnly</code>,
 <code>SameSite=Lax</code>) finds it. The cookie is a secret and is never sent back: the server turns it into a one-way visitor id
 (<code>visitor-</code> and 32 hex characters of its SHA-256), and that id is the <code>user_id</code> of everything the visitor owns
@@ -3318,9 +3305,7 @@ no storage.</p>
 </table>
 <p>Hitting one is a <code>429</code> with a sentence, never a stack trace: the rate limit says
 to wait a moment, the session cap says to run the demo locally for no limit at
-all. The retrieval inspector spends from the same rate bucket (it costs no
-tokens, but it does embed text) and does not count against the session's
-questions.</p>
+all. The retrieval inspector is not limited: it costs no model tokens.</p>
 <p>These limits hold an honest browser to its share; they do not stop a script. The session cap counts a cookie the
 client keeps or drops, and the rate bucket is keyed by the first hop of <code>X-Forwarded-For</code>, which the client writes
 (the proxy appends to the right of it), so a script that sends no cookie and a made-up address is not limited by
@@ -3329,8 +3314,7 @@ sample databases from one.</p>
 <p>Builder proposals (<code>POST /dashboard-builder/proposals</code>) spend a question like a query, because they may ask the model;
 so does the start of the dashboard build job. A refused or invalid request still spends a question (the charge comes before the route runs, so a <code>403</code> or a <code>422</code>
 costs one). Writes that start no model work spend none and are uncapped: workspaces, conversations, knowledge
-choices, corrections, example proposals, a dashboard refresh and the retrieval inspector (it spends from the rate
-bucket only); the disk is ephemeral.</p>
+choices, corrections, example proposals, a dashboard refresh and the retrieval inspector; the disk is ephemeral.</p>
 <p>A question is charged when it arrives, before it runs, so one the visitor
 stops still counts toward both limits. Stopping does end the work: the page
 aborts its request, the server sees the connection close and cancels the run
@@ -3348,9 +3332,8 @@ volume that is wiped, the key is made again and every visitor starts a new sessi
 environment and is not part of any response or log.</p>
 <h2 id="what-is-off-and-what-is-on">What is off, and what is on</h2>
 <p><strong>Off:</strong> Settings <em>persistence</em> (choosing a model is on; it is only the saving
-that is off), and answer ratings. A server-side key is refused: it is the
-one thing hosted mode is built to avoid, and any provider key exported into the
-process is cleared at start-up so nothing can fall back to it.</p>
+that is off). A server-side key is refused: the server does not start while a
+provider key variable is set, so nothing can fall back to it.</p>
 <p>The index was built before the demo started and nothing rebuilds it: the
 sample data never changes.</p>
 <p><strong>On:</strong> the guided questions without a key, from recorded runs; asking them or
@@ -3395,9 +3378,9 @@ default, which is what a Space routes to), and carries a healthcheck that polls
 know the new version is the one being served. Its <code>CMD</code> runs
 <code>nl2sql-api serve --demo --hosted --questions-per-minute 6 --questions-per-session 30</code>;
 a public demo must never be started without <code>--hosted</code>.</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-4-1" id="__codelineno-4-1" name="__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>deploy/huggingface
-<a href="#__codelineno-4-2" id="__codelineno-4-2" name="__codelineno-4-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>nl2sql-demo<span class="w"> </span>.
-<a href="#__codelineno-4-3" id="__codelineno-4-3" name="__codelineno-4-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-p<span class="w"> </span><span class="m">7860</span>:7860<span class="w"> </span>nl2sql-demo
+<div class="highlight"><pre><span></span><code><a href="#__codelineno-3-1" id="__codelineno-3-1" name="__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>deploy/huggingface
+<a href="#__codelineno-3-2" id="__codelineno-3-2" name="__codelineno-3-2"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>nl2sql-demo<span class="w"> </span>.
+<a href="#__codelineno-3-3" id="__codelineno-3-3" name="__codelineno-3-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-p<span class="w"> </span><span class="m">7860</span>:7860<span class="w"> </span>nl2sql-demo
 </code></pre></div>
 <p><code>docker compose up --build</code> in the same folder does it through
 <code>docker-compose.yml</code>, which builds the same image with the same settings.</p>
@@ -3416,7 +3399,7 @@ front-matter of the <code>README.md</code> at its root.</p>
 <p>The Space's public address is <a href="https://nl2sql.codewithnk.com">https://nl2sql.codewithnk.com</a>, its custom
 domain; <a href="https://nadeem4nk-nl2sql-demo.hf.space">https://nadeem4nk-nl2sql-demo.hf.space</a> serves the same app too. Both
 hosts serve every path, so deep links and API calls work on either:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-5-1" id="__codelineno-5-1" name="__codelineno-5-1"></a>curl<span class="w"> </span>https://nl2sql.codewithnk.com/api/health
+<div class="highlight"><pre><span></span><code><a href="#__codelineno-4-1" id="__codelineno-4-1" name="__codelineno-4-1"></a>curl<span class="w"> </span>https://nl2sql.codewithnk.com/api/v1/health
 </code></pre></div>
 <p>The custom domain is set up in two places, and redoing it is the same two
 steps:</p>
@@ -3451,7 +3434,7 @@ with nothing to do by hand. Merging the release pull request tags <code>vX.Y.Z</
    PyPI's simple index lists <code>X.Y.Z</code>, and the Dockerfile retries its install
    (10 attempts, 30 seconds apart): the index the Hub's builder sees can lag
    a fresh upload, which is what failed <code>v0.2.0</code>'s first Space build.</li>
-<li><strong><code>space-smoke</code></strong> polls <code>https://nadeem4nk-nl2sql-demo.hf.space/api/health</code>
+<li><strong><code>space-smoke</code></strong> polls <code>https://nadeem4nk-nl2sql-demo.hf.space/api/v1/health</code>
    until it reports <code>X.Y.Z</code>, then checks the page and <code>/api/v1/meta</code>. A Space goes
    on serving its previous image while the new one builds, so a build that
    finished is not yet proof that visitors see it. It then runs the same check
@@ -3527,7 +3510,7 @@ only when the Space ends <code>RUNNING</code>: a redeploy of <code>v0.2.0</code>
 in <code>BUILD_ERROR</code>, pushed nothing and still went green, which is what this
 closes. One deploy runs at a time; a run overtaken by a newer one is cancelled.</p>
 <p><strong>By hand.</strong> Actions → <strong>Publish Space</strong> → <em>Run workflow</em>, or:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-6-1" id="__codelineno-6-1" name="__codelineno-6-1"></a><span class="gp">$ </span>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>publish_space.yml<span class="w"> </span>-f<span class="w"> </span><span class="nv">tag</span><span class="o">=</span>v0.2.0
+<div class="highlight"><pre><span></span><code><a href="#__codelineno-5-1" id="__codelineno-5-1" name="__codelineno-5-1"></a><span class="gp">$ </span>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>publish_space.yml<span class="w"> </span>-f<span class="w"> </span><span class="nv">tag</span><span class="o">=</span>v0.2.0
 </code></pre></div>
 <p>Four optional inputs: <code>tag</code>, the release to deploy; <code>space_id</code>, which defaults
 to <code>nadeem4nk/nl2sql-demo</code>; <code>token_secret</code>, the name of the secret holding
@@ -3611,8 +3594,8 @@ Space, so it works before the Space has built and while it is asleep.</p>
 <h3 id="regenerating-the-card">Regenerating the card</h3>
 <p>The card is rendered from <code>scripts/social_card.html</code>, which uses the
 web app's own colours and both of its typefaces. Edit that file, then:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-7-1" id="__codelineno-7-1" name="__codelineno-7-1"></a><span class="nb">cd</span><span class="w"> </span>nl2sql-ui<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>..<span class="w">   </span><span class="c1"># the fonts the card borrows</span>
-<a href="#__codelineno-7-2" id="__codelineno-7-2" name="__codelineno-7-2"></a>python<span class="w"> </span>scripts/render_social_card.py
+<div class="highlight"><pre><span></span><code><a href="#__codelineno-6-1" id="__codelineno-6-1" name="__codelineno-6-1"></a><span class="nb">cd</span><span class="w"> </span>nl2sql-ui<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>..<span class="w">   </span><span class="c1"># the fonts the card borrows</span>
+<a href="#__codelineno-6-2" id="__codelineno-6-2" name="__codelineno-6-2"></a>python<span class="w"> </span>scripts/render_social_card.py
 </code></pre></div>
 <p>Headless Chrome shoots it at 1200x630 and the script writes the same bytes to
 both places that need them: <code>docs/assets/social-card.png</code>, which the Space's
@@ -3634,11 +3617,10 @@ See <a href="https://github.com/nadeem4/nl2sql/blob/main/nl2sql-ui/README.md#the
 <h2 id="running-it-locally-instead">Running it locally instead</h2>
 <p>Hosted mode exists to show the engine on our sample data. To ask questions of
 your own data, with no limits and a key that never leaves your machine:</p>
-<div class="highlight"><pre><span></span><code><a href="#__codelineno-8-1" id="__codelineno-8-1" name="__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"nl2sql-cli[web]"</span>
-<a href="#__codelineno-8-2" id="__codelineno-8-2" name="__codelineno-8-2"></a>nl2sql<span class="w"> </span>demo
+<div class="highlight"><pre><span></span><code><a href="#__codelineno-7-1" id="__codelineno-7-1" name="__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"nl2sql-cli[web]"</span>
+<a href="#__codelineno-7-2" id="__codelineno-7-2" name="__codelineno-7-2"></a>nl2sql<span class="w"> </span>demo
 </code></pre></div>
 <p>See <a href="../../get-started/demo/">Demo</a>.</p>
-<p>The hosted server always answers on the <code>replay</code> provider, whatever its project file names: <code>nl2sql-api serve --demo --hosted</code> replaces the <code>llm</code> section at start, and the Space image is built with <code>nl2sql init --demo --provider replay</code>. A keyed provider with no key ends a turn with a <code>MISSING_LLM</code> error, never a 500.</p>
 </article>
 </div>
 <script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>

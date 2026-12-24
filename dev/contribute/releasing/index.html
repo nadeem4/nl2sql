@@ -3403,7 +3403,7 @@ the release decision.</p>
 <li><strong><code>space-smoke</code></strong> — runs when <code>space</code> reports it deployed. A Space can
    report <code>RUNNING</code> on its new build while the router still sends visitors
    to the old one, so this checks where visitors are: it polls
-   <code>https://nadeem4nk-nl2sql-demo.hf.space/api/health</code> until it reports
+   <code>https://nadeem4nk-nl2sql-demo.hf.space/api/v1/health</code> until it reports
    <code>X.Y.Z</code> (up to 15 minutes), then checks the page and <code>/api/v1/meta</code>; then
    the same on the Space's custom domain, <code>SPACE_CUSTOM_DOMAIN</code> in the
    workflow (<code>https://nl2sql.codewithnk.com</code>; empty skips it).</li>

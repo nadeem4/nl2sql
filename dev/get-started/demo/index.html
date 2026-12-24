@@ -886,17 +886,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#the-datasets-that-are-not-here" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The datasets that are not here
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -6474,17 +6463,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#the-datasets-that-are-not-here" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The datasets that are not here
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -6516,7 +6494,8 @@ project by the CLI, so no data is downloaded or built when you set the demo up.
 The tables, columns and row counts are in
 <a href="https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/datasets/README.md">Demo datasets</a>.</p>
 <p>To see it before installing anything, the same web app runs at
-<a href="https://nl2sql.codewithnk.com">https://nl2sql.codewithnk.com</a>, where you bring your own model key.</p>
+<a href="https://nl2sql.codewithnk.com">https://nl2sql.codewithnk.com</a>, where the guided questions answer without a
+key and any other question runs on your own model key.</p>
 <h2 id="what-to-expect">What to expect</h2>
 <div class="admonition note">
 <p class="admonition-title"><code>nl2sql demo</code> is a launcher</p>
@@ -6743,7 +6722,7 @@ instead of the OpenAI embeddings API. The first indexing run downloads roughly
   set.</li>
 <li>The demo's model is <code>gpt-5.4</code> with <code>temperature: 0.0</code>, which it accepts. To use a model that rejects it (<code>gpt-5.5</code>, <code>gpt-5-mini</code>),
   set <code>temperature: null</code> in <code>llm.yaml</code> - see
-  <a href="../../configuration/llm/#temperature">LLM configuration â†’ Temperature</a>. With an
+  <a href="../../configuration/llm/#temperature">LLM configuration → Temperature</a>. With an
   OpenRouter key or Ollama, change <code>model</code> to one that provider serves: live
   mode switches the provider, not the model name.</li>
 <li>Indexing calls no model: the demo's own indexing (the first run and the startup
@@ -6763,7 +6742,7 @@ instead of the OpenAI embeddings API. The first indexing run downloads roughly
 <li>Pointing <code>llm.yaml</code> at <code>provider: ollama</code> removes the chat key
   requirement, but a local model's ability to satisfy the pipeline's structured
   output is model-dependent - see
-  <a href="../../configuration/llm/#ollama">LLM configuration â†’ Ollama</a>.</li>
+  <a href="../../configuration/llm/#ollama">LLM configuration → Ollama</a>.</li>
 </ul>
 <p>Sharing the demo with other people is the one case where none of this applies:
 <code>nl2sql-api serve --demo --hosted</code> serves the web app with <strong>no key on the server at
@@ -6819,9 +6798,11 @@ older engine, or in one with no stamp at all, it warns and suggests a fresh
 <h3 id="the-web-app">The web app</h3>
 <p>Asking, the pipeline view, Settings, the retrieval inspector and answer ratings
 are pages of the web app, described in <a href="../../apps/web/">Web app</a>. <strong>Did this
-answer it?</strong> files the rating through <code>POST /feedback</code>; it is stored in the
-demo's state store (<code>.nl2sql/state.db</code>) with the question, role, SQL, the model
-per step and the engine version, never the rows; see
+answer it?</strong> keeps the answer in <strong>My answers</strong> on <strong>Yes</strong> (<code>POST /answers</code>,
+which also rates the run up) and rates it down on <strong>No</strong> (<code>POST /feedback</code>); the
+rating is stored in the demo's state store (<code>.nl2sql/state.db</code>) with the
+question, role, SQL, the model per step and the engine version, never the rows;
+see
 <a href="../../observability/feedback/">Feedback and Signals</a>.</p>
 <h2 id="3-use-the-demo-from-the-cli">3. Use the demo from the CLI</h2>
 <p>Every command reads one config: <code>--config PATH</code>, else <code>NL2SQL_CONFIG</code>, else
@@ -6891,7 +6872,7 @@ and the command exits <code>1</code> after writing the recordings file with the 
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
-<a href="../../how-it-works/determinism/#the-plan-cache-determinism-from-the-architecture">Determinism â†’ The plan cache</a>.</p>
+<a href="../../how-it-works/determinism/#the-plan-cache-determinism-from-the-architecture">Determinism → The plan cache</a>.</p>
 <p>The <code>.env</code> next to <code>nl2sql.yaml</code> is loaded by the CLI and <code>nl2sql-api</code> at
 startup (<code>nl2sql serve</code> and <code>nl2sql demo</code> leave it to the server they start), so
 <code>doctor</code> and <code>run</code> find a key kept only there; a
@@ -6951,15 +6932,6 @@ that exist and writes nothing. It never touches <code>.env</code>, so a saved ke
 survives, and it leaves the index under <code>.nl2sql/</code> alone: run <code>nl2sql index</code>
 afterwards. <code>nl2sql demo</code> never rewrites an existing project's config; start a new <code>--dir</code> for a
 fresh one.</p>
-<h2 id="the-datasets-that-are-not-here">The datasets that are not here</h2>
-<p><code>--lite</code> and <code>--docker</code> chose between a generated manufacturing dataset in
-SQLite and the same data in a Postgres/MySQL/MSSQL Compose stack. Both are gone:
-the manufacturing DDL declared no foreign keys, so it could not answer a join
-question, and it was the only dataset the test suite ran on. The Postgres, MySQL
-and MSSQL <strong>adapters</strong> are unaffected - they are product features, configured
-like any other datasource. The demo's three SQLite databases took their place.
-A question that has to read two of them at once is still not answerable: the
-engine plans each sub-query against a single datasource.</p>
 
 
 

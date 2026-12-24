@@ -2822,7 +2822,7 @@ sees result rows.</p>
   <code>retry(conversation_id, user_context=..., approvals=[...])</code>, which re-runs the last <code>ask</code> step's question as
   a turn of kind <code>retry</code>, with no model call.</li>
 <li><code>ask_only(conversation_id, question, user_context=..., choice=None, cancellation_token=None)</code> runs just the <code>ask</code> tool (a turn of
-  kind <code>tool</code>, no model call) and returns the full <code>QueryResult</code> with its rows. MCP's <code>ask</code> will use it.</li>
+  kind <code>tool</code>, no model call) and returns the full <code>QueryResult</code> with its rows. MCP's <code>ask</code> uses it.</li>
 <li>A run that times out (<code>pipeline.timeout_s</code>) fails only its step, with <code>error.code</code> <code>PIPELINE_TIMEOUT</code>; the
   turn goes on and the model replies, for example by suggesting a narrower question. Each <code>ask</code> step runs on
   its own cancellation token, a child of the turn's, so the timeout never cancels the turn, while cancelling
@@ -2838,11 +2838,7 @@ conversation that is already running a turn raises <code>ConversationBusy</code>
 iterator early cancels the turn and stores nothing. The step in flight still has to return first, and until then
 the conversation is busy. Over REST the server can notice a closed connection only after that step, so a turn
 whose last step was in flight may still be stored.</p>
-<p>In the web app, Enter (or Ctrl/Cmd+Enter) sends the question and Shift+Enter adds a line; after an answer or an
-error the focus is back in the box. A question stays in the box until its turn is stored, including over a reload; a sample question
-picked while you are typing leaves your text there. A connection that ends early says so. A question asked right after
-<strong>Stop</strong> or a dropped connection waits for the conversation and is then sent. Leaving Chat does not stop a turn the
-server has accepted: coming back to the conversation shows it as running, with <strong>Stop</strong>.</p>
+<p>How the web app's Chat page behaves is in <a href="../apps/web/#chat">Web app</a>.</p>
 <h2 id="ownership-and-retention">Ownership and retention</h2>
 <table>
 <thead>
@@ -2862,7 +2858,7 @@ server has accepted: coming back to the conversation shows it as running, with <
 </tr>
 <tr>
 <td><strong>No <code>user_id</code></strong></td>
-<td>Allowed, and owned by "no user": every caller without one in that tenant sees those conversations. Fine for a script, not for a server.</td>
+<td>Refused with a <code>TypeError</code>: a shared anonymous owner would let callers read each other's conversations. A script passes any fixed id.</td>
 </tr>
 <tr>
 <td><strong>One turn at a time</strong></td>

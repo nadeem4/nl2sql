@@ -6239,10 +6239,10 @@
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>pip<span class="w"> </span>install<span class="w"> </span>--group<span class="w"> </span>dev
 </code></pre></div>
 <p>These are the extras the full test suite needs (see <code>CONTRIBUTING.md</code>):
-<code>postgres</code> and <code>duckdb</code> supply the drivers the adapter tests import, and <code>demo</code>
-supplies the FastAPI/uvicorn server behind <code>nl2sql demo</code>. Add <code>mysql</code> or
+<code>postgres</code> and <code>duckdb</code> supply the drivers the adapter tests import, and
+<code>nl2sql-cli</code>'s <code>web</code> extra brings the server behind <code>nl2sql demo</code>. Add <code>mysql</code> or
 <code>mssql</code> for those drivers, or use <code>[all]</code> for every dialect driver (it does not
-include <code>demo</code>). There is no <code>sqlite</code> extra: that driver is in the standard
+include the web app). There is no <code>sqlite</code> extra: that driver is in the standard
 library. <code>pip install --group dev</code> (pip 25.1 or newer) installs the PEP 735
 <code>dev</code> group from the root <code>pyproject.toml</code>: <code>pytest</code>, <code>pytest-randomly</code>,
 <code>pytest-timeout</code> and <code>httpx</code>.</p>
