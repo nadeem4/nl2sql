@@ -3,6 +3,7 @@
 The glossary's models and the ``KnowledgeSource`` interface are in the SDK
 (``nl2sql_sdk.knowledge``). Here:
 
+- ``facade``: ``engine.knowledge``;
 - ``models``: the shapes the engine's tracks share (``KnowledgeUsed``,
   ``KnowledgeSourceInfo``, ``DatasourceKnowledgeView``);
 - ``yaml_source``: the built-in ``yaml`` source and the engine-internal
@@ -18,3 +19,25 @@ The glossary's models and the ``KnowledgeSource`` interface are in the SDK
 Rendering for the prompts is in the schema retriever. Nothing here is imported by
 ``import nl2sql``.
 """
+import importlib
+
+_EXPORTS = {
+    "nl2sql.knowledge.apply": ("GLOSSARY_KINDS", "apply_proposal"),
+    "nl2sql.knowledge.facade": ("KnowledgeAPI",),
+    "nl2sql.knowledge.merge": ("Knowledge", "knowledge_digest"),
+    "nl2sql.knowledge.models": ("KnowledgeUsed",),
+    "nl2sql.knowledge.resolve": ("derived_roles", "resolve_column", "resolve_join", "resolve_table", "table_label"),
+    "nl2sql.knowledge.scope": ("caller_knowledge", "denied_pattern", "deny_names", "mentions", "require_caller",
+                               "visible_knowledge"),
+    "nl2sql.knowledge.yaml_source": ("write_glossary",),
+}
+_LAZY = {name: module for module, names in _EXPORTS.items() for name in names}
+
+
+def __getattr__(name):
+    if name in _LAZY:
+        return getattr(importlib.import_module(_LAZY[name]), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__all__ = list(_LAZY)

@@ -49,9 +49,9 @@ from nl2sql.evaluation.report import EvalReport, case_status, compare, score_con
 from nl2sql.evaluation.scorers import CaseRun, MODES, Scorer, build_scorers, run_scorer
 from nl2sql.evaluation.scorers import retrieval_recall
 from nl2sql.evaluation.suite import EvalCase, EvalSuite, select_cases
-from nl2sql.knowledge.scope import caller_knowledge
+from nl2sql.knowledge import caller_knowledge
 from nl2sql.llm.models import AgentConfig, LLMFileConfig
-from nl2sql.llm.prices import PRICES_CHECKED_ON, call_cost, price_for
+from nl2sql.llm.prices import PRICES_CHECKED_ON, UnknownPriceError, call_cost, price_for
 from nl2sql.llm.providers import LLM_AGENTS
 from nl2sql.pipeline.runtime import run_with_graph
 from nl2sql.policies import UserContext
@@ -69,9 +69,6 @@ logger = get_logger(__name__)
 LLMConfigs = Union[None, LLM, LLMFileConfig, Mapping[str, Union[LLM, LLMFileConfig]]]
 OnCase = Callable[[str, Dict[str, Any], float], None]
 
-
-class UnknownPriceError(ValueError):
-    """A config names a model the price table has no row for."""
 
 # ---------------------------------------------------------------- prices
 

@@ -1036,8 +1036,8 @@ def test_every_access_decision_goes_through_scope():
 # class. Each takes the caller as a required keyword: no admin default, as the access rule made
 # ``datasources.schema()`` do.
 KNOWLEDGE_READ_METHODS = {
-    ("api/knowledge_api.py", "KnowledgeAPI"): ("sources", "show", "export", "reload", "profile", "save_choice"),
-    ("api/proposals_api.py", "ProposalsAPI"): ("list", "get", "current", "export"),
+    ("knowledge/facade.py", "KnowledgeAPI"): ("sources", "show", "export", "reload", "profile", "save_choice"),
+    ("review/facade.py", "ProposalsAPI"): ("list", "get", "current", "export"),
     ("api/feedback_api.py", "FeedbackAPI"): ("correct",),  # checked as the corrector, so it names one
 }
 
@@ -1477,62 +1477,41 @@ NON_FEATURE_PACKAGES = (
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
     "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/feedback_api.py",
-    "api/knowledge_api.py", "api/proposals_api.py", "api/traces_api.py", "api/types.py",
+    "api/traces_api.py", "api/types.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
-    "api/feedback_api.py", "api/proposals_api.py", "feedback/corrections.py",
-    "profiler/run.py", "review/accept.py", "review/queue.py", "storage/facade.py",
+    "api/feedback_api.py", "feedback/corrections.py",
 }
 
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "api.datasource_api": (
-        "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
-        "review.curated_file", "review.models", "schema.view", "tracing.trace",
+        "datasets.demo", "datasources.discovery", "datasources.registry", "schema.view",
+        "tracing.trace",
     ),
     "api.evals_api": (
         "evaluation.gate", "evaluation.records", "evaluation.regenerate", "evaluation.report", "evaluation.run",
         "evaluation.seed", "evaluation.suite",
     ),
     "api.feedback_api": (
-        "evaluation.suite", "feedback.corrections", "review.queue", "tracing.document", "tracing.trace",
+        "evaluation.suite", "feedback.corrections", "tracing.document", "tracing.trace",
     ),
-    "api.knowledge_api": (
-        "knowledge.merge", "knowledge.models", "knowledge.resolve",
-        "knowledge.scope", "knowledge.yaml_source", "profiler.models", "profiler.run", "review.models",
-        "review.queue",
-    ),
-    "api.proposals_api": ("review.accept", "review.models", "review.queue", "review.review_file"),
     "api.traces_api": ("tracing.document", "tracing.replay"),
-    "clarify.choice": ("review.queue",),
     "dashboards.answers": ("api.feedback_api",),
-    "dashboards.builder": ("api.curated_api", "knowledge.resolve"),
-    "dashboards.roles": ("knowledge.resolve", "profiler.roles"),
+    "dashboards.builder": ("api.curated_api",),
     "dashboards.service": ("api.curated_api",),
     "datasources.discovery": ("api.types",),
     "evaluation.records": ("schema.fingerprint",),
-    "evaluation.run": ("knowledge.scope",),
-    "explain.render": ("knowledge.models",),
-    "feedback.corrections": ("api.traces_api", "review.queue", "tracing.document"),
+    "feedback.corrections": ("api.traces_api", "tracing.document"),
     "feedback.drafts": ("evaluation.suite",),
     "feedback.stats": ("tracing.document",),
-    "indexing.chunk_builder": ("knowledge.resolve",),
-    "indexing.facade": ("knowledge.merge", "knowledge.scope"),
-    "indexing.health": ("datasources.models", "knowledge.merge"),
+    "indexing.health": ("datasources.models",),
     "indexing.orchestrator": (
-        "datasources.protocols", "knowledge.merge", "tracing.trace",
+        "datasources.protocols", "tracing.trace",
     ),
     "indexing.rebuild": ("tracing.trace",),
-    "knowledge.yaml_source": ("review.models",),
-    "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
-    "query.facade": ("knowledge.scope",),
-    "query.models": ("knowledge.models",),
-    "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
-    "review.queue": ("api.knowledge_api",),
     "schema.drift": ("tracing.trace",),
-    "schema.impact": ("datasources.models", "knowledge.scope"),
-    "tracing.replay": ("knowledge.scope",),
-    "tracing.trace": ("knowledge.scope",),
+    "schema.impact": ("datasources.models",),
 }
 
 TESTING_IMPORTS_IN_PRODUCTION = {

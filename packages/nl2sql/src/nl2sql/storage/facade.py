@@ -8,6 +8,7 @@ from nl2sql.approvals import ApprovalStore
 from nl2sql.chat import ConversationStore
 from nl2sql.dashboards import DashboardStore
 from nl2sql.observers.audit import AuditObserver
+from nl2sql.review import ProposalStore
 from nl2sql.runtime import Runtime
 
 # The slots retention applies to. Feedback and schema snapshots have no age limit.
@@ -68,7 +69,7 @@ class StorageAPI:
             days = getattr(store, "max_age_days", None)
             if days is not None:
                 counts[slot] = store.purge(now - timedelta(days=days))
-        counts["proposals"] = self._ctx.state.purge_proposals(
+        counts["proposals"] = ProposalStore(self._ctx.state).purge(
             now - timedelta(days=self._ctx.settings.review.max_age_days))
         counts["approvals"] = ApprovalStore(self._ctx.state).purge(
             now - timedelta(hours=self._ctx.settings.approvals.max_age_hours))

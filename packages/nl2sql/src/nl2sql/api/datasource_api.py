@@ -160,7 +160,7 @@ class DatasourcesAPI:
 
     def _add_demo_curated(self, Curated: Any, demo_curated: Dict[str, Any]) -> None:
         """Merge the demo's verified queries into ``curated``: written to the section's file when the engine has one."""
-        from nl2sql.review.curated_file import curated_path, write_curated
+        from nl2sql.review import curated_path, write_curated
 
         config = self._ctx.config
         curated = config.curated or Curated()
@@ -243,7 +243,7 @@ class DatasourcesAPI:
 
     def _write_file(self, label: str, target: Path, text: str) -> None:
         from nl2sql.config.writer import write_atomic
-        from nl2sql.review.models import ReviewError, ReviewErrorCode
+        from nl2sql.review import ReviewError, ReviewErrorCode
 
         data = text.encode("utf-8")
         try:
@@ -264,7 +264,7 @@ class DatasourcesAPI:
     def _unchanged(self, label: str) -> None:
         """``ReviewError(FILE_CHANGED)`` (409) when ``label`` is not as the engine last saw it."""
         from nl2sql.config.writer import file_sha256
-        from nl2sql.review.models import ReviewError, ReviewErrorCode
+        from nl2sql.review import ReviewError, ReviewErrorCode
 
         config = self._ctx.config
         if file_sha256(Path(config.folder) / label) != config.section_file_hash(label):
@@ -377,14 +377,14 @@ class DatasourcesAPI:
             InvalidArgument: ``tables`` names no table the caller may see.
         """
         from nl2sql.charts import schema_diagram
-        from nl2sql.knowledge.scope import deny_names, visible
+        from nl2sql.knowledge import deny_names, visible_knowledge
 
         view = self.schema(datasource_id, user_context=user_context)
         joins: List[Any] = []
         scope = self._ctx.policy_engine.scope(user_context, datasource_id)
         snapshot = self._ctx.vector_store.snapshot(datasource_id) if view["tables"] else None
         if snapshot is not None:
-            joins = visible(self._ctx.knowledge.get(datasource_id), snapshot, scope.allows, deny_names(scope)).joins
+            joins = visible_knowledge(self._ctx.knowledge.get(datasource_id), snapshot, scope.allows, deny_names(scope)).joins
         return schema_diagram(view, tables, joins=joins)
 
 
@@ -418,7 +418,7 @@ class DatasourcesAPI:
         from nl2sql.config.writer import (EnvSecrets, adapter_secret_fields, check_file_name, config_reserved_names,
                                           datasource_data, dump_yaml, file_sha256, reserved_names, write_atomic,
                                           write_env_values)
-        from nl2sql.review.models import ReviewError, ReviewErrorCode
+        from nl2sql.review import ReviewError, ReviewErrorCode
 
         config = self._ctx.config
         datasource = next((d for d in config.datasources if d.id == datasource_id), None)

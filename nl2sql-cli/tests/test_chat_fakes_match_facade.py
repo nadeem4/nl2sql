@@ -11,7 +11,7 @@ REAL = {
     "conversations": ("nl2sql.chat.facade", "ConversationsAPI"),
     "results": ("nl2sql.query.facade", "ResultsAPI"),
     "approvals": ("nl2sql.approvals.facade", "Approvals"),
-    "knowledge": ("nl2sql.api.knowledge_api", "KnowledgeAPI"),
+    "knowledge": ("nl2sql.knowledge.facade", "KnowledgeAPI"),
     "datasources": ("nl2sql.api.datasource_api", "DatasourcesAPI"),
 }
 

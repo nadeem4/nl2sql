@@ -53,7 +53,6 @@ from nl2sql_sdk.contracts import AdapterRequest
 from pydantic import BaseModel, Field, ValidationError
 
 from nl2sql.evaluation.prompts import EVAL_SEEDER_PROMPT
-from nl2sql.evaluation.run import UnknownPriceError
 from nl2sql.evaluation.suite import Difficulty, EvalCase, check_target, file_header, load_suite, write_suite
 from nl2sql.limits import Budget, LimitReached
 from nl2sql.llm.usage import QuestionUsage
@@ -250,7 +249,7 @@ def seed(ctx: Any, datasource_id: str, *, count: int, out: pathlib.Path, user_co
             datasource with no index build yet.
         UnknownPriceError: the ``eval_seeder`` model has no price.
     """
-    from nl2sql.llm.prices import price_for
+    from nl2sql.llm.prices import UnknownPriceError, price_for
     from nl2sql.llm.usage import TokenUsageCallback
     from nl2sql.llm.wires import StructuredOutputError, structured
     from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_EXAMPLES

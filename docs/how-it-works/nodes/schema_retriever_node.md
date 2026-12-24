@@ -218,7 +218,7 @@ matched against snapshot tables by bare name or `schema.table`, case ignored.
 
 The
 datasource's merged knowledge is first filtered to the caller's scope with
-`nl2sql.knowledge.scope.visible` (an item naming a table the caller cannot
+`nl2sql.knowledge.scope.visible_knowledge` (an item naming a table the caller cannot
 read, or whose text mentions one, is left out), then resolved against the
 snapshot by `schema_knowledge()`:
 

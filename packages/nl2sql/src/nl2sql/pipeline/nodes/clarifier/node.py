@@ -89,10 +89,10 @@ class ClarifierNode:
     def _digest(self, datasource_id: str) -> str:
         if self._knowledge is not None:
             return self._knowledge.digest(datasource_id)
-        from nl2sql.knowledge.merge import digest
+        from nl2sql.knowledge.merge import knowledge_digest
         from nl2sql_sdk.knowledge import DatasourceKnowledge
 
-        return digest(DatasourceKnowledge())
+        return knowledge_digest(DatasourceKnowledge())
 
     def _settled(self, datasource_id: str, phrase: Optional[str]) -> bool:
         """Whether the glossary settles ``phrase``: a term's name, or a synonym exactly one term lists."""

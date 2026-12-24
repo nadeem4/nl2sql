@@ -39,7 +39,7 @@ from nl2sql.pipeline.pinned import PinnedRun, SuppliedPlan, check_pinned
 from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.charts import ChartSpec
 from nl2sql.clarify import ClarificationChoice, choice_problem, pinned_from_choice
-from nl2sql.knowledge.scope import caller_knowledge
+from nl2sql.knowledge import caller_knowledge
 from nl2sql.query.models import QueryResult
 from nl2sql.query.result import result_from_state, tables_read
 

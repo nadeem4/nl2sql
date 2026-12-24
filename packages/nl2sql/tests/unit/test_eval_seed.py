@@ -22,11 +22,11 @@ from langchain_core.embeddings import FakeEmbeddings
 from nl2sql.api.evals_api import EvalsAPI
 from nl2sql.config import Embeddings
 from nl2sql.datasets import CHINOOK_DB_PATH
-from nl2sql.evaluation.run import UnknownPriceError
 from nl2sql.evaluation.seed import BATCH_SIZE, SeedReport
 from nl2sql.evaluation.suite import CHINOOK_SUITE_PATH, check_target, load_suite
 from nl2sql.hooks import Allow, Deny, HookBinding, HookRunner, Modify, NeedsApproval
 from nl2sql.indexing.orchestrator import IndexingOrchestrator
+from nl2sql.llm.prices import UnknownPriceError
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 from nl2sql.testing.config import make_config

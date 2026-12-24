@@ -179,10 +179,10 @@ def index_health(
                 "which is no longer in the state store."
             )
     if knowledge_digests:
-        from nl2sql.knowledge.merge import digest
+        from nl2sql.knowledge import knowledge_digest
         from nl2sql_sdk.knowledge import DatasourceKnowledge
 
-        nothing = digest(DatasourceKnowledge())  # what a build made without knowledge records
+        nothing = knowledge_digest(DatasourceKnowledge())  # what a build made without knowledge records
         for ds in datasources:
             current = knowledge_digests.get(ds.datasource_id)
             recorded = pointers[ds.datasource_id].knowledge_hash if ds.datasource_id in pointers else None

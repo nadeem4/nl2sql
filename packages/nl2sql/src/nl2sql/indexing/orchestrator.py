@@ -44,7 +44,7 @@ from nl2sql.datasources.protocols import DatasourceAdapter
 from nl2sql.indexing.chunk_builder import SchemaChunkBuilder
 from nl2sql.indexing.curated import CuratedChunkBuilder, curated_hash, curated_section
 from nl2sql.indexing.models import BaseChunk
-from nl2sql.knowledge.merge import Knowledge
+from nl2sql.knowledge import Knowledge
 from nl2sql.logger import get_logger
 from nl2sql.schema import SchemaSnapshot, SnapshotStore, diff_contracts, publish_drift
 from nl2sql_sdk.knowledge import DatasourceKnowledge

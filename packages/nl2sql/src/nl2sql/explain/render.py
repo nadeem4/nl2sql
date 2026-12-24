@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, 
 
 from nl2sql.explain.models import ExplainedStep, Explanation, TermUse
 from nl2sql.explain.phrases import Names, conjuncts, is_aggregate, listed, phrase, words
-from nl2sql.knowledge.models import KnowledgeUsed
+from nl2sql.knowledge import KnowledgeUsed
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, JoinSpec, PlanModel
 from nl2sql_sdk.knowledge import DatasourceKnowledge
 

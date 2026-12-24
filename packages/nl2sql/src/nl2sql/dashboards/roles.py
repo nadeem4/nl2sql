@@ -16,9 +16,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from nl2sql_sdk.knowledge import ColumnKnowledge, DatasourceKnowledge
 from nl2sql_sdk.schema import ColumnContract, SchemaSnapshot, TableContract
 
-from nl2sql.knowledge.resolve import derived_roles, resolve_column, table_label
+from nl2sql.knowledge import derived_roles, resolve_column, table_label
 from nl2sql.names import words
-from nl2sql.profiler.roles import find_roles
+from nl2sql.profiler import find_roles
 
 Allows = Callable[[Optional[str], str], bool]
 

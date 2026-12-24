@@ -20,7 +20,7 @@ from nl2sql import DatasourceNotFound, NL2SQL, NotAuthorized, ConfigError, Embed
 from nl2sql.knowledge.apply import apply_change
 from nl2sql.knowledge.merge import LoadedSource, merge
 from nl2sql.knowledge.resolve import derived_roles, problems
-from nl2sql.knowledge.scope import denied_table_names, visible
+from nl2sql.knowledge.scope import denied_table_names, visible_knowledge
 from nl2sql.knowledge.yaml_source import (
     YamlKnowledgeSource,
     YamlSourceConfig,
@@ -413,7 +413,7 @@ def test_scope_filter_by_names_and_mentions():
     denied = denied_table_names(SHOP_SNAPSHOT, allows)
 
     assert denied == {"salaries"}
-    shown = visible(knowledge, SHOP_SNAPSHOT, allows)
+    shown = visible_knowledge(knowledge, SHOP_SNAPSHOT, allows)
     assert "salaries" not in shown.model_dump_json().lower()
     assert [t.term for t in shown.terms] == ["revenue"]
 
@@ -424,7 +424,7 @@ def test_a_mention_is_a_whole_word():
         {"id": "b", "text": "Never join salaries."}]})
     allows = lambda schema, table: table != "salaries"  # noqa: E731
 
-    assert [r.id for r in visible(knowledge, SHOP_SNAPSHOT, allows).rules] == ["a"]
+    assert [r.id for r in visible_knowledge(knowledge, SHOP_SNAPSHOT, allows).rules] == ["a"]
 
 
 # ---------------------------------------------------------------- sources, export, reload
@@ -627,7 +627,7 @@ def test_a_rule_id_and_an_enum_code_are_checked_for_denied_names():
                     "orders.id": {"role": "enum", "values": {"1": "One"}}}})
     allows = lambda schema, table: table.lower() != "salaries"  # noqa: E731
 
-    shown = visible(knowledge, SHOP_SNAPSHOT, allows)
+    shown = visible_knowledge(knowledge, SHOP_SNAPSHOT, allows)
     assert [r.id for r in shown.rules] == ["ok"]
     assert list(shown.columns) == ["orders.id"]
 
@@ -637,7 +637,7 @@ def test_a_roles_explicit_deny_is_a_denied_name_even_when_not_indexed():
     knowledge = DatasourceKnowledge.model_validate({"rules": [{"id": "a", "text": "Never read payroll."},
                                                               {"id": "b", "text": "Fine."}]})
 
-    shown = visible(knowledge, snapshot, lambda schema, table: table != "payroll", also_denied={"payroll"})
+    shown = visible_knowledge(knowledge, snapshot, lambda schema, table: table != "payroll", also_denied={"payroll"})
     assert [r.id for r in shown.rules] == ["b"]
 
 

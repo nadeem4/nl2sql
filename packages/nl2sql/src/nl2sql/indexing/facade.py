@@ -112,7 +112,7 @@ class IndexAPI:
         """
         from nl2sql.indexing.curated import curated_hashes
         from nl2sql.indexing.health import index_health
-        from nl2sql.knowledge.merge import Knowledge
+        from nl2sql.knowledge import Knowledge
 
         ctx = self._ctx
         registry = ctx.ds_registry
@@ -266,7 +266,7 @@ class IndexAPI:
         Raises:
             TypeError: ``user_context`` is not a ``UserContext``.
         """
-        from nl2sql.knowledge.scope import require_caller
+        from nl2sql.knowledge import require_caller
 
         caller = require_caller(user_context)
         kwargs = {"lambda_mult": lambda_mult} if lambda_mult is not None else {}
@@ -275,7 +275,7 @@ class IndexAPI:
 
     def _reachable(self, caller: UserContext) -> Callable[[Any], bool]:
         """Whether an index hit is one the caller's scope reaches; the scope is read once per datasource."""
-        from nl2sql.knowledge.scope import denied_pattern, deny_names, mentions, visible
+        from nl2sql.knowledge import denied_pattern, deny_names, mentions, visible_knowledge
 
         ctx, reached = self._ctx, {}
 
@@ -286,7 +286,7 @@ class IndexAPI:
                 snapshot = ctx.vector_store.snapshot(datasource_id) if scope.reaches_datasource() else None
                 if snapshot is not None:
                     denied = deny_names(scope)
-                    shown = visible(ctx.knowledge.get(datasource_id), snapshot, scope.allows, denied)
+                    shown = visible_knowledge(ctx.knowledge.get(datasource_id), snapshot, scope.allows, denied)
                     tables = {contract.full_name for contract in snapshot.contract.tables.values()
                               if scope.allows(contract.table.schema_name, contract.table.table_name)}
                     reached[datasource_id] = (tables, {t.term for t in shown.terms},

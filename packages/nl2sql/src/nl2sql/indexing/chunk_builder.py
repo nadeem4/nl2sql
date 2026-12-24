@@ -93,7 +93,7 @@ class SchemaChunkBuilder:
         A name that does not resolve is left out: ``engine.knowledge.show``
         reports it as a problem.
         """
-        from nl2sql.knowledge.resolve import resolve_column, resolve_table
+        from nl2sql.knowledge import resolve_column, resolve_table
 
         key_of = {contract.table.full_name: key for key, contract in self.schema_snapshot.contract.tables.items()}
         tables: Dict[str, str] = {}
@@ -293,7 +293,7 @@ class SchemaChunkBuilder:
 
     def _build_glossary_join_chunks(self) -> List[RelationshipChunk]:
         """One relationship entry per glossary join that resolves, beside the database's foreign keys."""
-        from nl2sql.knowledge.resolve import resolve_join
+        from nl2sql.knowledge import resolve_join
 
         chunks: List[RelationshipChunk] = []
         for join in self.knowledge.joins:

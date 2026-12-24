@@ -280,7 +280,7 @@ def recorded_run_date(doc: Dict[str, Any]) -> Optional[_dt.date]:
 
 def replay_trace(doc: Dict[str, Any], ctx: Any) -> ReplayReport:
     """Re-runs the traced question, answering every LLM call from the recording."""
-    from nl2sql.knowledge.scope import caller_knowledge
+    from nl2sql.knowledge import caller_knowledge
     from nl2sql.policies import UserContext
     from nl2sql.pipeline.runtime import run_with_graph
     from nl2sql.query import result_from_state
