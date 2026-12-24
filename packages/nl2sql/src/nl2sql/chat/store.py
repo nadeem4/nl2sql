@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Any, ContextManager, List
 
-from nl2sql.api.query_api import QueryResult
 from nl2sql.errors import ConversationNotFound
 from nl2sql.chat.models import Conversation, ConversationInfo, ToolStep
 from nl2sql.ownership import Owner, owned_by
+from nl2sql.query import QueryResult
 
 
 def strip_rows(result: QueryResult) -> QueryResult:

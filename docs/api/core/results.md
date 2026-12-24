@@ -4,7 +4,7 @@
 Readable only by the caller who asked the run.
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/results_api.py` (`ResultsAPI`, internal)
+- `packages/nl2sql/src/nl2sql/query/facade.py` (`ResultsAPI`, internal)
 - `packages/nl2sql/src/nl2sql/execution/artifacts/results.py` (`ResultManifest`, `ResultOwner`, `ResultPage`, `ResultReader`)
 - `packages/nl2sql/src/nl2sql/charts/spec.py` (`ChartSpec`)
 

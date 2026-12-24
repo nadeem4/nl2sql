@@ -10,13 +10,13 @@ import pytest
 from langgraph.graph import END, StateGraph
 
 from nl2sql import CancellationToken, Event
-from nl2sql.api.query_api import QueryAPI
 from nl2sql.events import publish
 from nl2sql.events.catalog import CATALOG, STREAM_EVENTS
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AnswerSynthesizerResponse
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState
+from nl2sql.query import QueryAPI
 from nl2sql.testing.runtime import fake_runtime
 
 SUMMARY = ResultSummary(node_id="sq_1", columns=["genre"], row_count=25)

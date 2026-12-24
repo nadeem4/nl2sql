@@ -249,7 +249,7 @@ def test_needs_approval_ends_the_run_with_a_request():
 
 
 def test_needs_approval_result_status(monkeypatch):
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     error = _call(_runner(NEEDS)).error("executor")
     out = _wrapped({"ast_planner_response": ASTPlannerResponse(plan=_plan()),

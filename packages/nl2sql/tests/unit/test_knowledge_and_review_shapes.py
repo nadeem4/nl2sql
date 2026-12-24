@@ -368,9 +368,9 @@ def test_new_events_are_catalogued():
 # ---------------------------------------------------------------- results and state
 
 def test_query_result_has_clarification_and_explanation():
-    from nl2sql.api.query_api import SubQueryResult
     from nl2sql.clarify.models import ClarificationChoice, ClarificationOption, ClarificationRequest
     from nl2sql.explain.models import ExplainedStep, Explanation
+    from nl2sql.query import SubQueryResult
 
     result = QueryResult()
     assert result.clarification is None and result.explanation is None
@@ -413,10 +413,10 @@ def test_planner_answer_and_the_planner_response_carry_alternatives():
 
 
 def test_the_result_reads_the_knowledge_used_and_estimate_from_the_output():
-    from nl2sql.api.query_api import result_from_state
     from nl2sql.knowledge.models import KnowledgeUsed
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
     from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+    from nl2sql.query import result_from_state
 
     used = KnowledgeUsed(datasource_id="chinook", digest="k1")
     sub_query = SubQuery(id="sq1", datasource_id="chinook", intent="count invoices")

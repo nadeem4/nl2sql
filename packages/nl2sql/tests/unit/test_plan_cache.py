@@ -365,8 +365,8 @@ def test_the_wrapper_reports_a_cached_plan_as_such(store):
 # -- what the caller sees ------------------------------------------------------
 
 def test_the_query_result_says_where_each_plan_came_from_and_counts_the_hits():
-    from nl2sql.api.query_api import result_from_state
     from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+    from nl2sql.query import result_from_state
 
     state = {"subgraph_outputs": {
         "sql_agent:sq1:t": SubgraphOutput(sub_query=_sq(), subgraph_id="sql_agent:sq1:t", plan=_plan(),

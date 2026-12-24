@@ -11,7 +11,6 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 from pydantic import ValidationError
 
-from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.errors import AnswerLimitReached, ErrorCode, InvalidArgument, NotSavable, TraceNotFound
 from nl2sql.chat import ConversationStore
 from nl2sql.dashboards.edits import ask_step, plan_from_step
@@ -22,6 +21,7 @@ from nl2sql.dashboards.store import AnswerStore
 from nl2sql.hooks.approval import Approval
 from nl2sql.ownership import Owner, owner_of
 from nl2sql.policies import UserContext
+from nl2sql.query import QueryAPI, QueryResult
 
 _VALIDATOR = "logical_validator"
 

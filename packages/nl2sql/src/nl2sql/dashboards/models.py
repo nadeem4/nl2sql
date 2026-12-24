@@ -12,7 +12,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
-from nl2sql.charts.spec import ChartSpec, ColumnKind
+from nl2sql.charts import ChartSpec, ColumnKind
 from nl2sql.hooks.approval import ApprovalRequest, VerifiedRef
 from nl2sql.llm.usage import QuestionUsage
 from nl2sql.strict import StrictModel

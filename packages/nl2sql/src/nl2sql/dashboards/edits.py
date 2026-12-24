@@ -12,8 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
-from nl2sql.charts.choose import choose
-from nl2sql.charts.spec import ChartSpec, ColumnKind
+from nl2sql.charts import ChartSpec, ColumnKind, choose_chart
 from nl2sql.errors import InvalidArgument, ScheduleTooFrequent, UnknownTile, WorkspaceNotFound
 from nl2sql.config.models import ChartSettings
 from nl2sql.chat import Conversation, ToolStep
@@ -110,9 +109,9 @@ def _set_tile_chart(d: Dashboard, e: SetTileChart, env: EditEnv, out: Applied) -
         kinds = {column: run.column_kinds.get(column, "other") for column in data.columns} \
             if run.column_kinds else _kinds_of(spec)
         # Raises ValueError naming the kinds the stored result can be drawn as.
-        choose(columns=data.columns, kinds=kinds, rows=data.rows, row_count=len(data.rows),
-               title=spec.title, trace_id=data.trace_id, result_id=data.result_id, settings=env.chart_settings,
-               kind=e.chart, cut=data.truncated)
+        choose_chart(columns=data.columns, kinds=kinds, rows=data.rows, row_count=len(data.rows),
+                     title=spec.title, trace_id=data.trace_id, result_id=data.result_id, settings=env.chart_settings,
+                     kind=e.chart, cut=data.truncated)
     return _with_tile(d, e.tile_id, chart=e.chart)
 
 

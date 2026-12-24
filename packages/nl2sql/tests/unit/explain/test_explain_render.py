@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 
-from nl2sql.api.query_api import result_from_state
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.evaluation.suite import CHINOOK_SUITE_PATH, load_suite
 from nl2sql.explain import phrases
@@ -25,6 +24,7 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, PlanAlternative, Pla
 from nl2sql.pipeline.nodes.curated_matcher.schemas import VerifiedMatch
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+from nl2sql.query import result_from_state
 from nl2sql_sdk.knowledge import DatasourceKnowledge
 
 GOLDEN = Path(__file__).parent / "golden"

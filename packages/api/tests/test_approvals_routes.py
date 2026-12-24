@@ -61,7 +61,7 @@ def test_an_asker_lists_their_own_and_an_approver_what_their_roles_may_approve(s
 
 
 def test_approver_grants_and_asker_retries(served, monkeypatch):
-    from nl2sql.api import query_api
+    from nl2sql.query import facade as query_facade
 
     client, request, who = served
     seen = {}
@@ -70,7 +70,7 @@ def test_approver_grants_and_asker_retries(served, monkeypatch):
         seen.update(kwargs)
         return {"trace_id": "t-1", "user_query": question, "user_context": ANA}
 
-    monkeypatch.setattr(query_api, "run_with_graph", fake_graph)
+    monkeypatch.setattr(query_facade, "run_with_graph", fake_graph)
 
     assert client.post(f"/api/v1/approvals/{request.id}/grant").status_code == 403  # the asker may not approve
     who["user"] = DBA
@@ -85,10 +85,10 @@ def test_approver_grants_and_asker_retries(served, monkeypatch):
 
 
 def test_an_ungranted_id_ends_the_run_approval_not_granted(served, monkeypatch):
-    from nl2sql.api import query_api
+    from nl2sql.query import facade as query_facade
 
     client, request, _ = served
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
+    monkeypatch.setattr(query_facade, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
 
     response = client.post("/api/v1/query", json={"question": "How many customers?", "approval_ids": [request.id]})
 

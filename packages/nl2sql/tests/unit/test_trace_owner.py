@@ -15,10 +15,10 @@ from langgraph.graph import END, START, StateGraph
 
 from nl2sql import NL2SQL, ResultNotFound, TraceNotFound, UserContext
 from nl2sql.api.feedback_api import FeedbackAPI
-from nl2sql.api.query_api import QueryAPI
 from nl2sql.api.traces_api import TracesAPI
 from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.pipeline import runtime
+from nl2sql.query import QueryAPI
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.runtime import fake_runtime
 
@@ -167,13 +167,13 @@ def test_record_rejects_an_unknown_rating():
 # ---------------------------------------------------------------- charts
 
 def test_chart_with_another_users_trace_is_not_found(tmp_path):
-    from nl2sql.api.results_api import ResultsAPI
     from nl2sql.execution.artifacts import ArtifactStore
     from nl2sql.execution.dag import ExecutionDAG, LogicalEdge, LogicalNode
     from nl2sql.pipeline.nodes.aggregator.node import EngineAggregatorNode
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
     from nl2sql.pipeline.state import GraphState
     from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+    from nl2sql.query import ResultsAPI
     from nl2sql.storage.local import LocalResults
     from nl2sql_sdk.contracts import ResultFrame
 

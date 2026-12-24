@@ -17,7 +17,6 @@ try:
 except ImportError:  # pragma: no cover
     import httpx
 
-from nl2sql.api.query_api import result_from_state
 from nl2sql.errors import ErrorCode
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
@@ -30,6 +29,7 @@ from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.refiner.node import RefinerNode
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState
+from nl2sql.query import result_from_state
 from nl2sql.secrets import SecretManager
 from nl2sql.testing.fake_llm import FakeLLMServer
 from nl2sql.testing.runtime import fake_runtime

@@ -13,11 +13,11 @@ import pytest
 
 import nl2sql
 from nl2sql import InvalidArgument, QueryResult, UserContext
-from nl2sql.api.query_api import RowSample, SubQueryResult
 from nl2sql.charts.diagram import schema_diagram
 from nl2sql.chat.tools import ToolContext, ToolNotApplicable
 from nl2sql.chat.tools.diagram import DiagramArgs, DiagramTool
 from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
+from nl2sql.query import RowSample, SubQueryResult
 from nl2sql.pipeline.nodes.decomposer.schemas import (CombineGroup, CombineInput, DecomposerResponse, ExpectedColumn,
                                                       JoinKeyPair, SubQuery)
 from nl2sql_sdk.knowledge import DatasourceKnowledge, JoinKnowledge

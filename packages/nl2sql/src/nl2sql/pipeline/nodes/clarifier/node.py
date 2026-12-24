@@ -22,7 +22,7 @@ the sub-query has executed yet (a sanity retry's re-plan never asks), the sub-qu
 ends with ``NEEDS_CLARIFICATION`` (INFO, never retried) before the generator,
 and ``clarification.requested`` is published. The error's ``details`` carry
 what the result needs to build the ``ClarificationRequest``
-(``api/query_api.py``): the options' labels and plans, the phrase, the
+(``query/result.py``): the options' labels and plans, the phrase, the
 sub-query, its schema version and the datasource's knowledge digest.
 Otherwise the default plan goes on to the generator, and the alternatives left
 stay on the planner's response, which the explanation lists as assumptions.

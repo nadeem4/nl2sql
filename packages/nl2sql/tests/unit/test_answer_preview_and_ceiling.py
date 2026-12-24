@@ -16,7 +16,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nl2sql.api.query_api import result_from_state
 from nl2sql.execution.contracts import ArtifactRef, ExecutorResponse
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
@@ -28,6 +27,7 @@ from nl2sql.pipeline.nodes.generator.node import GeneratorNode
 from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+from nl2sql.query import result_from_state
 from nl2sql.testing.runtime import fake_runtime, stub_ds_registry
 from nl2sql_sdk import Limits
 

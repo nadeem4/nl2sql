@@ -345,7 +345,6 @@ def test_a_dag_that_cannot_be_built_ends_the_run_with_its_error():
     from types import SimpleNamespace
     from unittest.mock import MagicMock, patch
 
-    from nl2sql.api.query_api import result_from_state
     from nl2sql.errors import ErrorCode
     from nl2sql.pipeline.nodes.datasource_resolver.schemas import (
         DatasourceResolverResponse,
@@ -353,6 +352,7 @@ def test_a_dag_that_cannot_be_built_ends_the_run_with_its_error():
     )
     from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode
     from nl2sql.pipeline.state import GraphState
+    from nl2sql.query import result_from_state
 
     response = DecomposerResponse(
         sub_queries=[SubQuery(id="a", intent="customers per country", datasource_id="chinook")],

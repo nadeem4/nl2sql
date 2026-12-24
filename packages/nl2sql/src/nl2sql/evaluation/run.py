@@ -38,7 +38,6 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, 
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, result_from_state
 from nl2sql.errors import ErrorCode, RunWarning
 from nl2sql.logger import get_logger
 from nl2sql.config import LLM
@@ -57,6 +56,7 @@ from nl2sql.llm.providers import LLM_AGENTS
 from nl2sql.pipeline.runtime import run_with_graph
 from nl2sql.policies import UserContext
 from nl2sql.llm.usage import QuestionUsage
+from nl2sql.query import QueryAPI, QueryResult, RowSample, result_from_state
 
 # Every row is compared, so the sample is never the thing that caps a result.
 _ALL_ROWS = 100_000

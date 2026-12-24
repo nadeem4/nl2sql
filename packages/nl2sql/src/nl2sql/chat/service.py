@@ -17,8 +17,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Union
 
-from nl2sql.api.query_api import QueryAPI, QueryResult
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.clarify import ClarificationChoice, ClarificationRequest
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import ConversationBusy, DashboardNotFound, ErrorCode, InvalidArgument
@@ -43,6 +41,7 @@ from nl2sql.ownership import owner_of
 from nl2sql.pipeline.runtime import usage_prices
 from nl2sql.policies import UserContext
 from nl2sql.llm.usage import TokenUsageCallback
+from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 from nl2sql_sdk.events import Event
 
 _STOPPING = ("needs_clarification", "needs_approval", "stopped")

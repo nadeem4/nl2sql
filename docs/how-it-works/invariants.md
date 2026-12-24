@@ -258,7 +258,7 @@ No event on the engine's bus carries result rows, sample values, keys or header 
 
 ### Enforcement Points
 - `EventBus.publish` and the catalog in `nl2sql.events` (`CATALOG`, `STREAM_EVENTS`)
-- `QueryAPI.stream_query` in `nl2sql.api.query_api` (subscribes to its scope with the allow-list only)
+- `QueryAPI.stream_query` in `nl2sql.query.facade` (subscribes to its scope with the allow-list only)
 - `test_no_bus_event_carries_rows` in `packages/nl2sql/tests/e2e/test_run_events_fake_llm.py`, `test_stream_never_yields_policy_or_hook_or_llm_call_events` in `packages/nl2sql/tests/unit/test_stream_query.py`, and `test_every_published_event_is_in_the_catalog` in `packages/nl2sql/tests/architecture/test_event_catalog.py`
 
 ### Failure Behavior

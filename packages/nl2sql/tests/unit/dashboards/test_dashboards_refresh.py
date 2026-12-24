@@ -14,8 +14,6 @@ from typing import Any, Callable, Dict, List
 import pytest
 
 from nl2sql import NL2SQL, SuppliedPlan, UserContext
-from nl2sql.api.query_api import QueryAPI, QueryResult
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.dashboards.models import ChartPlan, Dashboard, Tile, TileLayout, TileRun
 from nl2sql.dashboards.store import DashboardStore
@@ -26,6 +24,7 @@ from nl2sql.hooks.approval import Approval, ApprovalRequest, VerifiedRef
 from nl2sql.limits import RunStop
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
+from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer
 

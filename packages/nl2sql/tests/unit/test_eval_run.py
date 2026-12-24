@@ -13,12 +13,12 @@ from types import SimpleNamespace
 import pytest
 
 from nl2sql.cancellation import CancellationToken
-from nl2sql.api.query_api import AnswerSource, QueryResult, RowSample, SubQueryResult
 from nl2sql.config import LLM
 from nl2sql.evaluation import run as run_module
 from nl2sql.evaluation.run import UnknownPriceError, run_evals
 from nl2sql.evaluation.suite import EvalSuite
 from nl2sql.llm.models import AgentConfig, LLMFileConfig
+from nl2sql.query import AnswerSource, QueryResult, RowSample, SubQueryResult
 from nl2sql.registry import Registry
 from nl2sql.testing.runtime import fake_runtime
 
@@ -362,8 +362,8 @@ def _state(computed):
 
 
 def test_terminal_sets_read_the_manifests_results_from_their_artifacts():
-    from nl2sql.api.query_api import QueryResult
     from nl2sql.execution.artifacts.results import ResultSummary
+    from nl2sql.query import QueryResult
 
     result = QueryResult(result_manifest=[ResultSummary(node_id="n1", columns=["t"], row_count=1)])
     store = _Store({"ref1": (["t"], [(21,)]), "ref2": (["x"], [(0,)])})
@@ -372,8 +372,8 @@ def test_terminal_sets_read_the_manifests_results_from_their_artifacts():
 
 
 def test_an_unreadable_terminal_result_is_skipped_with_a_warning_not_a_failed_case():
-    from nl2sql.api.query_api import QueryResult
     from nl2sql.execution.artifacts.results import ResultSummary
+    from nl2sql.query import QueryResult
 
     class Broken:
         def read_result_frame(self, artifact):
@@ -386,7 +386,7 @@ def test_an_unreadable_terminal_result_is_skipped_with_a_warning_not_a_failed_ca
 
 
 def test_terminal_sets_are_empty_when_the_run_withheld_its_results():
-    from nl2sql.api.query_api import QueryResult
+    from nl2sql.query import QueryResult
 
     assert run_module._terminal_sets(_state({"n1": "ref1"}), QueryResult(), _Store({})) == []
     assert run_module._terminal_sets({}, QueryResult(), None) == []

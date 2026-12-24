@@ -18,8 +18,8 @@ pytest.importorskip("mcp")
 from starlette.testclient import TestClient  # noqa: E402
 
 from nl2sql import NL2SQL, QueryResult, UserContext  # noqa: E402
-from nl2sql.api.query_api import QueryAPI  # noqa: E402
 from nl2sql.mcp import http, server  # noqa: E402
+from nl2sql.query import QueryAPI  # noqa: E402
 from nl2sql.testing.config import make_config  # noqa: E402
 
 ROLES = {"admin": {"description": "Everything", "allow": ["*"]},

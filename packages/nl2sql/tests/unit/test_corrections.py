@@ -176,7 +176,7 @@ def test_an_unwrapped_driver_error_is_not_shown(engine, monkeypatch):
 
 
 def test_a_plan_fix_needing_approval_is_needs_approval(engine, monkeypatch):
-    from nl2sql.api.query_api import QueryAPI, QueryResult
+    from nl2sql.query import QueryAPI, QueryResult
 
     monkeypatch.setattr(QueryAPI, "run_query", lambda self, *a, **k: QueryResult(
         status="needs_approval", errors=[{"error_code": "NEEDS_APPROVAL", "message": "A person reviews this."}]))

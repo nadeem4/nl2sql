@@ -368,7 +368,7 @@ DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm",
                 "public_api.py",
                 # The profiler's probe and the cost
                 # estimate are adapter methods, so none of these names a dialect either.
-                "knowledge", "review", "profiler", "clarify", "explain",
+                "knowledge", "review", "profiler", "clarify", "explain", "query",
                 # The conversation agent's prompt, the chart
                 # rules, the dashboard templates and the chat tools name no dialect either; a column's role
                 # and a chart's kind come from the plan and the result's types.
@@ -1468,7 +1468,7 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
 FEATURE_PACKAGES = (
     "chat", "clarify", "approvals", "dashboards", "charts", "datasources",
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
-    "feedback", "explain", "api",
+    "feedback", "explain", "query", "api",
 )
 NON_FEATURE_PACKAGES = (
     "adapters", "aggregation", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
@@ -1478,8 +1478,7 @@ NON_FEATURE_PACKAGES = (
 FACADES_OUTSIDE_THEIR_FEATURE = {
     "api/api_keys_api.py", "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
     "api/feedback_api.py", "api/indexing_api.py", "api/knowledge_api.py", "api/llm_api.py", "api/policy_api.py",
-    "api/proposals_api.py", "api/query_api.py", "api/results_api.py", "api/storage_api.py", "api/traces_api.py",
-    "api/types.py",
+    "api/proposals_api.py", "api/storage_api.py", "api/traces_api.py", "api/types.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
@@ -1493,7 +1492,7 @@ STATE_CALLS_OUTSIDE_STORES = {
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "api.api_keys_api": ("policies.keys",),
     "api.datasource_api": (
-        "charts.diagram", "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
+        "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
         "review.curated_file", "review.models", "schema.view", "tracing.trace",
     ),
     "api.evals_api": (
@@ -1508,39 +1507,23 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
         "knowledge.scope", "schema.drift",
     ),
     "api.knowledge_api": (
-        "clarify.choice", "clarify.models", "knowledge.merge", "knowledge.models", "knowledge.resolve",
+        "knowledge.merge", "knowledge.models", "knowledge.resolve",
         "knowledge.scope", "knowledge.yaml_source", "profiler.models", "profiler.run", "review.models",
         "review.queue",
     ),
     "api.proposals_api": ("review.accept", "review.models", "review.queue", "review.review_file"),
-    "api.query_api": (
-        "approvals.api", "clarify.choice", "clarify.models", "explain.models", "explain.render", "knowledge.models",
-        "knowledge.scope", "policies.scope",
-    ),
-    "api.results_api": ("charts.choose", "charts.spec"),
     "api.traces_api": ("tracing.document", "tracing.replay"),
-    "charts.diagram": ("api.query_api",),
-    "chat.agent": ("api.query_api",),
-    "chat.models": ("api.query_api",),
-    "chat.service": ("api.query_api", "api.results_api"),
-    "chat.store": ("api.query_api",),
     "clarify.choice": ("review.queue",),
-    "clarify.models": ("explain.models",),
-    "dashboards.answers": ("api.feedback_api", "api.query_api"),
+    "dashboards.answers": ("api.feedback_api",),
     "dashboards.builder": ("api.curated_api", "knowledge.resolve"),
-    "dashboards.edits": ("charts.choose", "charts.spec"),
-    "dashboards.facade": ("api.query_api",),
-    "dashboards.models": ("charts.spec",),
     "dashboards.roles": ("knowledge.resolve", "profiler.roles"),
-    "dashboards.run": ("api.query_api", "api.results_api", "charts.spec"),
     "dashboards.service": ("api.curated_api",),
     "datasources.discovery": ("api.types",),
     "evaluation.records": ("schema.fingerprint",),
-    "evaluation.run": ("api.query_api", "knowledge.scope"),
-    "evaluation.scorers": ("api.query_api",),
-    "evaluation.seed": ("api.query_api", "policies.scope"),
+    "evaluation.run": ("knowledge.scope",),
+    "evaluation.seed": ("policies.scope",),
     "explain.render": ("knowledge.models",),
-    "feedback.corrections": ("api.query_api", "api.traces_api", "review.queue", "tracing.document"),
+    "feedback.corrections": ("api.traces_api", "review.queue", "tracing.document"),
     "feedback.drafts": ("evaluation.suite",),
     "feedback.stats": ("tracing.document",),
     "indexing.chunk_builder": ("knowledge.resolve",),
@@ -1551,12 +1534,15 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "indexing.rebuild": ("api.types", "tracing.trace"),
     "knowledge.yaml_source": ("review.models",),
     "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
+    "query.facade": ("approvals.api", "knowledge.scope"),
+    "query.models": ("knowledge.models",),
+    "query.result": ("policies.scope",),
     "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
     "review.queue": ("api.knowledge_api", "policies.scope"),
     "schema.drift": ("tracing.trace",),
     "schema.impact": ("datasources.models", "knowledge.scope"),
-    "tracing.replay": ("api.query_api", "knowledge.scope"),
-    "tracing.trace": ("api.query_api", "knowledge.scope"),
+    "tracing.replay": ("knowledge.scope",),
+    "tracing.trace": ("knowledge.scope",),
 }
 
 TESTING_IMPORTS_IN_PRODUCTION = {

@@ -13,9 +13,9 @@ from typing import Any, Dict, List, Optional
 
 from nl2sql import (ApprovalRecord, ClarificationOption, ClarificationRequest, Event, ExplainedStep, Explanation,
                     NotAuthorized, QueryResult, ResultPage, ToolCall, ToolOutput, ToolStep, Turn, UserContext)
-from nl2sql.api.query_api import RowSample, SubQueryResult
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.hooks.approval import ApprovalRequest
+from nl2sql.query import RowSample, SubQueryResult
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 COLUMNS = ["country", "customers"]

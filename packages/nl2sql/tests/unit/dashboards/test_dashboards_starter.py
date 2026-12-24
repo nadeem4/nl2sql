@@ -17,8 +17,6 @@ from nl2sql_sdk.schema import (
 )
 
 from nl2sql import NL2SQL, CancellationToken, SuppliedPlan, TileProgress, UserContext
-from nl2sql.api.query_api import QueryAPI, QueryResult
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.cancellation import RunCancelled
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.errors import DashboardNotFound, NoTiles, NotIndexed
@@ -31,6 +29,7 @@ from nl2sql.knowledge.merge import Knowledge
 from nl2sql.pipeline.nodes.ast_planner.functions import ALLOWED_FUNCTIONS
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse
+from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer
 

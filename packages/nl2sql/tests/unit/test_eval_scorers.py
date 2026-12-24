@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import pytest
 
-from nl2sql.api.query_api import QueryResult, RowSample, SubQueryResult
 from nl2sql.config.models import DEFAULT_SCORERS
 from nl2sql.evaluation.scorers import CaseRun, Scorer, build_scorers, run_scorer
 from nl2sql.evaluation.scorers.faithfulness import Faithfulness
@@ -17,6 +16,7 @@ from nl2sql.evaluation.scorers.retrieval_recall import RetrievalRecall
 from nl2sql.evaluation.scorers.routing import Routing
 from nl2sql.evaluation.suite import EvalCase
 from nl2sql.pipeline.nodes.validator.node import REFUSAL_MESSAGE
+from nl2sql.query import QueryResult, RowSample, SubQueryResult
 from nl2sql.registry import Registry
 
 GOLD = [{"Country": "USA", "customer_count": 13}, {"Country": "Canada", "customer_count": 8}]

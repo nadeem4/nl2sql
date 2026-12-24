@@ -429,7 +429,7 @@ def test_a_plan_only_run_skips_the_matcher(db, monkeypatch):
 
 
 def test_a_hit_goes_straight_to_the_aggregator_and_the_answer(db, monkeypatch):
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     server = _server(CHOOSE_TOP)
     try:
@@ -454,7 +454,7 @@ def test_a_hit_goes_straight_to_the_aggregator_and_the_answer(db, monkeypatch):
 
 
 def test_a_fallback_continues_at_the_resolver_with_nothing_changed(db, monkeypatch):
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     server = _server({"query_id": "none_of_these", "params": [], "reason": "no"})
     try:

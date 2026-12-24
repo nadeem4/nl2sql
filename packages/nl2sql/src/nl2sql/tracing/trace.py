@@ -119,8 +119,8 @@ def build_trace(*, trace_id: str, request: Dict[str, Any], started_at: str, fini
     so the list ends before it. ``owner`` is who asked (``ResultOwner``, as the
     result manifest records it); ``engine.traces.get`` answers only that caller.
     """
-    from nl2sql.api.query_api import result_from_state, results_withheld  # query_api imports the runtime
     from nl2sql.knowledge.scope import caller_knowledge
+    from nl2sql.query import result_from_state, results_withheld  # imports the pipeline's node schemas
 
     traces = ctx.settings.traces
     limits = Limits(sample_rows=traces.sample_rows, max_field_chars=traces.max_field_chars)

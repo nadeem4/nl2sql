@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional,
 from nl2sql.errors import InvalidArgument
 
 if TYPE_CHECKING:
-    from nl2sql.api.query_api import QueryResult
+    from nl2sql.query import QueryResult
 
 MAX_TABLES = 30
 _LABEL_MAX = 60

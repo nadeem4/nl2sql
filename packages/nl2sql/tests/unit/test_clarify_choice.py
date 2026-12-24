@@ -12,12 +12,12 @@ import pytest
 
 from test_clarifier import ANA, GROSS, INVOICED, QUESTION, _sq
 
-from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.clarify.choice import choice_problem, pinned_from_choice
 from nl2sql.clarify.models import ClarificationChoice, ClarificationOption, ClarificationRequest
 from nl2sql.errors import ErrorCode
 from nl2sql.explain.render import explain_plan
 from nl2sql.pipeline.pinned import PinnedSource
+from nl2sql.query import QueryAPI, QueryResult
 from nl2sql.testing.runtime import fake_runtime
 
 
@@ -107,7 +107,7 @@ def test_denied_datasource_in_a_choice_is_refused():
 class _Graph:
     def __init__(self, monkeypatch):
         self.calls = []
-        monkeypatch.setattr("nl2sql.api.query_api.run_with_graph", self._run)
+        monkeypatch.setattr("nl2sql.query.facade.run_with_graph", self._run)
 
     def _run(self, ctx, question, **kwargs):
         self.calls.append(kwargs)

@@ -11,13 +11,13 @@ from langgraph.graph import END, StateGraph
 
 import nl2sql
 from nl2sql import MissingProviderKey
-from nl2sql.api.query_api import QueryAPI
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import current_api_keys, current_request_llms
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AnswerSynthesizerResponse
 from nl2sql.pipeline.state import GraphState
+from nl2sql.query import QueryAPI
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql.tracing.trace import collect_secrets
 

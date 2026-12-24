@@ -238,7 +238,7 @@ def test_faithfulness_is_none_when_no_answer_was_checked():
 def test_a_record_keeps_each_sub_querys_intent_and_plan_next_to_its_sql():
     # The first gpt-5.4 record had only the SQL, so a missing LIMIT could not be
     # told apart from a plan that never asked for one.
-    from nl2sql.api.query_api import QueryResult, SubQueryResult
+    from nl2sql.query import QueryResult, SubQueryResult
 
     plan = {"tables": [{"name": "Artist", "alias": "t1"}], "limit": 1}
     result = QueryResult(sub_queries=[SubQueryResult(id="sq_a", intent="artist with most albums",
@@ -251,7 +251,7 @@ def test_a_record_keeps_each_sub_querys_intent_and_plan_next_to_its_sql():
 
 
 def test_a_record_keeps_the_answer_text_the_faithfulness_check_read():
-    from nl2sql.api.query_api import QueryResult
+    from nl2sql.query import QueryResult
 
     result = QueryResult(final_answer={"summary": "Rock leads.", "content": "1. Rock: 835"})
 

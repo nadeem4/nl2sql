@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from nl2sql.explain.models import ExplainedStep
+from nl2sql.explain import ExplainedStep
 
 
 class ClarificationOption(BaseModel):
