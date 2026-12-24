@@ -15,7 +15,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, StateGraph
 from langgraph.types import Send
 
-from nl2sql.services.callbacks.token_handler import TokenUsageCallback
+from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.tracing.recorder import TraceRecorder
 
 

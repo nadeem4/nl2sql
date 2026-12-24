@@ -9,9 +9,9 @@ import time
 from typing import Annotated, TypedDict
 
 from nl2sql.policies import UserContext
-from nl2sql.common.cancellation import CancellationToken
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.exceptions import PipelineExecutionError
+from nl2sql.cancellation import CancellationToken
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.pipeline.errors import PipelineExecutionError
 from nl2sql.api import query_api
 from nl2sql.pipeline import runtime
 from nl2sql.testing.runtime import fake_runtime
@@ -60,7 +60,7 @@ def test_a_released_child_is_dropped_but_a_live_one_still_gets_the_cancel():
 def test_the_planner_lets_a_cancel_through_instead_of_logging_a_failure(caplog):
     from unittest.mock import MagicMock
     import pytest
-    from nl2sql.common.cancellation import RunCancelled
+    from nl2sql.cancellation import RunCancelled
     from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
     from nl2sql.pipeline.state import SubgraphExecutionState

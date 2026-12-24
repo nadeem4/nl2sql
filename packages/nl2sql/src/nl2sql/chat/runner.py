@@ -10,8 +10,8 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from nl2sql.chat.tools import ChatToolInfo, ToolContext, ToolNotApplicable
-from nl2sql.common.errors import ErrorCode
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode
+from nl2sql.logger import get_logger
 from nl2sql.chat.models import Conversation, ToolCall, ToolOutput, ToolStep
 from nl2sql.policies import UserContext
 from nl2sql.registry import Registry, RegistryError

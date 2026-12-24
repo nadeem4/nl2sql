@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from nl2sql.common.errors import PipelineError
+from nl2sql.errors import PipelineError
 
 
 class RefinerResponse(BaseModel):

@@ -17,7 +17,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery, ExpectedColumn
 from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.nodes.schema_retriever.schema import Table, Column
 from nl2sql.policies import UserContext
-from nl2sql.common.errors import ErrorCode, ErrorSeverity
+from nl2sql.errors import ErrorCode, ErrorSeverity
 from nl2sql.testing.runtime import fake_runtime
 
 

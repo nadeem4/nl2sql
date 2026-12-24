@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from langgraph.graph import END
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.aggregator import EngineAggregatorNode
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
 from nl2sql.pipeline.routes import aggregator_route

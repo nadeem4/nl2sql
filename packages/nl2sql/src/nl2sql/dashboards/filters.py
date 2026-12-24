@@ -15,8 +15,8 @@ from decimal import Decimal
 from functools import reduce
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from nl2sql.common.errors import InvalidArgument, UnknownFilter
 from nl2sql.dashboards.models import ChartPlan, DashboardFilter
+from nl2sql.errors import InvalidArgument, UnknownFilter
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, OrderItem, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse, SubQuery
 from nl2sql.pipeline.pinned import SuppliedPlan

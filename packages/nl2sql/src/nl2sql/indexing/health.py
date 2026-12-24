@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 from nl2sql_sdk.stores import Filter
 
 logger = get_logger(__name__)

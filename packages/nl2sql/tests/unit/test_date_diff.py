@@ -17,7 +17,7 @@ from nl2sql.adapters.mssql.adapter import MssqlAdapter
 from nl2sql.adapters.mysql.adapter import MysqlAdapter
 from nl2sql.adapters.postgres.adapter import PostgresAdapter
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.ast_planner.functions import date_diff
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
     ASTPlannerResponse, Expr, OrderItem, PlanModel, SelectItem, TableRef)

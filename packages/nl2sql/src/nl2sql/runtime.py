@@ -19,11 +19,11 @@ from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Union
 from nl2sql_sdk import ConnectionCheck, DatasourceCapability
 
 from nl2sql.check import DatasourceStatus
-from nl2sql.common.errors import DatasourceNotFound
-from nl2sql.common.logger import get_logger
 from nl2sql.config import Config, ConfigError
 from nl2sql.config.errors import Problem
 from nl2sql.config.models import PolicyCheckConfig
+from nl2sql.errors import DatasourceNotFound
+from nl2sql.logger import get_logger
 from nl2sql.policies import PolicyEngine
 from nl2sql.registry import Registry, RegistryError
 

@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 import nl2sql
-from nl2sql.common import errors
+from nl2sql import errors
 from nl2sql.config import Api, Config, ConfigError, load_config
 from nl2sql.config.mode import resolve_mode
 from nl2sql.llm.override import LLMOverride
@@ -67,7 +67,8 @@ def test_named_exceptions_keep_their_builtin_parents():
         if status is not None:
             assert (cls.status, cls.code) == (status, code), cls
     # The pre-existing base is the same class, not a second one.
-    from nl2sql.common.exceptions import NL2SQLError, PipelineExecutionError
+    from nl2sql.errors import NL2SQLError
+    from nl2sql.pipeline.errors import PipelineExecutionError
     assert NL2SQLError is nl2sql.NL2SQLError
     assert issubclass(PipelineExecutionError, nl2sql.NL2SQLError)
 

@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nl2sql.common.errors import PipelineError, RunWarning
+from nl2sql.errors import PipelineError, RunWarning
 from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.policies import UserContext
 from nl2sql.pipeline.nodes.curated_matcher.schemas import VerifiedMatch

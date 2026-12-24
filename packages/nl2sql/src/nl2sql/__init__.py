@@ -23,8 +23,8 @@ _EXPORTS = {
     "nl2sql.llm.llm_set": ("LLMChange",),
     "nl2sql.execution.artifacts.results": ("MAX_RESULT_PAGE_SIZE", "ResultManifest", "ResultNotFound",
                                            "ResultPage", "ResultSummary"),
-    "nl2sql.services.callbacks.token_handler": ("QuestionUsage",),
-    "nl2sql.common.logger": ("configure_logging", "TraceContextFilter"),
+    "nl2sql.llm.usage": ("QuestionUsage",),
+    "nl2sql.logger": ("configure_logging", "TraceContextFilter"),
     # events, the run's stop and approval shapes.
     "nl2sql_sdk.events": ("Event", "Observer"),
     "nl2sql.events.catalog": ("EventInfo",),
@@ -32,7 +32,7 @@ _EXPORTS = {
     "nl2sql.hooks.approval": ("ApprovalRequest", "Approval", "VerifiedRef"),
     "nl2sql.approvals.api": ("ApprovalRecord",),
     "nl2sql.pipeline.pinned": ("SuppliedPlan",),
-    "nl2sql.common.errors": ("ErrorSeverity", "ErrorCode", "PipelineError", "RunWarning", "NL2SQLError",
+    "nl2sql.errors": ("ErrorSeverity", "ErrorCode", "PipelineError", "RunWarning", "NL2SQLError",
                              "ConversationNotFound", "ConversationBusy", "DashboardNotFound", "WorkspaceNotFound",
                              "ApprovalNotFound", "TraceNotFound", "DatasourceNotFound", "DatasourceExists", "NotAuthorized", "InvalidArgument", "ReplayMiss", "NotPinnable", "ChartNotSupported", "UnknownTile", "UnknownFilter",
                              "NotIndexed", "NoTiles", "WorkspaceNotEmpty",
@@ -53,7 +53,7 @@ _EXPORTS = {
     "nl2sql.evaluation.records": ("import_records", "publish_records", "run_stamp", "write_records"),
     "nl2sql.config.check": ("check_config",),
     "nl2sql.config.mode": ("resolve_mode",),
-    "nl2sql.common.cancellation": ("CancellationToken", "RunCancelled"),
+    "nl2sql.cancellation": ("CancellationToken", "RunCancelled"),
     "nl2sql_sdk.policy": ("UserContext",),
     "nl2sql.registry": ("Registry", "RegistryError"),
     # The config, and what building an engine from it reports.

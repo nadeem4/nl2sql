@@ -24,14 +24,14 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult, LLMResult
 
 from nl2sql.api import query_api
-from nl2sql.common.cancellation import CancellationToken
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.cancellation import CancellationToken
 from nl2sql.config import Price
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.limits import Budget, LimitReached, RunStop
 from nl2sql.llm.prices import PRICES, PRICES_CHECKED_ON, call_cost, price_for
+from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.pipeline import runtime
 from nl2sql.policies import UserContext
-from nl2sql.services.callbacks.token_handler import TokenUsageCallback
 from nl2sql.testing.runtime import fake_runtime
 
 _USER = UserContext(user_id="ada", roles=["analyst"])
@@ -462,7 +462,7 @@ def test_a_timeout_after_a_limit_stop_reports_stopped(monkeypatch):
 def test_an_eval_call_with_unknown_counts_is_counted_as_unknown_not_zero():
     from nl2sql.evaluation import run as eval_run
     from nl2sql.llm.models import AgentConfig, LLMFileConfig
-    from nl2sql.services.callbacks.token_handler import LLMCallUsage, QuestionUsage
+    from nl2sql.llm.usage import LLMCallUsage, QuestionUsage
 
     cfg = LLMFileConfig(default=AgentConfig(provider="openai", model="gpt-5.4"), agents={})
     usage = QuestionUsage(calls=[

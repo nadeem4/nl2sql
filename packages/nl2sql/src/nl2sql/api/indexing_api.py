@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional
 
 from nl2sql.api.types import IndexProgress
-from nl2sql.common.errors import DatasourceNotFound
+from nl2sql.errors import DatasourceNotFound
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.policies import Scope
     from nl2sql.schema.drift import DriftReport, SchemaVersionInfo
     from nl2sql_sdk.schema import SchemaDiff

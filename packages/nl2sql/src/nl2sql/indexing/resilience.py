@@ -11,7 +11,7 @@ Features:
 """
 import pybreaker
 from typing import Any, Optional, List, Type
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 
 logger = get_logger("resilience")
 

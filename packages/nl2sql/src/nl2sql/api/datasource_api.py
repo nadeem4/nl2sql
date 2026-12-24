@@ -14,10 +14,10 @@ from pydantic import BaseModel, SecretStr
 
 from nl2sql.api.types import Candidate, DatasourceInfo, DatasourceType
 from nl2sql.check import DatasourceStatus
-from nl2sql.common.errors import DatasourceNotFound, NotAuthorized
 from nl2sql.config import Datasource
 from nl2sql.config.models import is_secret_key
 from nl2sql.datasources.registry import mask_connection_args
+from nl2sql.errors import DatasourceNotFound, NotAuthorized
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 
@@ -125,10 +125,10 @@ class DatasourcesAPI:
             DatasourceExists: a datasource has a demo id but is not the demo's database; nothing is added.
         """
         from nl2sql.api.indexing_api import IndexAPI
-        from nl2sql.common.errors import DatasourceExists, NotAuthorized
         from nl2sql.config import Curated, KnowledgeSourceConfig, demo_config
         from nl2sql.datasets import DEMO_GLOSSARY_PATH
         from nl2sql.datasets.demo import DEMO_CURATED
+        from nl2sql.errors import DatasourceExists, NotAuthorized
 
         policies = self._ctx.config.policies
         if user_context is not None and not (policies.allow_all or set(user_context.roles) & set(policies.admin_roles)):

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from nl2sql.policies import UserContext
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.indexing.models import RouteCandidate
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig

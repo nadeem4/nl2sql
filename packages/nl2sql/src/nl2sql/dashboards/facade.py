@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 
 from nl2sql.api.query_api import QueryResult
 from nl2sql.approvals import Approvals
-from nl2sql.common.cancellation import CancellationToken
-from nl2sql.common.errors import ApprovalNotFound, NotIndexed
+from nl2sql.cancellation import CancellationToken
+from nl2sql.errors import ApprovalNotFound, NotIndexed
 from nl2sql.chat import Conversation
 from nl2sql.dashboards.answers import Answers
 from nl2sql.dashboards.builder import BuilderOptions, BuildReport, TileProposal

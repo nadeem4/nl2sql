@@ -87,5 +87,5 @@ The library does not configure logging on import; the application entry point ca
 
 - Observers: `packages/nl2sql/src/nl2sql/observers/` (`log.py`, `audit.py`, `otel.py`)
 - Events: `packages/nl2sql/src/nl2sql/events/`
-- Token usage: `packages/nl2sql/src/nl2sql/services/callbacks/token_handler.py`
-- Logging: `packages/nl2sql/src/nl2sql/common/logger.py`
+- Token usage: `packages/nl2sql/src/nl2sql/llm/usage.py`
+- Logging: `packages/nl2sql/src/nl2sql/logger.py`

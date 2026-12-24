@@ -11,8 +11,8 @@ from pydantic import Field, model_validator
 
 from nl2sql.api.query_api import QueryResult
 from nl2sql.clarify import ClarificationRequest
-from nl2sql.common.strict import StrictModel
-from nl2sql.services.callbacks.token_handler import QuestionUsage
+from nl2sql.llm.usage import QuestionUsage
+from nl2sql.strict import StrictModel
 
 TurnKind = Literal["message", "choice", "retry", "tool"]
 TurnStatus = Literal["answered", "needs_clarification", "needs_approval", "stopped", "error"]

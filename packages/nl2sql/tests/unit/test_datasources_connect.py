@@ -168,8 +168,8 @@ def test_add_validates_the_connection_against_the_model(engine):
 
 
 def test_datasources_list_and_get_show_only_what_the_caller_reaches(tmp_path):
-    from nl2sql.common.errors import DatasourceNotFound
     from nl2sql.config import Datasource, Policies, Role
+    from nl2sql.errors import DatasourceNotFound
 
     one = Datasource(id="one", type="sqlite", connection={"database": str(tmp_path / "a.db")},
                      sample_questions=["How many?"])

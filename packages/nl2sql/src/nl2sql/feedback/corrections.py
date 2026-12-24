@@ -42,9 +42,9 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
-from nl2sql.common.logger import get_logger
 from nl2sql.feedback.proposals import DESCRIPTION_PLACEHOLDER, _slug
 from nl2sql.feedback.record import rated_row
+from nl2sql.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -300,7 +300,7 @@ def _check_scope(ctx: Any, datasource_id: str, tables: Sequence[Tuple[str, str]]
 
 def _hooked(ctx: Any, run: _Run, question: str, sql: str, plan: Any, tables: List[str], user: Any) -> None:
     """Refuse the SQL when an ``execute.before`` hook denies it, fails, or asks for approval."""
-    from nl2sql.common.errors import ErrorCode
+    from nl2sql.errors import ErrorCode
     from nl2sql.hooks import hooks_of
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 

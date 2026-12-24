@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from nl2sql.common.errors import InvalidArgument
+from nl2sql.errors import InvalidArgument
 
 if TYPE_CHECKING:
     from nl2sql.api.query_api import QueryResult

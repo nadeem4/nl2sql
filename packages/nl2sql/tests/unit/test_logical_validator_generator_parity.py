@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from nl2sql.policies import UserContext
-from nl2sql.common.errors import ErrorCode, ErrorSeverity
+from nl2sql.errors import ErrorCode, ErrorSeverity
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
     ASTPlannerResponse,
     Expr,

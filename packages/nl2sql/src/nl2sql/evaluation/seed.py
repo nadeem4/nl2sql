@@ -52,14 +52,14 @@ from typing import Any, Dict, List, Optional, Sequence, Set
 from nl2sql_sdk.contracts import AdapterRequest
 from pydantic import BaseModel, Field, ValidationError
 
-from nl2sql.common.dates import run_date
-from nl2sql.common.logger import get_logger
 from nl2sql.evaluation.prompts import EVAL_SEEDER_PROMPT
 from nl2sql.evaluation.run import UnknownPriceError
 from nl2sql.evaluation.suite import Difficulty, EvalCase, check_target, file_header, load_suite, write_suite
 from nl2sql.limits import Budget, LimitReached
+from nl2sql.llm.usage import QuestionUsage
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, PlanModel
-from nl2sql.services.callbacks.token_handler import QuestionUsage
+from nl2sql.pipeline.run_date import run_date
 
 __all__ = ["BATCH_SIZE", "CALLS_PER_BATCH", "RECENT_QUESTIONS", "SeedBatch", "SeedCase", "SeedReport",
            "check_target", "seed"]
@@ -251,11 +251,11 @@ def seed(ctx: Any, datasource_id: str, *, count: int, out: pathlib.Path, user_co
         UnknownPriceError: the ``eval_seeder`` model has no price.
     """
     from nl2sql.llm.prices import price_for
+    from nl2sql.llm.usage import TokenUsageCallback
     from nl2sql.llm.wires import StructuredOutputError, structured
     from nl2sql.pipeline.nodes.ast_planner.prompts import PLANNER_EXAMPLES
     from nl2sql.pipeline.nodes.schema_retriever.node import SchemaRetrieverNode
     from nl2sql.pipeline.nodes.schema_retriever.schema import render_schema_for_prompt
-    from nl2sql.services.callbacks.token_handler import TokenUsageCallback
 
     out = pathlib.Path(out)
     if count < 1:

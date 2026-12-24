@@ -364,7 +364,7 @@ def test_only_storage_imports_sqlite3():
 # not here: it names adapters to install and configure them, which is registry
 # knowledge, not SQL. Neither is datasets/, whose literals are file names.
 DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm", "aggregation",
-                "schema", "services", "datasources", "policies", "tracing", "storage", "runtime.py",
+                "schema", "datasources", "policies", "tracing", "storage", "runtime.py",
                 "public_api.py",
                 # The profiler's probe and the cost
                 # estimate are adapter methods, so none of these names a dialect either.
@@ -672,7 +672,7 @@ CHAT_TOOLS = CHAT / "tools"
 # What `chat/tools/__init__.py`, the interface module, imports besides the top-level nl2sql: the strict model
 # base and the conversation shapes a tool sees. `ToolOutput` lives in chat/models.py because a stored
 # step holds one (importing it the other way round would be a cycle).
-CHAT_TOOLS_INIT_MAY_IMPORT = {"nl2sql.common.strict", "nl2sql.chat.models"}
+CHAT_TOOLS_INIT_MAY_IMPORT = {"nl2sql.strict", "nl2sql.chat.models"}
 
 
 def test_chat_tools_use_only_the_public_api():
@@ -697,7 +697,7 @@ def test_chat_tools_use_only_the_public_api():
 
 
 # What a chart is drawn from: the plan's shapes and function lists, nothing that can call a model.
-NO_MODEL_PREFIXES = ("nl2sql.llm", "nl2sql.services", "nl2sql.agents", "langchain", "openai", "anthropic")
+NO_MODEL_PREFIXES = ("nl2sql.llm", "nl2sql.agents", "langchain", "openai", "anthropic")
 
 
 def test_charts_make_no_model_call():
@@ -708,7 +708,7 @@ def test_charts_make_no_model_call():
         offenders += [f"{_where(path)}:{lineno} {name}" for lineno, name, _ in imports(path)
                       if name.startswith(NO_MODEL_PREFIXES)]
     assert not offenders, _broke(
-        "nl2sql/charts/ and the chart tool make no model call: no import of nl2sql.llm, nl2sql.services or a "
+        "nl2sql/charts/ and the chart tool make no model call: no import of nl2sql.llm or a "
         "provider SDK. The chart is chosen by rules and the takeaway is a template.", offenders)
 
 
@@ -722,12 +722,12 @@ def test_registry_tools_and_the_report_make_no_model_call():
                       if name.startswith(NO_MODEL_PREFIXES)]
     assert not offenders, _broke(
         "The chat tools, their runner (chat/runner.py) and the report (chat/report.py) make "
-        "no model call: no import of nl2sql.llm, nl2sql.services or a provider SDK.", offenders)
+        "no model call: no import of nl2sql.llm or a provider SDK.", offenders)
 
 
 DASHBOARDS = ENGINE / "dashboards"
 # The one shape from the model-side packages a dashboard may import: QuestionUsage, a pydantic model of tokens.
-DASHBOARDS_MAY_IMPORT = {"nl2sql.services.callbacks.token_handler"}
+DASHBOARDS_MAY_IMPORT = {"nl2sql.llm.usage"}
 # The guided builder is the one dashboards module that asks the model, once, for new question text when the
 # caller types what matters; a refresh, an edit and a pin never reach it. It still runs no plan itself: new
 # questions go through the conversation's ask step.
@@ -774,7 +774,7 @@ def test_dashboards_make_no_model_call():
         offenders += [f"{_where(path)}: {problem}" for problem in _run_query_problems(source)]
     assert calls, "the scan found no run_query call to hold"
     assert not offenders, _broke(
-        "nl2sql/dashboards/ makes no model call: no import of nl2sql.llm, nl2sql.services (but the QuestionUsage "
+        "nl2sql/dashboards/ makes no model call: no import of nl2sql.llm (but the QuestionUsage "
         "shape), nl2sql.agents or a provider SDK, and every run_query passes plan= and answer=False.", offenders)
 
 
@@ -830,7 +830,7 @@ def test_engine_never_imports_the_api():
 # --------------------------------------------------------------------------
 
 RUNTIME = ["pipeline", "execution", "indexing", "datasources", "llm", "policies", "aggregation", "schema",
-           "services", "runtime.py", "public_api.py"]
+           "runtime.py", "public_api.py"]
 
 
 def test_the_runtime_never_imports_evaluation_or_feedback_at_module_scope():
@@ -1249,7 +1249,7 @@ READS_THE_ENVIRONMENT = {
     "nl2sql/src/nl2sql/config/": "NL2SQL_CONFIG, and ${env:...} references",
     "nl2sql/src/nl2sql/llm/": "the provider key variables, through PROVIDER_PRESETS",
     "nl2sql/src/nl2sql/secrets/providers/env.py": "the env secret provider: ${env:...}",
-    "nl2sql/src/nl2sql/common/logger.py": "NL2SQL_LOG_LEVEL and NL2SQL_LOG_FORMAT",
+    "nl2sql/src/nl2sql/logger.py": "NL2SQL_LOG_LEVEL and NL2SQL_LOG_FORMAT",
     "nl2sql/src/nl2sql/tracing/trace.py": "the redactor masks every value the environment holds",
     "nl2sql-cli/src/nl2sql_cli/commands/eval.py": "CI detection, not configuration: mode full never runs in CI",
     "nl2sql-cli/src/nl2sql_cli/commands/launch.py": "DATABASE_URL, the one URL nl2sql launch offers as a candidate",
@@ -1471,8 +1471,8 @@ FEATURE_PACKAGES = (
     "feedback", "explain", "api",
 )
 NON_FEATURE_PACKAGES = (
-    "adapters", "aggregation", "common", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
-    "observers", "pipeline", "secrets", "services", "storage", "testing",
+    "adapters", "aggregation", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
+    "observers", "pipeline", "secrets", "storage", "testing",
 )
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
@@ -1559,13 +1559,6 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "tracing.trace": ("api.query_api", "knowledge.scope"),
 }
 
-COMMON_AND_SERVICES_FILES = {
-    "common/__init__.py", "common/cancellation.py", "common/context.py", "common/dates.py", "common/errors.py",
-    "common/exceptions.py", "common/logger.py", "common/resilience.py", "common/strict.py", "services/__init__.py",
-    "services/callbacks/__init__.py", "services/callbacks/node_context.py", "services/callbacks/node_metrics.py",
-    "services/callbacks/token_handler.py",
-}
-
 TESTING_IMPORTS_IN_PRODUCTION = {
     "evaluation/gold_llm.py", "llm/replay.py", "tracing/replay.py",
 }
@@ -1633,12 +1626,12 @@ def test_a_feature_imports_another_only_through_its_surface():
 
 def test_shared_code_is_named_for_what_it_is():
     rule = ("Shared code lives in a module named for what it is, never util, utils, helper, helpers or misc; "
-            "no new files in common/ or services/.")
+            "no code in common/ or services/.")
     vague = [_where(path) for root in SOURCES for path in root.rglob("*")
              if path.stem in ("util", "utils", "helper", "helpers", "misc") and (path.suffix == ".py" or path.is_dir())]
     assert not vague, _broke(rule, vague)
-    _only_shrinks(rule, {_in_engine(path) for path in python_files(ENGINE / "common", ENGINE / "services")},
-                  COMMON_AND_SERVICES_FILES)
+    grab_bags = [_where(path) for path in python_files(ENGINE / "common", ENGINE / "services")]
+    assert not grab_bags, _broke(rule, grab_bags)
 
 
 def test_production_code_does_not_import_the_test_doubles():

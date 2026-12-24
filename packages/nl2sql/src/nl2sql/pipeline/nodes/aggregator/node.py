@@ -6,11 +6,11 @@ if TYPE_CHECKING:
 
 import polars as pl
 
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode, RunWarning
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode, RunWarning
 from nl2sql.execution.artifacts.results import ResultManifest, ResultOwner, ResultSummary, column_kinds
 from nl2sql.execution.contracts import ArtifactRef
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 from nl2sql.hooks import hooks_of
 from nl2sql.runtime import Runtime
 from nl2sql.aggregation import AggregationService

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from nl2sql.common.dates import run_date
 from nl2sql.llm.replay import extract_question
+from nl2sql.pipeline.run_date import run_date
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "measure_prompt_tokens.py"
 Q = "How many invoices were issued this year?"

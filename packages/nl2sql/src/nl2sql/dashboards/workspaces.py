@@ -8,9 +8,9 @@ import secrets
 from datetime import datetime, timezone
 from typing import Any, List
 
-from nl2sql.common.errors import InvalidArgument, WorkspaceNotEmpty
 from nl2sql.dashboards.models import DEFAULT_WORKSPACE_NAME, Workspace
 from nl2sql.dashboards.store import DashboardStore, owner_for
+from nl2sql.errors import InvalidArgument, WorkspaceNotEmpty
 from nl2sql.events.catalog import WorkspaceChanged
 from nl2sql.ownership import Owner
 from nl2sql.policies import UserContext

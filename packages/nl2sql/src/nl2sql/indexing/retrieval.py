@@ -332,7 +332,7 @@ class Retriever:
 
     def _search(self, search: str, query: str, where: Filter, k: int,
                 explain: Optional[List[Dict[str, Any]]], scope: Dict[str, Any], exact: bool = False) -> List[Document]:
-        from nl2sql.common.resilience import VECTOR_BREAKER
+        from nl2sql.indexing.resilience import VECTOR_BREAKER
 
         @VECTOR_BREAKER
         def _execute():
@@ -372,7 +372,7 @@ class Retriever:
         record: each signal's ranking, the fused scores, a pool of the fused
         datasources, the picks and what was dropped and why.
         """
-        from nl2sql.common.resilience import VECTOR_BREAKER
+        from nl2sql.indexing.resilience import VECTOR_BREAKER
 
         ids = [ds for ds in dict.fromkeys(datasource_ids) if ds in self.pointers]
         if not ids:
@@ -509,7 +509,7 @@ class Retriever:
         best phrasing's cosine similarity. When none of the datasources has a
         verified query entry, nothing is embedded.
         """
-        from nl2sql.common.resilience import VECTOR_BREAKER
+        from nl2sql.indexing.resilience import VECTOR_BREAKER
 
         if not datasource_ids:
             return []
@@ -567,7 +567,7 @@ class Retriever:
         visible term is never crowded out of the ``k`` by hidden ones. When the
         datasource has no term entry, nothing is embedded.
         """
-        from nl2sql.common.resilience import VECTOR_BREAKER
+        from nl2sql.indexing.resilience import VECTOR_BREAKER
 
         if terms is not None and not terms:
             return []

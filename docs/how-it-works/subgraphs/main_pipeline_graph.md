@@ -138,7 +138,7 @@ See `../failure_recovery.md` for retry scope and recovery behavior.
 
 ## Observability
 
-- Each node uses `nl2sql.common.logger.get_logger()` with node-specific names.
+- Each node uses `nl2sql.logger.get_logger()` with node-specific names.
 - `GraphState.trace_id` is propagated into subgraph IDs and executor requests, but no code binds it into logging context (`trace_context` is defined but not used).
 - `run_with_graph()` accepts LangGraph callbacks via `config={"callbacks": callbacks}`.
 - No explicit metrics or tracing spans are emitted in the graph code.

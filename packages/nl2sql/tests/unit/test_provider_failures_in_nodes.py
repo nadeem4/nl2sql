@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover
     import httpx
 
 from nl2sql.api.query_api import result_from_state
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
 from nl2sql.pipeline.nodes.answer_synthesizer.node import AnswerSynthesizerNode
@@ -141,7 +141,7 @@ def test_a_rejected_key_reaches_the_facade_as_provider_auth_failed(rejecting_reg
 
 
 def test_an_error_with_no_provider_has_null_provider_and_provider_response():
-    from nl2sql.common.errors import ErrorSeverity, PipelineError
+    from nl2sql.errors import ErrorSeverity, PipelineError
 
     result = result_from_state({"errors": [PipelineError(node="ast_planner", message="Planner failed.",
                                                          severity=ErrorSeverity.ERROR,

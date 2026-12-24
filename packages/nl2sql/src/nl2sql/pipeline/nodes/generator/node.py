@@ -7,9 +7,9 @@ from typing import Dict, Any, Iterable, List, Union, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from nl2sql.pipeline.state import SubgraphExecutionState
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
 from nl2sql.datasources import DatasourceRegistry
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.functions import DATE_UNITS, DIFF_UNITS, date_diff, date_operation
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel, Expr, TableRef
 from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse

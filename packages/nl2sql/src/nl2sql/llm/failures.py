@@ -18,7 +18,7 @@ import re
 from typing import Any, Iterator, NamedTuple, Optional
 from urllib.parse import urlsplit
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, ReplayMiss
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, ReplayMiss
 
 from .providers import PROVIDER_LABELS, UPSTREAMS
 from .registry import PROVIDER_PRESETS, MissingApiKey

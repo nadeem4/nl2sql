@@ -77,7 +77,7 @@ def test_every_error_code_is_raised_or_is_a_declared_refusal():
     """
     import re
 
-    from nl2sql.common.errors import SAFE_ERROR_MESSAGES, ErrorCode
+    from nl2sql.errors import SAFE_ERROR_MESSAGES, ErrorCode
 
     source = "\n".join(
         path.read_text(encoding="utf-8")
@@ -100,7 +100,7 @@ DECLARED_AHEAD: dict = {
 def test_cancelled_is_a_string_not_a_one_tuple():
     # `CANCELLED = "CANCELLED",` worked only because ErrorCode mixes in str,
     # so the enum machinery unpacked the tuple as constructor arguments.
-    from nl2sql.common.errors import ErrorCode
+    from nl2sql.errors import ErrorCode
 
     assert ErrorCode.CANCELLED.value == "CANCELLED"
     assert all(isinstance(member.value, str) for member in ErrorCode)

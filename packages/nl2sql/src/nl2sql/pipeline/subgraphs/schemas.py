@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from nl2sql.common.errors import PipelineError
+from nl2sql.errors import PipelineError
 from nl2sql.knowledge.models import KnowledgeUsed
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanAlternative, PlanModel
 from nl2sql_sdk.models import Estimate

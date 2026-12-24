@@ -17,7 +17,7 @@ import pytest
 from pydantic import ValidationError
 
 from nl2sql.aggregation.engines.polars_duckdb import PolarsDuckdbEngine
-from nl2sql.common.errors import ErrorCode, ErrorSeverity
+from nl2sql.errors import ErrorCode, ErrorSeverity
 from nl2sql.llm.wires import WIRES
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource

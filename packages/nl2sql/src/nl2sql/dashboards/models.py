@@ -13,9 +13,9 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 from pydantic import Field, model_validator
 
 from nl2sql.charts.spec import ChartSpec, ColumnKind
-from nl2sql.common.strict import StrictModel
 from nl2sql.hooks.approval import ApprovalRequest, VerifiedRef
-from nl2sql.services.callbacks.token_handler import QuestionUsage
+from nl2sql.llm.usage import QuestionUsage
+from nl2sql.strict import StrictModel
 
 # A user's first pin, or the starter dashboard, creates this workspace when they have none named.
 DEFAULT_WORKSPACE_NAME = "General"

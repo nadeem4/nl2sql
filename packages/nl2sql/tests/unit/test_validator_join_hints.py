@@ -5,7 +5,7 @@ declared foreign key, and a declared join written with its operands the other wa
 """
 from types import SimpleNamespace
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, Expr, JoinSpec, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table

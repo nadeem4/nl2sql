@@ -6,12 +6,12 @@ from typing import Any, Dict, List, get_args
 import pytest
 
 from nl2sql.chat.tools.dashboard_edit import DashboardEditArgs
-from nl2sql.common.errors import ConversationNotFound
 from nl2sql.dashboards.models import (
     AddSavedTile, AddTile, AddVerifiedTile, Arrange, Dashboard, DashboardFilter, EDIT_KINDS, MoveDashboard,
     RemoveTile, RenameDashboard, RenameTile, ReplacePlan, SetFilters, SetSchedule, SetTileChart, StepRef,
     TileArrangement,
 )
+from nl2sql.errors import ConversationNotFound
 
 # The fixtures and helpers of the conversation and dashboard tests.
 from test_chat_dashboards import answer, drafts, runs, tool  # noqa: F401

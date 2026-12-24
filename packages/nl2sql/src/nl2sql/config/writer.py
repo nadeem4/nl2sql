@@ -19,8 +19,8 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 import yaml
 from pydantic import BaseModel, SecretStr
 
-from nl2sql.common.errors import InvalidArgument, SecretValueInConfig
 from nl2sql.config.models import Datasource, is_secret_key
+from nl2sql.errors import InvalidArgument, SecretValueInConfig
 
 _REFERENCE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_-]*:[^{}]+\}")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")

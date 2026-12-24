@@ -19,7 +19,7 @@ from langgraph.graph import END
 from test_curated_matcher import CHOOSE_TOP, COUNT, QUESTION, TOP, _Registry, _ctx, _server, db  # noqa: F401
 from test_plan_cache import _artifact, _executed, _plan, _sq, _wrapper_state, store  # noqa: F401
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, RunWarning
 from nl2sql.hooks import HOOK_POINTS, Allow, Deny, HookBinding, HookRunner, Modify
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode

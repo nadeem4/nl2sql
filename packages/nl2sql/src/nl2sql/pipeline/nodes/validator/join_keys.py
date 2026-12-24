@@ -20,7 +20,7 @@ from sqlglot.errors import SqlglotError
 from nl2sql.aggregation.join_keys import (
     BOOLEAN, CATEGORY_NOUN, DTYPE_CATEGORY, DTYPE_NOUN, NUMBER, OTHER, TEMPORAL, TEXT, coercible,
 )
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 
 

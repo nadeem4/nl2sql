@@ -5,7 +5,7 @@ import logging
 import pytest
 
 from nl2sql import configure_logging
-from nl2sql.common.logger import JsonFormatter, TraceContextFilter, tenant_context, trace_context
+from nl2sql.logger import JsonFormatter, TraceContextFilter, tenant_context, trace_context
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +38,7 @@ def test_a_level_the_caller_passes_wins(monkeypatch):
 # ---------------------------------------------------------------- the format: --log-format, NL2SQL_LOG_FORMAT
 
 def _formatter():
-    from nl2sql.common.logger import JsonFormatter
+    from nl2sql.logger import JsonFormatter
 
     return isinstance(logging.getLogger().handlers[-1].formatter, JsonFormatter)
 

@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, List
 
 from langchain_core.embeddings import Embeddings as LangChainEmbeddings
 
-from nl2sql.common.logger import get_logger
 from nl2sql.embeddings import EmbeddingInfo
+from nl2sql.logger import get_logger
 
 if TYPE_CHECKING:
     from nl2sql.config import Embeddings

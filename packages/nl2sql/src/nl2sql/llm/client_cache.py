@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from threading import RLock
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 
 from .models import AgentConfig
 

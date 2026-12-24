@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field, ValidationError, create_model, model_vali
 
 from nl2sql.api.query_api import tables_read
 from nl2sql.clarify import ClarificationRequest
-from nl2sql.common.errors import InvalidArgument
-from nl2sql.common.strict import StrictModel
+from nl2sql.errors import InvalidArgument
+from nl2sql.strict import StrictModel
 from nl2sql.chat.models import ModelStep, ToolCall, ToolOutput, ToolStep, Turn
 from nl2sql.dashboards import Dashboard, TileRun
 from nl2sql.chat.prompts import CONVERSATION_PROMPT

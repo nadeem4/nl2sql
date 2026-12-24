@@ -41,7 +41,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, Dict, Iterator, Mapping, NamedTuple, Optional, Tuple
 
-from nl2sql.common.errors import NL2SQLError
+from nl2sql.errors import NL2SQLError
 
 if TYPE_CHECKING:
     from .override import LLMOverride
@@ -133,7 +133,7 @@ class RequestLLMs(NamedTuple):
                 ``openai_compatible``, a plugin with no ``api_key_env``). Such a provider is reached by the
                 operator's endpoint and credentials, so a caller may not move a step onto it.
         """
-        from nl2sql.common.errors import InvalidArgument
+        from nl2sql.errors import InvalidArgument
 
         keys = {provider.lower(): key.strip() for provider, key in override.keys.items() if key and key.strip()}
         for provider in (*keys, *(p.lower() for p, _ in override.models.values())):

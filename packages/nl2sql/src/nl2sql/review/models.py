@@ -10,7 +10,7 @@ from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from nl2sql.common.errors import NL2SQLError
+from nl2sql.errors import NL2SQLError
 from nl2sql_sdk.stores import Proposal
 
 

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from nl2sql.common.errors import NL2SQLError, PipelineError
-
-__all__ = ["NL2SQLError", "PipelineExecutionError"]
+from nl2sql.errors import NL2SQLError, PipelineError
 
 
 class PipelineExecutionError(NL2SQLError):

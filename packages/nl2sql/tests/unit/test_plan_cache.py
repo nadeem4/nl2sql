@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.execution.contracts import ArtifactRef, ExecutorResponse
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode

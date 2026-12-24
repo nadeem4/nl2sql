@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from nl2sql.approvals.api import Approvals
-from nl2sql.common.errors import ApprovalNotFound, ErrorCode, ErrorSeverity, NotAuthorized, PipelineError
+from nl2sql.errors import ApprovalNotFound, ErrorCode, ErrorSeverity, NotAuthorized, PipelineError
 from nl2sql.hooks import HookBinding, HookRunner
 from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.pipeline.state import GraphState

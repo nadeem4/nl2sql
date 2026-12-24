@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.testing.runtime import fake_runtime, stub_ds_registry
 from nl2sql_sdk import Limits
 from nl2sql.execution.contracts import ExecutorResponse

@@ -14,7 +14,7 @@ import sqlglot
 from sqlglot import exp
 
 from nl2sql.api.results_api import ResultsAPI
-from nl2sql.common.errors import DashboardNotFound
+from nl2sql.errors import DashboardNotFound
 from nl2sql.dashboards.models import DashboardFilter
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.execution.artifacts.results import ResultPage

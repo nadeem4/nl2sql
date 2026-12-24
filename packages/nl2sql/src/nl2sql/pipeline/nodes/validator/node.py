@@ -9,7 +9,7 @@ from sqlglot.optimizer.qualify import qualify
 
 if TYPE_CHECKING:
     from nl2sql.pipeline.state import SubgraphExecutionState
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
 from nl2sql.pipeline.nodes.ast_planner.functions import (
     ALLOWED_FUNCTIONS,
     DATE_UNITS,
@@ -29,7 +29,7 @@ from nl2sql.pipeline.nodes.generator.node import (
     ordered,
 )
 from nl2sql.runtime import Runtime
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 from nl2sql.events import publish
 from nl2sql.pipeline.nodes.validator.schemas import LogicalValidatorResponse, ValidationCheck
 from nl2sql.pipeline.nodes.validator.join_keys import join_key_type_errors

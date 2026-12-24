@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nl2sql.common.cancellation import CancellationToken
+from nl2sql.cancellation import CancellationToken
 from nl2sql.api.query_api import AnswerSource, QueryResult, RowSample, SubQueryResult
 from nl2sql.config import LLM
 from nl2sql.evaluation import run as run_module

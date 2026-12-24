@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Union
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.config import LLM
     from nl2sql.evaluation.gate import GateResult
     from nl2sql.evaluation.regenerate import RegenerateReport

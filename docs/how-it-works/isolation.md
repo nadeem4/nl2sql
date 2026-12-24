@@ -44,7 +44,7 @@ SQL that passed.
 ### Per-run cancellation
 
 Each invocation constructs its own `CancellationToken`
-([`common/cancellation.py`](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/common/cancellation.py))
+([`cancellation.py`](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/cancellation.py))
 and threads it to nodes through
 `config={"configurable": {"cancellation_token": token}}`. Because the token is
 per-run, cancelling one run never affects another.
@@ -72,7 +72,7 @@ nodes observe the cancelled token, or once its current I/O completes.
 ### One circuit breaker
 
 `VECTOR_BREAKER`
-([`common/resilience.py`](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/common/resilience.py))
+([`indexing/resilience.py`](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/indexing/resilience.py))
 is the only breaker the system defines (`fail_max=5`, `reset_timeout=30`). It
 wraps vector-store retrieval in
 [`indexing/retrieval.py`](https://github.com/nadeem4/nl2sql/blob/main/packages/nl2sql/src/nl2sql/indexing/retrieval.py)
@@ -103,9 +103,9 @@ Neither is isolation in any case.
 | Mechanism | Module | What it bounds |
 | :--- | :--- | :--- |
 | AST validation + policies | `pipeline/nodes/validator/node.py` | What SQL may be generated at all |
-| `CancellationToken` | `common/cancellation.py` | One run, cooperatively |
+| `CancellationToken` | `cancellation.py` | One run, cooperatively |
 | `global_timeout_sec` | `pipeline/runtime.py` | How long the caller waits |
-| `VECTOR_BREAKER` | `common/resilience.py` | Vector retrieval only |
+| `VECTOR_BREAKER` | `indexing/resilience.py` | Vector retrieval only |
 | `ThreadPoolExecutor` | `pipeline/runtime.py` | One worker per run, so the caller can time out; **not** isolation |
 
 If you need blast-radius containment against driver-level crashes, run the

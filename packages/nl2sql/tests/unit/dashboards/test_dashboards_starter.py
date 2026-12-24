@@ -19,9 +19,9 @@ from nl2sql_sdk.schema import (
 from nl2sql import NL2SQL, CancellationToken, SuppliedPlan, TileProgress, UserContext
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.api.results_api import ResultsAPI
-from nl2sql.common.cancellation import RunCancelled
+from nl2sql.cancellation import RunCancelled
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
-from nl2sql.common.errors import DashboardNotFound, NoTiles, NotIndexed
+from nl2sql.errors import DashboardNotFound, NoTiles, NotIndexed
 from nl2sql.dashboards.layout import arrange
 from nl2sql.dashboards.models import ChartPlan, Tile, TileLayout
 from nl2sql.dashboards.store import DashboardStore

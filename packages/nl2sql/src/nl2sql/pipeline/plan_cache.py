@@ -10,7 +10,7 @@ datasource_id, schema_version)``:
 
 * the sub-query intent, because the cache sits at the AST planner, which plans
   one sub-query at a time from its intent (not from the user's question);
-* the run date (:func:`~nl2sql.common.dates.run_date`), because the planner
+* the run date (:func:`~nl2sql.pipeline.run_date.run_date`), because the planner
   is told today's date and writes "this year" or "the last 30 days" as literal
   dates: a plan from yesterday would answer for yesterday's window. Every
   entry is keyed on it, not just date-relative ones, because no test of the
@@ -46,8 +46,8 @@ import re
 from datetime import date
 from typing import Any, Optional
 
-from nl2sql.common.logger import get_logger
-from nl2sql.common.dates import run_date
+from nl2sql.logger import get_logger
+from nl2sql.pipeline.run_date import run_date
 from nl2sql.events import publish
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 

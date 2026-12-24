@@ -11,7 +11,7 @@ from typing import List
 
 import polars as pl
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 
 
 def check_nulls(frame: pl.LazyFrame) -> List[PipelineError]:

@@ -17,11 +17,11 @@ import openai
 import pytest
 
 from nl2sql import NL2SQL, UserContext
-from nl2sql.common.cancellation import CancellationToken
+from nl2sql.cancellation import CancellationToken
 from nl2sql.chat.agent import ConversationAgent
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
-from nl2sql.common.errors import ConversationBusy, ConversationNotFound
+from nl2sql.errors import ConversationBusy, ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
 from nl2sql.hooks.approval import Approval, ApprovalRequest
@@ -871,7 +871,7 @@ def test_started_and_the_turn_use_the_conversations_tenant(engine, model, runs):
 
 
 def test_the_stream_worker_runs_in_the_callers_context(engine, model, runs):
-    from nl2sql.common.context import current_conversation_id  # any context var the caller has set
+    from nl2sql.hooks.context import current_conversation_id  # any context var the caller has set
     conversation = started(engine)
     model.say(reply("ok"))
     marker = current_conversation_id.set("caller-context")
@@ -1054,7 +1054,7 @@ def test_a_step_after_a_failed_one_has_its_own_recording_key():
 # ------------------------------------------------------------------ a refused argument is a named 422
 
 def test_refused_arguments_are_invalid_argument_errors(engine, model, runs):
-    from nl2sql.common.errors import InvalidArgument
+    from nl2sql.errors import InvalidArgument
 
     conversation = started(engine)
     cid = conversation.id

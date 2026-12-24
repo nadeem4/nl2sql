@@ -163,7 +163,7 @@ retry stay as the backstop. The per-table JSON is unchanged (it still carries ea
 refiner shares it); the block adds about 12 tokens per declared join, a few hundred for a 15-table schema, once per
 question in the cached prefix.
 
-`[TODAY]` is the run date (`run_date(today)` in `common/dates.py`, given
+`[TODAY]` is the run date (`run_date(today)` in `pipeline/run_date.py`, given
 `settings.pipeline.today`: that date when it is set, else the UTC date), so "this year" or "the last 30 days" resolve to
 real dates rather than a year the model guessed. It is in the human message
 because it changes daily; in the system message it would invalidate the cached

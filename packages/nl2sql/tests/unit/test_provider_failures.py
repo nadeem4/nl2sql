@@ -17,7 +17,7 @@ try:  # the transport openai builds its exceptions on
 except ImportError:  # pragma: no cover - older openai releases
     import httpx
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.llm.failures import classify_provider_error, provider_error, redact_keys
 
 # Built at run time so no scanner mistakes a fixture for a leaked key.

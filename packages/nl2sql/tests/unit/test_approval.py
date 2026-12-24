@@ -17,7 +17,7 @@ import pytest
 from test_curated_matcher import CHOOSE_TOP, COUNT, QUESTION, TOP, _ctx, _server, db  # noqa: F401
 from test_plan_cache import _artifact, _executed, _plan, _sq, store  # noqa: F401
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.events import EventBus, RunScope
 from nl2sql.hooks import Allow, Deny, HookBinding, HookRunner, NeedsApproval
 from nl2sql.hooks.approval import Approval, ApprovalRequest, VerifiedRef, sql_sha256

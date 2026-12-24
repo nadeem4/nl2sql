@@ -18,8 +18,8 @@ import yaml
 from pydantic import ValidationError
 
 from nl2sql import Config, ConfigError, QueryResult, Registry, Settings, load_config
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.config import CostRule, KnowledgeSourceConfig, Role
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.registry import GROUPS, INTERFACE_VERSIONS
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.config import make_config

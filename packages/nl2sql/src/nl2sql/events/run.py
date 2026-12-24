@@ -33,9 +33,9 @@ from typing import Any, Callable, Iterable, Iterator, List, Mapping, Optional, U
 
 from pydantic import BaseModel
 
-from nl2sql.common.logger import tenant_context, trace_context
 from nl2sql.events.bus import EventBus, Subscription
 from nl2sql.events.catalog import ResultSummaryData, RunFinished, RunStarted, UsageTotalsData
+from nl2sql.logger import tenant_context, trace_context
 from nl2sql_sdk.events import Event
 
 _current: contextvars.ContextVar[Optional["RunScope"]] = contextvars.ContextVar("nl2sql_run_scope", default=None)

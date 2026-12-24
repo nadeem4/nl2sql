@@ -27,11 +27,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional
 
 from nl2sql.api.types import IndexProgress
-from nl2sql.common.logger import get_logger
 from nl2sql.indexing.orchestrator import IndexingOrchestrator
+from nl2sql.logger import get_logger
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
 
 logger = get_logger("indexing_rebuild")
 

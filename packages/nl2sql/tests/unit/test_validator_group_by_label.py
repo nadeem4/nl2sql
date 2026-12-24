@@ -5,7 +5,7 @@ name. The validator (which has the retry edge) rejects it and says to add the ke
 """
 from types import SimpleNamespace
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.ast_planner.schemas import (
     ASTPlannerResponse, Expr, GroupByItem, PlanModel, SelectItem, TableRef,
 )

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from nl2sql.api import query_api
 from nl2sql.api.query_api import QueryAPI, QueryResult, result_from_state
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AnswerSynthesizerResponse
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.execution.contracts import ArtifactRef
@@ -167,7 +167,7 @@ def test_plan_only_status_when_no_artifact_and_no_errors():
 
 
 def test_result_carries_per_node_and_per_question_usage():
-    from nl2sql.services.callbacks.token_handler import QuestionUsage
+    from nl2sql.llm.usage import QuestionUsage
 
     usage = {
         "total": {"calls": 2, "input_tokens": 12900, "cached_input_tokens": 7680, "output_tokens": 350,

@@ -39,8 +39,8 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, 
 from langchain_core.callbacks import BaseCallbackHandler
 
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, result_from_state
-from nl2sql.common.errors import ErrorCode, RunWarning
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode, RunWarning
+from nl2sql.logger import get_logger
 from nl2sql.config import LLM
 from nl2sql.events.catalog import EvalCase as EvalCaseEvent
 from nl2sql.events.catalog import EvalFinished
@@ -56,13 +56,13 @@ from nl2sql.llm.prices import PRICES_CHECKED_ON, call_cost, price_for
 from nl2sql.llm.providers import LLM_AGENTS
 from nl2sql.pipeline.runtime import run_with_graph
 from nl2sql.policies import UserContext
-from nl2sql.services.callbacks.token_handler import QuestionUsage
+from nl2sql.llm.usage import QuestionUsage
 
 # Every row is compared, so the sample is never the thing that caps a result.
 _ALL_ROWS = 100_000
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
 
 logger = get_logger(__name__)
 

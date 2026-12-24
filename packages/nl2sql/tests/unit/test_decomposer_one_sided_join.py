@@ -18,7 +18,7 @@ import pytest
 
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql.aggregation.engines.polars_duckdb import PolarsDuckdbEngine
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.llm.wires import WIRES
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import DatasourceResolverResponse, ResolvedDatasource
 from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode

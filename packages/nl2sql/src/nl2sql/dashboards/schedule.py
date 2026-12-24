@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from nl2sql.common.errors import ErrorCode
 from nl2sql.dashboards.models import Dashboard, Schedule, ScheduleIdentity, Tile, TileRun
+from nl2sql.errors import ErrorCode
 from nl2sql.policies import UserContext
 
 ROLE_REMOVED = "SCHEDULE_ROLE_REMOVED"

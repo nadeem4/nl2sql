@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple, Union
 
-from nl2sql.common.logger import get_logger
+from nl2sql.logger import get_logger
 from nl2sql.runtime import Runtime
 
 if TYPE_CHECKING:
@@ -62,7 +62,7 @@ class FeedbackAPI:
                 note: Optional[str] = None) -> Tuple[Dict[str, Any], Optional["Proposal"], str]:
         """``record``, with the proposal it filed and, when it filed none, why (``skip_reason``'s word)."""
         from nl2sql.api.traces_api import TracesAPI
-        from nl2sql.common.errors import TraceNotFound
+        from nl2sql.errors import TraceNotFound
         from nl2sql.feedback import RATINGS
 
         if user_context is None:

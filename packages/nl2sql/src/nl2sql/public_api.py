@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from nl2sql.llm.override import LLMOverride
     from nl2sql.pipeline.pinned import SuppliedPlan
     from nl2sql.check import CheckReport
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.config import LLM, Config
     from nl2sql_sdk.events import Event
     from nl2sql.registry import Registry

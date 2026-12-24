@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
-from nl2sql.common.strict import StrictModel
+from nl2sql.strict import StrictModel
 
 # The type categories.
 ColumnKind = Literal["number", "text", "temporal", "boolean", "other"]

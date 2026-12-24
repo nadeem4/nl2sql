@@ -9,7 +9,7 @@ from nl2sql.execution.dag import (
 )
 from nl2sql.pipeline.state import GraphState
 from nl2sql_sdk.contracts import ResultFrame
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.storage.local import LocalResults
 from nl2sql.testing.runtime import fake_runtime

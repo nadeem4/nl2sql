@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 from pagila_snapshot import DS, pagila_snapshot, ref
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.schema_retriever.node import SchemaRetrieverNode
 from nl2sql.pipeline.state import SubgraphExecutionState
