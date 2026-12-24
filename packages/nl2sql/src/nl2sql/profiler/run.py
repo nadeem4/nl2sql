@@ -21,7 +21,7 @@ from nl2sql_sdk.protocols import ProfilingAdapterProtocol
 from nl2sql_sdk.schema import ColumnRef, SchemaSnapshot
 from nl2sql_sdk.stores import Proposal
 
-from nl2sql.common.errors import InvalidArgument
+from nl2sql.errors import InvalidArgument
 from nl2sql.knowledge.resolve import resolve_column, resolve_join, resolve_table, table_label
 from nl2sql.limits import Budget
 from nl2sql.profiler.drafts import ENRICHMENT_LLM_NAME, Drafted, draft_descriptions
@@ -31,7 +31,7 @@ from nl2sql.profiler.roles import find_roles
 from nl2sql.review.queue import propose, table_names
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.policies import UserContext
 
 
@@ -56,7 +56,7 @@ def _drafter(ctx: Any, max_cost_usd: Optional[float]) -> Drafter:
     """
     from nl2sql.evaluation.run import UnknownPriceError
     from nl2sql.llm.prices import price_for
-    from nl2sql.services.callbacks.token_handler import TokenUsageCallback
+    from nl2sql.llm.usage import TokenUsageCallback
 
     try:
         llm = ctx.llm_registry.get_llm(ENRICHMENT_LLM_NAME)

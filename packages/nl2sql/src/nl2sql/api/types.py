@@ -12,7 +12,7 @@ from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
 
 from pydantic import Field
 
-from nl2sql.common.strict import StrictModel
+from nl2sql.strict import StrictModel
 from nl2sql_sdk.discovery import Found
 
 

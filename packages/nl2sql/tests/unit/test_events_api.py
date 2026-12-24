@@ -20,9 +20,9 @@ from langgraph.graph import END, START, StateGraph
 
 from nl2sql.api.events_api import EventsAPI
 from nl2sql.api.query_api import QueryAPI
-from nl2sql.common.logger import TraceContextFilter
 from nl2sql.events import EventInfo, Subscription
 from nl2sql.events.catalog import AUDIT_EVENTS, CATALOG
+from nl2sql.logger import TraceContextFilter
 from nl2sql.pipeline import runtime
 from nl2sql.policies import UserContext
 from nl2sql.testing.runtime import fake_runtime

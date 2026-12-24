@@ -12,10 +12,10 @@ import uuid
 import pytest
 from langchain_core.prompts import ChatPromptTemplate
 
+from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.llm.wires import streaming_structured, structured
 from nl2sql.pipeline.events import RunEvents
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AggregatedResponse
-from nl2sql.services.callbacks.token_handler import TokenUsageCallback
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime
 

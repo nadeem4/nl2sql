@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from pydantic import BaseModel, Field
 
-from nl2sql.common.errors import ApprovalNotFound, NotAuthorized
+from nl2sql.errors import ApprovalNotFound, NotAuthorized
 from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.policies import UserContext
 

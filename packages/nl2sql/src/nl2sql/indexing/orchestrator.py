@@ -40,12 +40,12 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from uuid import uuid4
 
-from nl2sql.common.logger import get_logger
 from nl2sql.datasources.protocols import DatasourceAdapter
 from nl2sql.indexing.chunk_builder import SchemaChunkBuilder
 from nl2sql.indexing.curated import CuratedChunkBuilder, curated_hash, curated_section
 from nl2sql.indexing.models import BaseChunk
 from nl2sql.knowledge.merge import Knowledge
+from nl2sql.logger import get_logger
 from nl2sql.schema import SchemaSnapshot
 from nl2sql.schema.diff import diff_contracts
 from nl2sql.schema.drift import publish_drift

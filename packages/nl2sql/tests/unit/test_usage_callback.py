@@ -7,7 +7,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, Generation, LLMResult
 
-from nl2sql.services.callbacks.token_handler import TokenUsageCallback
+from nl2sql.llm.usage import TokenUsageCallback
 
 
 def _start(cb, node, run_id, model="gpt-4o"):

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from nl2sql.api.query_api import result_from_state
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.evaluation.suite import CHINOOK_SUITE_PATH, load_suite
 from nl2sql.explain import phrases
 from nl2sql.explain.models import TermUse

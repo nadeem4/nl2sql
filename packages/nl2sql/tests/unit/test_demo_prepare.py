@@ -100,7 +100,7 @@ def test_add_demo_needs_an_admin_when_a_caller_is_named(tmp_path, monkeypatch):
     policies = nl2sql.config.Policies(roles={"viewer": nl2sql.config.Role(description="read only")},
                                       admin_roles=["admin"])
     with _engine(tmp_path, policies=policies) as engine:
-        with pytest.raises(nl2sql.common.errors.NotAuthorized, match="Adding the demo needs one of the admin roles"):
+        with pytest.raises(nl2sql.errors.NotAuthorized, match="Adding the demo needs one of the admin roles"):
             engine.add_demo(user_context=UserContext(user_id="v", roles=["viewer"]))
         assert engine.datasources.list() == []
 
@@ -222,8 +222,8 @@ def test_add_demo_adds_the_verified_queries_and_a_glossary_copy_inside_the_proje
 @pytest.mark.parametrize("database", ["mine.db", "elsewhere/chinook.db"],
                          ids=["another_database", "same_file_name_elsewhere"])
 def test_add_demo_refuses_an_id_that_is_not_the_demos_database(tmp_path, monkeypatch, database):
-    from nl2sql.common.errors import DatasourceExists
     from nl2sql.config import Datasource
+    from nl2sql.errors import DatasourceExists
 
     _no_build(monkeypatch)
     mine = Datasource(id="chinook", type="sqlite", connection={"database": str(tmp_path / database)})

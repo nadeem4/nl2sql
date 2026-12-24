@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from typing import Any, ContextManager, Iterable, Iterator, List, Optional
 
-from nl2sql.common.errors import AnswerNotFound, DashboardNotFound, WorkspaceNotFound
 from nl2sql.dashboards.models import Dashboard, SavedAnswer, TileRun, Workspace
+from nl2sql.errors import AnswerNotFound, DashboardNotFound, WorkspaceNotFound
 from nl2sql.ownership import Owner, owned_by, owner_of
 
 _ANSWERS_LOCK_TTL_S = 30

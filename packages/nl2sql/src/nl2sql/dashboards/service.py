@@ -15,8 +15,8 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from nl2sql.config.curated import fill_question
-from nl2sql.common.cancellation import CancellationToken
-from nl2sql.common.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
+from nl2sql.cancellation import CancellationToken
+from nl2sql.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
 from nl2sql.chat import Conversation, ConversationStore
 from nl2sql.dashboards.edits import Applied, EditEnv, _title, apply_edits, plan_from_step
 from nl2sql.dashboards import filters as filtering

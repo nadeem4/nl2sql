@@ -4,7 +4,7 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional
 
 from langchain_core.runnables import Runnable, RunnableConfig
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.hooks import hooks_of
 from nl2sql.hooks.approval import ApprovalRequest
 from nl2sql.policies import UserContext

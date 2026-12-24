@@ -32,7 +32,7 @@ from typing import Any, List, Literal, Optional
 from langchain_core.callbacks import BaseCallbackHandler
 from pydantic import BaseModel
 
-from nl2sql.common.cancellation import CancellationToken
+from nl2sql.cancellation import CancellationToken
 
 Limit = Literal["max_cost_usd", "max_llm_calls"]
 
@@ -84,7 +84,7 @@ class Budget(BaseCallbackHandler):
     def __init__(self, *, max_llm_calls: Optional[int] = None, max_cost_usd: Optional[float] = None,
                  usage: Any = None, token: Optional[CancellationToken] = None,
                  setting: str = QUESTION_SETTING) -> None:
-        from nl2sql.services.callbacks.token_handler import TokenUsageCallback
+        from nl2sql.llm.usage import TokenUsageCallback
 
         self.max_llm_calls = max_llm_calls
         self.max_cost_usd = max_cost_usd

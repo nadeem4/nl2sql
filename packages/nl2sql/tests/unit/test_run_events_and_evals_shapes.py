@@ -16,8 +16,8 @@ from langchain_core.embeddings import DeterministicFakeEmbedding
 from pydantic import ValidationError
 
 from nl2sql import NL2SQL, Config, ConfigError, Embeddings, QueryResult, Registry, load_config
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.config import EvalsConfig, HookConfig, ObserverConfig
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.registry import GROUPS, INTERFACE_VERSIONS
 from nl2sql.testing.config import make_config
 

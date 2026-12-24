@@ -9,15 +9,15 @@ import pytest
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel
 
-from nl2sql.common.errors import ErrorCode
 from nl2sql.config import LLM, AgentLLM
+from nl2sql.errors import ErrorCode
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.failures import provider_error
 from nl2sql.llm.models import AgentConfig
 from nl2sql.llm.registry import agents_from_config
+from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.llm.wires import StructuredOutputError, streaming_structured, structured
 from nl2sql.secrets import SecretManager
-from nl2sql.services.callbacks.token_handler import TokenUsageCallback
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 PROMPT = ChatPromptTemplate.from_template("Which table holds {q}?")

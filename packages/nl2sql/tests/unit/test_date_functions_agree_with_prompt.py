@@ -11,7 +11,7 @@ gold plans call it), but only as a legacy name: nothing offers it to the model.
 from types import SimpleNamespace
 
 from nl2sql.policies import UserContext
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.pipeline.nodes.ast_planner.functions import (
     ALLOWED_FUNCTIONS,
     LEGACY_FUNCTIONS,

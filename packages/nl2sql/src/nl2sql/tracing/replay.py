@@ -36,7 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from nl2sql.common.cancellation import CancellationToken
+from nl2sql.cancellation import CancellationToken
 from nl2sql.testing.fake_llm import classify_request, completion
 from nl2sql.tracing.document import Limits, Redactor, cap
 from nl2sql.tracing.recorder import TraceRecorder, prompt_sha256

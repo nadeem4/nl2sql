@@ -18,10 +18,10 @@ from test_review_queue import ADMIN, ANALYST, ROLES
 
 from nl2sql import NL2SQL, CancellationToken, Embeddings, UserContext
 from nl2sql.api.query_api import QueryResult
-from nl2sql.common.cancellation import RunCancelled
-from nl2sql.common.errors import AnswerNotFound, InvalidArgument, NoTiles
+from nl2sql.cancellation import RunCancelled
 from nl2sql.dashboards.builder import TIME_RANGES, BuildReport, BuilderOptions, TileProposal
 from nl2sql.dashboards.models import AddSavedTile, AddVerifiedTile
+from nl2sql.errors import AnswerNotFound, InvalidArgument, NoTiles
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey
 from nl2sql.testing.config import make_config
@@ -226,7 +226,7 @@ def test_saved_answers_are_the_callers_own(engine):
 
 
 def test_a_datasource_that_is_not_indexed_says_so(tmp_path, server):
-    from nl2sql.common.errors import NotIndexed
+    from nl2sql.errors import NotIndexed
 
     with _engine(_project(tmp_path, server)) as fresh:
         with pytest.raises(NotIndexed):

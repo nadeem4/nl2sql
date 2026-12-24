@@ -16,7 +16,7 @@ from test_review_queue import ADMIN, ANALYST, _engine, _project
 from nl2sql import UserContext
 from nl2sql.dashboards.models import SavedAnswer
 from nl2sql.api.query_api import AnswerSource, QueryAPI, QueryResult, SubQueryResult
-from nl2sql.common.errors import (
+from nl2sql.errors import (
     AnswerLimitReached, AnswerNotFound, ConversationNotFound, NL2SQLError, NotSavable,
 )
 from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn

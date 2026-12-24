@@ -19,7 +19,7 @@ import pytest
 
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
 from nl2sql.api.query_api import result_from_state
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.execution.contracts import ExecutorResponse
 from nl2sql.execution.executor.sql_executor import SqlExecutorService
 from nl2sql.hooks import Allow

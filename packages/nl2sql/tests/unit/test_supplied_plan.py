@@ -19,7 +19,7 @@ from test_hook_points import ORDERS, SALARIES, _hooks
 from test_plan_cache import _plan, _sq, store  # noqa: F401
 from test_approval import ANA, DBA, NEEDS, _approval, _request, _runner
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.hooks import Allow, Deny, Modify
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer
@@ -427,5 +427,5 @@ def test_the_curated_route_ends_a_run_the_matcher_ended_with_an_error():
 
     assert curated_route(GraphState(user_query="q")) == "generated"
     assert curated_route(GraphState(user_query="q", errors=[
-        __import__("nl2sql.common.errors", fromlist=["PipelineError"]).PipelineError(
+        __import__("nl2sql.errors", fromlist=["PipelineError"]).PipelineError(
             node="curated_matcher", message="m", severity="ERROR", error_code=ErrorCode.INVALID_STATE)])) == "end"

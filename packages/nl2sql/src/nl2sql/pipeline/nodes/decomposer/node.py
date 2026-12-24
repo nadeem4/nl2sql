@@ -13,8 +13,8 @@ from nl2sql.aggregation.columns import (
     RIGHT_SUFFIX, ambiguous_columns, ambiguous_columns_message, combined_columns, input_order,
     missing_columns_message, post_op_columns, post_op_outputs, post_op_schema, resolve_key,
 )
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.logger import get_logger
 from nl2sql.runtime import Runtime
 from nl2sql.llm.failures import provider_error
 from nl2sql.llm.wires import structured

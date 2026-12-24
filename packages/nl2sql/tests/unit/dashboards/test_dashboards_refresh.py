@@ -17,9 +17,9 @@ from nl2sql import NL2SQL, SuppliedPlan, UserContext
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.api.results_api import ResultsAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
-from nl2sql.common.errors import DashboardNotFound, RunWarning
 from nl2sql.dashboards.models import ChartPlan, Dashboard, Tile, TileLayout, TileRun
 from nl2sql.dashboards.store import DashboardStore
+from nl2sql.errors import DashboardNotFound, RunWarning
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import Explanation, ExplainedStep
 from nl2sql.hooks.approval import Approval, ApprovalRequest, VerifiedRef

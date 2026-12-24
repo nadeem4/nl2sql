@@ -15,8 +15,8 @@ import subprocess
 from importlib import metadata
 from typing import Any, Dict, Iterable, Optional, Set
 
-from nl2sql.common.logger import get_logger
 from nl2sql.llm.request_key import current_api_keys
+from nl2sql.logger import get_logger
 from nl2sql.tracing.document import (
     TRACE_FORMAT_VERSION,
     Limits,

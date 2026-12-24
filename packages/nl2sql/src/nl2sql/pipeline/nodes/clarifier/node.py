@@ -31,9 +31,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.events import publish
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, PlanAlternative, PlanModel
 from nl2sql.pipeline.state import SubgraphExecutionState
 

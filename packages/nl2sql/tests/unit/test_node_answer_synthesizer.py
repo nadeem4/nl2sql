@@ -5,7 +5,7 @@ from nl2sql.pipeline.nodes.answer_synthesizer.node import AnswerSynthesizerNode
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AggregatedResponse
 from nl2sql.pipeline.nodes.aggregator.schemas import AggregatorResponse
 from nl2sql.pipeline.state import GraphState
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.testing.runtime import fake_runtime
 
 

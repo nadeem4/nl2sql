@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import List
 
-from nl2sql.common.errors import ErrorCode, PipelineError
+from nl2sql.errors import ErrorCode, PipelineError
 
 
 def latest_attempt(errors: List[PipelineError]) -> List[PipelineError]:

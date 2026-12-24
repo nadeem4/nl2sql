@@ -15,7 +15,7 @@ import pytest
 from index_helpers import Chunk, TestIndex  # same directory
 from test_retrieval_trace import BagEmbeddings  # same directory
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.indexing.chunk_builder import SchemaChunkBuilder, build_example_chunks
 from nl2sql.indexing.models import RouteCandidate
 from nl2sql.indexing.retrieval import ROUTE_SIGNALS, Retriever, fuse, shortlist

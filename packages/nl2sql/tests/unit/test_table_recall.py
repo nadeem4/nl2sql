@@ -18,7 +18,7 @@ from langchain_core.runnables import RunnableLambda
 from pagila_snapshot import DS, pagila_snapshot, ref
 
 from nl2sql.knowledge.merge import LoadedSource, merge
-from nl2sql.common.cancellation import RunCancelled
+from nl2sql.cancellation import RunCancelled
 from nl2sql.limits import LimitReached, RunStop
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery

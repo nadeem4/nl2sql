@@ -18,7 +18,7 @@ from nl2sql.runtime import Runtime
 if TYPE_CHECKING:
     from nl2sql import QueryResult
     from nl2sql.public_api import NL2SQL
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.hooks.approval import Approval
     from nl2sql.llm.override import LLMOverride
     from nl2sql_sdk.events import Event

@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from nl2sql.charts.choose import choose
 from nl2sql.charts.spec import ChartSpec, ColumnKind
-from nl2sql.common.errors import InvalidArgument, ScheduleTooFrequent, UnknownTile, WorkspaceNotFound
+from nl2sql.errors import InvalidArgument, ScheduleTooFrequent, UnknownTile, WorkspaceNotFound
 from nl2sql.config.models import ChartSettings
 from nl2sql.chat import Conversation, ToolStep
 from nl2sql.dashboards.models import (

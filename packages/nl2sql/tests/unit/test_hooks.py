@@ -13,7 +13,7 @@ from typing import ClassVar
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity
+from nl2sql.errors import ErrorCode, ErrorSeverity
 from nl2sql.events import EventBus, RunScope
 from nl2sql.hooks import (HOOK_POINTS, Allow, Deny, HookBinding, HookContext, HookPoint, HookRunner, Modify,
                           NeedsApproval, build_hook)

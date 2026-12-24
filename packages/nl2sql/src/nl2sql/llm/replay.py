@@ -26,7 +26,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import ConfigDict
 
-from nl2sql.common.errors import ReplayMiss
+from nl2sql.errors import ReplayMiss
 from nl2sql.testing.fake_llm import Rule
 
 # The markers each real prompt template puts in front of the user question (or,
@@ -219,7 +219,7 @@ class ReplayChatModel(BaseChatModel):
 
     An answer is found by the structured-output name (the schema's class name,
     ``plain`` for text) and the question the prompt carries. A call with no
-    recording raises :class:`~nl2sql.common.errors.ReplayMiss`. The answer
+    recording raises :class:`~nl2sql.errors.ReplayMiss`. The answer
     lands whole: nothing is streamed, and no token usage is reported.
     ``model`` is only the fallback label; the store's own model names the call.
     """

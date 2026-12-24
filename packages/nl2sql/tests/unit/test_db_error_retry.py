@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.execution.contracts import ExecutorRequest, ExecutorResponse
 from nl2sql.execution.executor.sql_executor import SqlExecutorService
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode

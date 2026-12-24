@@ -9,8 +9,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from nl2sql.charts.spec import ChartData, ChartSpec, ColumnKind, Encoding
 from nl2sql.charts.takeaway import takeaway
-from nl2sql.common.errors import ChartNotSupported
 from nl2sql.config import ChartSettings
+from nl2sql.errors import ChartNotSupported
 from nl2sql.pipeline.nodes.ast_planner.functions import AGGREGATE_FUNCTIONS, date_operation
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 

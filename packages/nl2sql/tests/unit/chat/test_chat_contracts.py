@@ -7,8 +7,8 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from nl2sql import ConfigError, Registry
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.config.models import AgentName
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.registry import GROUPS, INTERFACE_VERSIONS, RegistryError
 from nl2sql.testing.config import make_config
 

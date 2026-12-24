@@ -28,8 +28,8 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from sqlglot import expressions as exp
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, PlanModel, TableRef
 from nl2sql.pipeline.nodes.generator.node import GeneratorNode, SqlVisitor, _table
 from nl2sql_sdk.contracts import AdapterRequest

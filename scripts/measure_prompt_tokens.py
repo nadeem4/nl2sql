@@ -120,7 +120,7 @@ def render_planner(question: str, tables, today=None) -> Tuple[List, Dict]:
 
 def render_refiner(question: str, tables, today=None) -> Tuple[List, Dict]:
     """The refiner's prompt; ``today`` pins the run date (``settings.pipeline.today``)."""
-    from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
+    from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
     from nl2sql.pipeline.nodes.refiner.node import RefinerNode
     from nl2sql.pipeline.state import SubgraphExecutionState
 

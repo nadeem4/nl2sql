@@ -25,9 +25,9 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence
 
 from pydantic import BaseModel, Field, model_validator
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.hooks.approval import Approval, VerifiedRef, request_problem
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.dag import build_execution_dag
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery

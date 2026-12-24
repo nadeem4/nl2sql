@@ -27,14 +27,14 @@ from typing import TYPE_CHECKING, Any, Callable, FrozenSet, Literal, Optional, S
 
 from pydantic import ValidationError
 
-from nl2sql.common.context import current_conversation_id
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.logger import get_logger
 from nl2sql.config.models import HookConfig, HookPoint
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.events import publish
 from nl2sql.hooks import Allow, Deny, HookContext, Modify, NeedsApproval
 from nl2sql.hooks.approval import Approval, approval_problem
+from nl2sql.hooks.context import current_conversation_id
 from nl2sql.hooks.points import HOOK_POINTS
+from nl2sql.logger import get_logger
 
 if TYPE_CHECKING:
     from nl2sql.registry import Registry

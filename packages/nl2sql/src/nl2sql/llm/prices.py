@@ -8,7 +8,7 @@ exact name, and a model neither lists has no price, so its cost is null,
 never zero.
 
 The rates follow the engine's usage fields
-(``nl2sql.services.callbacks.token_handler``): ``cached_input`` (cache reads)
+(``nl2sql.llm.usage``): ``cached_input`` (cache reads)
 and ``cache_write`` are parts of ``input_tokens``; reasoning tokens are part
 of ``output_tokens`` and billed as output. OpenAI charges nothing extra to
 write its automatic prompt cache, so its ``cache_write`` is the input rate (it

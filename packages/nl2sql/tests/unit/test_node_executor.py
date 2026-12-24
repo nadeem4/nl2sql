@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.config import Datasource, Limits
 from nl2sql.datasources.registry import DatasourceRegistry
 from nl2sql.execution.contracts import ExecutorRequest, ExecutorResponse

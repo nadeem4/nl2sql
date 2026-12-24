@@ -346,7 +346,7 @@ def test_a_dag_that_cannot_be_built_ends_the_run_with_its_error():
     from unittest.mock import MagicMock, patch
 
     from nl2sql.api.query_api import result_from_state
-    from nl2sql.common.errors import ErrorCode
+    from nl2sql.errors import ErrorCode
     from nl2sql.pipeline.nodes.datasource_resolver.schemas import (
         DatasourceResolverResponse,
         ResolvedDatasource,

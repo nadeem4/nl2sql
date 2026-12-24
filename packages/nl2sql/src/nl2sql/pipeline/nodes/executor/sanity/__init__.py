@@ -18,8 +18,8 @@ from typing import Any, Callable, List, Optional
 
 import polars as pl
 
-from nl2sql.common.errors import ErrorCode, PipelineError
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ErrorCode, PipelineError
+from nl2sql.logger import get_logger
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel, TableRef
 
 from .fanout import check_fan_out

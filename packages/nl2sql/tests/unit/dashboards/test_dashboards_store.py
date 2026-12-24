@@ -15,7 +15,7 @@ import pytest
 from nl2sql import NL2SQL, UserContext
 from nl2sql.dashboards.facade import DashboardsAPI, WorkspacesAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
-from nl2sql.common.errors import (ChartNotSupported, DashboardNotFound, ScheduleTooFrequent, WorkspaceNotEmpty, WorkspaceNotFound)
+from nl2sql.errors import (ChartNotSupported, DashboardNotFound, ScheduleTooFrequent, WorkspaceNotEmpty, WorkspaceNotFound)
 from nl2sql.dashboards.models import (
     Arrange, ChartPlan, Dashboard, DashboardFilter, EDIT_KINDS, RemoveTile, RenameDashboard, RenameTile, Tile,
     TileArrangement, TileLayout, TileRun
@@ -566,7 +566,7 @@ def test_a_null_max_age_keeps_drafts(make):
 
 
 def test_dashboard_argument_errors_are_named_and_keep_valueerror(engine):
-    from nl2sql.common.errors import InvalidArgument, NL2SQLError, NotPinnable, UnknownFilter, UnknownTile
+    from nl2sql.errors import InvalidArgument, NL2SQLError, NotPinnable, UnknownFilter, UnknownTile
 
     seed(engine, "saved", status="saved")
     seed(engine, "empty", tiles=[])

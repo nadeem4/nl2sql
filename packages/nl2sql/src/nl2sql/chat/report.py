@@ -13,7 +13,7 @@ from importlib import metadata
 from typing import Any, List, Optional, Sequence
 
 from nl2sql import ResultNotFound
-from nl2sql.common.errors import InvalidArgument
+from nl2sql.errors import InvalidArgument
 from nl2sql.chat.models import Conversation, ToolStep, Turn
 
 ROW_LIMIT = 20

@@ -43,7 +43,7 @@ The environment is read only where an allow-list says (`READS_THE_ENVIRONMENT` i
 | `nl2sql/config/` | `NL2SQL_CONFIG`, and `${env:...}` references |
 | `nl2sql/llm/` | the provider key variables, from one table |
 | `nl2sql/secrets/providers/env.py` | the `env` secret provider |
-| `nl2sql/common/logger.py` | `NL2SQL_LOG_LEVEL`, `NL2SQL_LOG_FORMAT` |
+| `nl2sql/logger.py` | `NL2SQL_LOG_LEVEL`, `NL2SQL_LOG_FORMAT` |
 | `nl2sql/tracing/trace.py` | the trace redactor masks every value the environment holds |
 | `nl2sql_cli/commands/eval.py` | `CI`, so a `full` eval never runs in CI |
 | `nl2sql_cli/commands/launch.py` | `DATABASE_URL`, the one URL `nl2sql launch` offers as a candidate |

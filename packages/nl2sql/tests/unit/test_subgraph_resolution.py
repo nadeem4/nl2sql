@@ -1,7 +1,7 @@
 import pytest
 
-from nl2sql.common.errors import ErrorCode, ErrorSeverity, PipelineError
-from nl2sql.common.exceptions import NL2SQLError, PipelineExecutionError
+from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.pipeline.errors import NL2SQLError, PipelineExecutionError
 from nl2sql.pipeline.graph_utils import resolve_subgraph
 from nl2sql.execution.dag import (
     ExecutionDAG,

@@ -18,8 +18,8 @@ import pytest
 from langgraph.graph import END, START, StateGraph
 
 from nl2sql.api.query_api import QueryAPI, QueryResult
-from nl2sql.common.logger import TraceContextFilter
 from nl2sql.events import EventBus, RunScope, current_scope, publish
+from nl2sql.logger import TraceContextFilter
 from nl2sql.pipeline import runtime
 from nl2sql.policies import UserContext
 from nl2sql.testing.runtime import fake_runtime
@@ -320,7 +320,7 @@ def test_a_model_call_made_with_the_scopes_callbacks_counts_in_the_runs_usage(mo
 def test_scope_callbacks_hold_the_usage_collector_and_the_attached_handlers():
     from langchain_core.callbacks import BaseCallbackHandler
 
-    from nl2sql.services.callbacks.token_handler import TokenUsageCallback
+    from nl2sql.llm.usage import TokenUsageCallback
 
     class Extra(BaseCallbackHandler):
         pass
@@ -398,7 +398,7 @@ def test_attach_on_a_closed_scope_is_refused_and_subscribes_nothing():
 def test_run_finished_ignores_a_field_the_catalog_does_not_list():
     """A field added to ``UsageTotals`` or ``ResultSummary`` must not fail every run's ``run.finished``."""
     from nl2sql.execution.artifacts.results import ResultSummary
-    from nl2sql.services.callbacks.token_handler import UsageTotals
+    from nl2sql.llm.usage import UsageTotals
 
     class NewUsage(UsageTotals):
         a_new_counter: int = 7

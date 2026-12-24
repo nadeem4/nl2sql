@@ -8,8 +8,8 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from nl2sql_sdk import ConnectionModel, IndexScope
 
 from nl2sql_sdk.capabilities import DatasourceCapability
-from nl2sql.common.errors import ConnectionInvalid
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import ConnectionInvalid
+from nl2sql.logger import get_logger
 from nl2sql.datasources.protocols import DatasourceAdapter
 from nl2sql.registry import Registry
 from nl2sql.secrets import SecretManager

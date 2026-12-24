@@ -11,10 +11,10 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-from nl2sql.common.errors import DatasourceNotFound, NotAuthorized
+from nl2sql.errors import DatasourceNotFound, NotAuthorized
 
 if TYPE_CHECKING:
-    from nl2sql.common.cancellation import CancellationToken
+    from nl2sql.cancellation import CancellationToken
     from nl2sql.clarify.models import ClarificationChoice
     from nl2sql.knowledge.models import DatasourceKnowledgeView, KnowledgeSourceInfo
     from nl2sql.policies import UserContext

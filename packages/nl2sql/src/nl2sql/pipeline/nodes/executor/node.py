@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Dict, Any, List
 
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.logger import get_logger
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.hooks import hooks_of
 from nl2sql.hooks.runner import COST_HOOK

@@ -18,7 +18,7 @@ import pytest
 from test_plan_cache import _artifact, _executed
 
 from nl2sql.clarify.models import ClarificationRequest
-from nl2sql.common.errors import ErrorCode, ErrorSeverity
+from nl2sql.errors import ErrorCode, ErrorSeverity
 from nl2sql.events import EventBus, RunScope
 from nl2sql.explain.render import explain_plan
 from nl2sql.pipeline.graph_utils import build_scan_payload, wrap_subgraph
@@ -260,7 +260,7 @@ def test_clarification_requested_is_published(monkeypatch):
 def test_a_question_asked_back_ends_the_run_at_the_layer_router():
     from langgraph.graph import END
 
-    from nl2sql.common.errors import PipelineError
+    from nl2sql.errors import PipelineError
     from nl2sql.pipeline.routes import build_scan_layer_router
 
     from nl2sql.execution.dag import ExecutionDAG, LogicalNode
@@ -350,7 +350,7 @@ def test_public_run_query_takes_clarify():
 
 def _retrying_agent(monkeypatch):
     """Attempt 1 has no alternatives and its result is flagged JOIN_FAN_OUT; the re-plan reads "sales" two ways."""
-    from nl2sql.common.errors import PipelineError
+    from nl2sql.errors import PipelineError
     from nl2sql.pipeline.subgraphs.sql_agent import build_sql_agent_graph
 
     settings = {"pipeline": {"retries": {"max": 2, "base_delay_s": 0, "jitter_s": 0}}}
@@ -392,7 +392,7 @@ def test_no_question_after_an_executed_attempt(monkeypatch):
 
 
 def test_a_sub_query_that_asked_never_counts_as_succeeded():
-    from nl2sql.common.errors import PipelineError
+    from nl2sql.errors import PipelineError
     from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse
 
     asked = PipelineError(node="clarifier", message="m", severity=ErrorSeverity.INFO,

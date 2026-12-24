@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict
 
 from nl2sql import NL2SQL, Event, Registry, UserContext
 from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
-from nl2sql.common.errors import ApprovalNotFound
+from nl2sql.errors import ApprovalNotFound
 from nl2sql.chat.tools import ToolContext, ToolOutput
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.execution.artifacts.results import ResultSummary

@@ -6,7 +6,7 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer, PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery, ExpectedColumn
 from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.nodes.schema_retriever.schema import Table, Column
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.testing.runtime import fake_runtime
 
 

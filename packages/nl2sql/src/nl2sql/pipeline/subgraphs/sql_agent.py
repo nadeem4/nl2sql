@@ -2,8 +2,8 @@ from typing import Dict, Optional
 from langchain_core.runnables import Runnable, RunnableConfig
 from langgraph.graph import END, StateGraph
 
-from nl2sql.common.cancellation import CancellationToken
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.cancellation import CancellationToken
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
 from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
 from nl2sql.pipeline.nodes.schema_retriever import SchemaRetrieverNode

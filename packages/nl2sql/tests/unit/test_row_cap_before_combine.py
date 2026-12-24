@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 from langgraph.graph import END
 
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.storage.local import LocalResults
 from nl2sql.execution.contracts import ArtifactRef, ExecutorResponse

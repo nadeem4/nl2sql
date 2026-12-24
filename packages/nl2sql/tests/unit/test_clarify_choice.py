@@ -15,7 +15,7 @@ from test_clarifier import ANA, GROSS, INVOICED, QUESTION, _sq
 from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.clarify.choice import choice_problem, pinned_from_choice
 from nl2sql.clarify.models import ClarificationChoice, ClarificationOption, ClarificationRequest
-from nl2sql.common.errors import ErrorCode
+from nl2sql.errors import ErrorCode
 from nl2sql.explain.render import explain_plan
 from nl2sql.pipeline.pinned import PinnedSource
 from nl2sql.testing.runtime import fake_runtime
@@ -186,7 +186,7 @@ def test_chosen_plan_needing_cost_approval_round_trips():
     # one-sub-query decomposition and plan, and the approver's re-run (approvals alone) pins them as approved.
     from test_approval import ADMIN, NEEDS, _runner
 
-    from nl2sql.common.errors import ErrorSeverity, PipelineError
+    from nl2sql.errors import ErrorSeverity, PipelineError
     from nl2sql.hooks.approval import Approval
     from nl2sql.pipeline.graph_utils import _approval_requests
     from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse

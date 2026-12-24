@@ -13,7 +13,7 @@ import io
 import pytest
 from rich.console import Console
 
-from nl2sql.common.exceptions import NL2SQLError
+from nl2sql.errors import NL2SQLError
 from nl2sql_cli.common import decorators
 
 # A closing-tag-shaped sequence with no matching opening tag: rich raises

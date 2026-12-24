@@ -19,7 +19,7 @@ from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 from nl2sql.charts.spec import ChartData, ChartSpec
 from nl2sql.config import ConfigError
 from nl2sql.chat.runner import build_chat_tools
-from nl2sql.common.errors import ConversationNotFound
+from nl2sql.errors import ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultPage
 from nl2sql.explain.models import ExplainedStep, Explanation
 from nl2sql.policies import UserContext

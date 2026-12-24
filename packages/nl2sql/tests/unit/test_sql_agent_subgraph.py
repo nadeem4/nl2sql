@@ -4,7 +4,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse, PlanModel, TableRef, SelectItem, Expr
 from nl2sql.pipeline.nodes.validator.schemas import LogicalValidatorResponse
 from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
 from nl2sql.execution.contracts import ExecutorResponse
 from nl2sql.testing.runtime import fake_runtime
 

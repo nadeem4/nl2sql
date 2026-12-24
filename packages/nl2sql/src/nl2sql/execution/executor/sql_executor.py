@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Iterator, Optional
 
-from nl2sql.common.errors import PipelineError, ErrorSeverity, ErrorCode
-from nl2sql.common.logger import get_logger
+from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
+from nl2sql.logger import get_logger
 from nl2sql.execution.contracts import ExecutorRequest, ExecutorResponse
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql_sdk.capabilities import DatasourceCapability
