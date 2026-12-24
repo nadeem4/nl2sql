@@ -6527,8 +6527,9 @@ inspect one search of it, and measure schema drift.</p>
 </ul>
 <h2 id="key-modules">Key Modules</h2>
 <ul>
-<li><code>packages/nl2sql/src/nl2sql/api/indexing_api.py</code> (<code>IndexAPI</code>, internal)</li>
-<li><code>packages/nl2sql/src/nl2sql/api/types.py</code> (<code>IndexProgress</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/indexing/facade.py</code> (<code>IndexAPI</code>, internal)</li>
+<li><code>packages/nl2sql/src/nl2sql/indexing/models.py</code> (<code>IndexProgress</code>)</li>
+<li><code>packages/nl2sql/src/nl2sql/indexing/store.py</code> (the build lock)</li>
 <li><code>packages/nl2sql/src/nl2sql/indexing/rebuild.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/indexing/orchestrator.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/indexing/retrieval.py</code></li>
@@ -6537,6 +6538,7 @@ inspect one search of it, and measure schema drift.</p>
 <li><code>packages/nl2sql/src/nl2sql/indexing/chunk_builder.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/storage/sqlite.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/schema/drift.py</code>, <code>diff.py</code>, <code>impact.py</code> (schema drift)</li>
+<li><code>packages/nl2sql/src/nl2sql/schema/store.py</code> (<code>SnapshotStore</code>: the stored snapshots, versions and diffs)</li>
 </ul>
 <h2 id="public-surface">Public Surface</h2>
 <h3 id="indexbuild">index.build</h3>

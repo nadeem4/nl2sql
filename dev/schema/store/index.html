@@ -6732,10 +6732,11 @@ it. See <a href="../../how-it-works/indexing/#the-build-pointer-is-the-commit">I
 <li>Contracts and metadata: <code>packages/sdk/src/nl2sql_sdk/schema.py</code></li>
 <li>Fingerprinting: <code>packages/nl2sql/src/nl2sql/schema/fingerprint.py</code></li>
 <li>Diffs and drift: <code>packages/nl2sql/src/nl2sql/schema/diff.py</code>, <code>drift.py</code>, <code>impact.py</code></li>
+<li>The engine's one reader and writer of snapshots: <code>packages/nl2sql/src/nl2sql/schema/store.py</code></li>
 <li>The <code>StateStore</code> interface: <code>packages/sdk/src/nl2sql_sdk/stores.py</code></li>
 <li>The <code>sqlite</code> state store: <code>packages/nl2sql/src/nl2sql/storage/sqlite.py</code></li>
 <li>Which snapshots are kept: <code>packages/nl2sql/src/nl2sql/indexing/orchestrator.py</code></li>
-<li>The index lock: <code>packages/nl2sql/src/nl2sql/indexing/rebuild.py</code></li>
+<li>The index lock: <code>packages/nl2sql/src/nl2sql/indexing/store.py</code>, held by <code>rebuild.py</code></li>
 <li>Schema retriever: <code>packages/nl2sql/src/nl2sql/pipeline/nodes/schema_retriever/node.py</code></li>
 </ul>
 
