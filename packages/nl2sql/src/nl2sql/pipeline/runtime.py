@@ -33,8 +33,8 @@ from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.tracing.trace import write_run_trace
 
 if TYPE_CHECKING:
+    from nl2sql.approvals import Approval
     from nl2sql.events import RunScope
-    from nl2sql.hooks.approval import Approval
 
 # What a caller is told when the run ran out of time. It is returned in the
 # answer synthesizer's own shape, which is the only place `result_from_state`

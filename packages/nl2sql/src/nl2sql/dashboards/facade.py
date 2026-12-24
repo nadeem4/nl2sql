@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
-from nl2sql.approvals import Approvals
+from nl2sql.approvals import Approval, Approvals
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import ApprovalNotFound, NotIndexed
 from nl2sql.chat import Conversation
@@ -37,7 +37,6 @@ from nl2sql.dashboards.roles import Source
 from nl2sql.dashboards.service import Dashboards
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.dashboards.workspaces import Workspaces
-from nl2sql.hooks.approval import Approval
 from nl2sql.policies import UserContext
 from nl2sql.query import QueryResult
 from nl2sql.runtime import Runtime

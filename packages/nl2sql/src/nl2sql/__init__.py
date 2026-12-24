@@ -15,7 +15,8 @@ from .public_api import NL2SQL
 # import engine submodules.
 _EXPORTS = {
     "nl2sql.query.models": ("QueryResult", "AnswerSource", "SubQueryResult", "RowSample"),
-    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "IndexProgress", "Candidate", "ApiKey"),
+    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "IndexProgress", "Candidate"),
+    "nl2sql.policies.keys": ("ApiKey",),
     # Schema drift (engine.index.check, versions, diff).
     "nl2sql.schema.drift": ("DriftReport", "SchemaVersionInfo"),
     "nl2sql.schema.impact": ("DriftImpact",),
@@ -29,8 +30,7 @@ _EXPORTS = {
     "nl2sql_sdk.events": ("Event", "Observer"),
     "nl2sql.events.catalog": ("EventInfo",),
     "nl2sql.limits": ("RunStop",),
-    "nl2sql.hooks.approval": ("ApprovalRequest", "Approval", "VerifiedRef"),
-    "nl2sql.approvals.api": ("ApprovalRecord",),
+    "nl2sql.approvals.models": ("ApprovalRequest", "Approval", "VerifiedRef", "ApprovalRecord"),
     "nl2sql.pipeline.pinned": ("SuppliedPlan",),
     "nl2sql.errors": ("ErrorSeverity", "ErrorCode", "PipelineError", "RunWarning", "NL2SQLError",
                              "ConversationNotFound", "ConversationBusy", "DashboardNotFound", "WorkspaceNotFound",

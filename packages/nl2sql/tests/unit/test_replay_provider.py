@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 import nl2sql
 from nl2sql import ErrorCode, ReplayMiss
-from nl2sql.api.llm_api import LLMAPI
+from nl2sql.llm.facade import LLMAPI
 from nl2sql.llm.failures import classify_provider_error, provider_error
 from nl2sql.llm.providers import ResolvedAgent, describe_providers
 from nl2sql.llm.replay import REPLAY, Recording, ReplayProvider, ReplayStore

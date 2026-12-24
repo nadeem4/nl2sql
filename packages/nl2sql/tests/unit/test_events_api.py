@@ -18,7 +18,7 @@ from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from nl2sql.api.events_api import EventsAPI
+from nl2sql.events.facade import EventsAPI
 from nl2sql.events import EventInfo, Subscription
 from nl2sql.events.catalog import AUDIT_EVENTS, CATALOG
 from nl2sql.logger import TraceContextFilter

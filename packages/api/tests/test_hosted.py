@@ -146,7 +146,7 @@ def _record(user_context, **_):
     request = ApprovalRequest.build(question="Q?", asker=user_context, hook="h", datasource_id="d", sql="SELECT 1",
                                     reason="r", approver_roles=["boss"])
     from datetime import datetime, timezone
-    from nl2sql.approvals.api import ApprovalRecord
+    from nl2sql.approvals import ApprovalRecord
     now = datetime.now(timezone.utc)
     return [ApprovalRecord(id=request.id, status="pending", request=request, created_at=now, updated_at=now,
                            own=True)]

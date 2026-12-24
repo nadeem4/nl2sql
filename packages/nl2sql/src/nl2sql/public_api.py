@@ -12,28 +12,27 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, Optional, Sequence, Union
 
 if TYPE_CHECKING:
-    from nl2sql.api.api_keys_api import ApiKeysAPI
-    from nl2sql.approvals.api import Approvals
+    from nl2sql.approvals.facade import Approvals
     from nl2sql.chat.facade import ChatToolsAPI, ConversationsAPI
     from nl2sql.api.curated_api import CuratedAPI
     from nl2sql.dashboards.facade import AnswersAPI, DashboardsAPI, WorkspacesAPI
     from nl2sql.api.datasource_api import DatasourcesAPI
     from nl2sql.api.evals_api import EvalsAPI
-    from nl2sql.api.events_api import EventsAPI
     from nl2sql.api.feedback_api import FeedbackAPI
     from nl2sql.api.indexing_api import IndexAPI
     from nl2sql.api.knowledge_api import KnowledgeAPI
-    from nl2sql.api.llm_api import LLMAPI
-    from nl2sql.api.policy_api import PoliciesAPI
     from nl2sql.api.proposals_api import ProposalsAPI
     from nl2sql.query import QueryResult
     from nl2sql.query.facade import QueryAPI, ResultsAPI
-    from nl2sql.api.storage_api import StorageAPI
     from nl2sql.api.traces_api import TracesAPI
     from nl2sql.policies import UserContext
+    from nl2sql.policies.facade import ApiKeysAPI, PoliciesAPI
     from nl2sql.clarify.models import ClarificationChoice
-    from nl2sql.hooks.approval import Approval
+    from nl2sql.approvals import Approval
+    from nl2sql.events.facade import EventsAPI
+    from nl2sql.llm.facade import LLMAPI
     from nl2sql.llm.override import LLMOverride
+    from nl2sql.storage.facade import StorageAPI
     from nl2sql.pipeline.pinned import SuppliedPlan
     from nl2sql.check import CheckReport
     from nl2sql.cancellation import CancellationToken
@@ -128,14 +127,14 @@ class NL2SQL:
     @cached_property
     def llm(self) -> "LLMAPI":
         """The models the agents run on: ``list``, ``get``, ``providers``, ``replace``."""
-        from nl2sql.api.llm_api import LLMAPI
+        from nl2sql.llm.facade import LLMAPI
 
         return LLMAPI(self._runtime)
 
     @cached_property
     def policies(self) -> "PoliciesAPI":
         """Who may read what: ``roles``, ``allows``, ``allowed``, ``validate``."""
-        from nl2sql.api.policy_api import PoliciesAPI
+        from nl2sql.policies.facade import PoliciesAPI
 
         return PoliciesAPI(self._runtime)
 
@@ -163,7 +162,7 @@ class NL2SQL:
     @cached_property
     def storage(self) -> "StorageAPI":
         """Where the engine keeps its data, and retention: ``info``, ``purge``."""
-        from nl2sql.api.storage_api import StorageAPI
+        from nl2sql.storage.facade import StorageAPI
 
         return StorageAPI(self._runtime)
 
@@ -177,7 +176,7 @@ class NL2SQL:
     @cached_property
     def events(self) -> "EventsAPI":
         """The engine's events, every run's and the engine's own: ``subscribe``, ``catalog``."""
-        from nl2sql.api.events_api import EventsAPI
+        from nl2sql.events.facade import EventsAPI
 
         return EventsAPI(self._runtime)
 
@@ -201,7 +200,7 @@ class NL2SQL:
         """Stored approval requests and their grants: ``list``, ``grant``, ``deny``. A ``needs_approval`` run stores
         its requests; an approver grants one by id, and the asker's re-run (``run_query``, ``stream_query``,
         ``conversations.retry``, ``dashboards.refresh``) names the id in ``approvals``."""
-        from nl2sql.approvals.api import Approvals
+        from nl2sql.approvals.facade import Approvals
 
         return Approvals(self._runtime)
 
@@ -255,7 +254,7 @@ class NL2SQL:
     @cached_property
     def api_keys(self) -> "ApiKeysAPI":
         """Bearer keys for MCP over HTTP: ``create``, ``list``, ``revoke``, ``verify``."""
-        from nl2sql.api.api_keys_api import ApiKeysAPI
+        from nl2sql.policies.facade import ApiKeysAPI
 
         return ApiKeysAPI(self._runtime)
 
@@ -454,7 +453,9 @@ class NL2SQL:
         Schema snapshots and feedback stay. The next run of each question calls the planner.
         """
         self._ensure_open()
-        return self._runtime.state.clear_plans()
+        from nl2sql.pipeline.plan_cache import PlanCache
+
+        return PlanCache(self._runtime.state).clear()
 
 
 def _demo_llm() -> "LLM":

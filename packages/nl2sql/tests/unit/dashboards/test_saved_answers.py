@@ -18,11 +18,11 @@ from nl2sql.dashboards.models import SavedAnswer
 from nl2sql.errors import (
     AnswerLimitReached, AnswerNotFound, ConversationNotFound, NL2SQLError, NotSavable,
 )
+from nl2sql.approvals import VerifiedRef
 from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
 from nl2sql.chat.store import ConversationStore
 from nl2sql.dashboards.models import StepRef
 from nl2sql.execution.artifacts.results import ResultOwner
-from nl2sql.hooks.approval import VerifiedRef
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
 from nl2sql.query import AnswerSource, QueryAPI, QueryResult, SubQueryResult

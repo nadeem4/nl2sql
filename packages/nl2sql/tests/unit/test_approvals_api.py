@@ -5,10 +5,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from nl2sql.approvals.api import Approvals
+from nl2sql.approvals import Approval, ApprovalRequest, Approvals
 from nl2sql.errors import ApprovalNotFound, ErrorCode, ErrorSeverity, NotAuthorized, PipelineError
 from nl2sql.hooks import HookBinding, HookRunner
-from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.pipeline.state import GraphState
 from nl2sql.policies import UserContext
 from nl2sql.storage.sqlite import SqliteState
@@ -215,7 +214,7 @@ def test_an_expired_request_becomes_pending_again_when_the_run_asks_again(approv
 def test_grants_are_purged(state):
     from types import SimpleNamespace
 
-    from nl2sql.api.storage_api import StorageAPI
+    from nl2sql.storage.facade import StorageAPI
 
     ctx = fake_runtime(state=state, hooks=_runner())
     ctx.results = SimpleNamespace()  # no max_age_days: not purged

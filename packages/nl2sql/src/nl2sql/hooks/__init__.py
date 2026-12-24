@@ -17,9 +17,9 @@ from typing import Any, ClassVar, Dict, List, Literal, Optional, Protocol, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nl2sql.approvals import Approval
 from nl2sql.config.models import HookPoint
 from nl2sql.execution.artifacts.results import ResultSummary
-from nl2sql.hooks.approval import Approval
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql_sdk.policy import UserContext

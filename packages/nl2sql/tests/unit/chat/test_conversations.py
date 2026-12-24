@@ -17,13 +17,13 @@ import openai
 import pytest
 
 from nl2sql import NL2SQL, UserContext
+from nl2sql.approvals import Approval, ApprovalRequest
 from nl2sql.cancellation import CancellationToken
 from nl2sql.chat.agent import ConversationAgent
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.errors import ConversationBusy, ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
-from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.query import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule

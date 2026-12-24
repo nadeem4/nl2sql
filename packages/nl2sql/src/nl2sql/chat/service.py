@@ -20,6 +20,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Unio
 from nl2sql.clarify import ClarificationChoice, ClarificationRequest
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import ConversationBusy, DashboardNotFound, ErrorCode, InvalidArgument
+from nl2sql.approvals import Approval
 from nl2sql.chat.agent import (
     ConversationAgent, block, check_call, checked_step, dashboard_view, ASK_SPEC, AskArgs,
 )
@@ -30,7 +31,6 @@ from nl2sql.chat.runner import ChatToolRunner
 from nl2sql.dashboards import DashboardStore
 from nl2sql.events import STREAM_EVENTS, RunScope
 from nl2sql.events.catalog import ChatToolCalled, ConversationStarted, ConversationStep, ConversationTurn
-from nl2sql.hooks.approval import Approval
 from nl2sql.hooks.context import current_conversation_id
 from nl2sql.limits import Budget, LimitReached
 from nl2sql.llm.failures import classify_provider_error

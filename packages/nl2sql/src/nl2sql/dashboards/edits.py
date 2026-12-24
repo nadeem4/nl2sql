@@ -16,12 +16,12 @@ from nl2sql.charts import ChartSpec, ColumnKind, choose_chart
 from nl2sql.errors import InvalidArgument, ScheduleTooFrequent, UnknownTile, WorkspaceNotFound
 from nl2sql.config.models import ChartSettings
 from nl2sql.chat import Conversation, ToolStep
+from nl2sql.approvals import VerifiedRef
 from nl2sql.dashboards.models import (
     GRID_COLUMNS, AddSavedTile, AddTile, AddVerifiedTile, Arrange, ChartChoice, ChartPlan, Dashboard, DashboardEdit,
     MoveDashboard, RemoveTile, RenameDashboard, RenameTile, ReplacePlan, Schedule, ScheduleIdentity, SetFilters,
     SetSchedule, SetTileChart, StepRef, Tile, TileLayout, TileRun,
 )
-from nl2sql.hooks.approval import VerifiedRef
 
 
 @dataclass

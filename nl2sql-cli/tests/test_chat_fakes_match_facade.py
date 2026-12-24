@@ -10,7 +10,7 @@ from chat_fakes import FakeConversations, FakeEngine
 REAL = {
     "conversations": ("nl2sql.chat.facade", "ConversationsAPI"),
     "results": ("nl2sql.query.facade", "ResultsAPI"),
-    "approvals": ("nl2sql.approvals.api", "Approvals"),
+    "approvals": ("nl2sql.approvals.facade", "Approvals"),
     "knowledge": ("nl2sql.api.knowledge_api", "KnowledgeAPI"),
     "datasources": ("nl2sql.api.datasource_api", "DatasourcesAPI"),
 }

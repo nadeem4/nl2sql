@@ -2,8 +2,8 @@
 
 Over HTTP the approver and the asker are two callers at different times, so the engine keeps each
 ``ApprovalRequest`` (pending) from the run that raised it, an approver grants or denies it by id, and the asker's
-re-run names the id. A granted id becomes the ``Approval`` the engine already checks (``hooks.approval``), so
-checks are unchanged. The documents live in the state store (``put_approval`` and friends); a request and
+re-run names the id. A granted id becomes the ``Approval`` the engine already checks (``approvals.models``), so
+checks are unchanged. The documents live in the state store (``approvals.store``); a request and
 its grant expire ``settings.approvals.max_age_hours`` after their last change, and ``engine.storage.purge()``
 deletes them.
 """
@@ -12,28 +12,10 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
-from pydantic import BaseModel, Field
-
+from nl2sql.approvals.models import Approval, ApprovalRecord, ApprovalRequest
+from nl2sql.approvals.store import ApprovalStore
 from nl2sql.errors import ApprovalNotFound, NotAuthorized
-from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.policies import UserContext
-
-
-class ApprovalRecord(BaseModel):
-    """One stored request: ``status`` is ``pending``, ``granted`` or ``denied``; ``id`` is the request's id."""
-
-    id: str
-    status: str
-    request: ApprovalRequest
-    created_at: datetime
-    updated_at: datetime
-    decided_by: Optional[str] = None
-    # Who granted, with the roles they held then: the engine's own record, never shown to callers.
-    approver: Optional[UserContext] = Field(default=None, exclude=True)
-    reason: Optional[str] = None  # why it was denied
-    # Whether the caller asked it: set on the way out by ``list``, ``grant`` and ``deny`` (the same test ``list`` uses
-    # to show a caller their own requests), so a page never compares user ids itself. Never stored.
-    own: bool = False
 
 
 class Approvals:
@@ -41,21 +23,21 @@ class Approvals:
 
     def __init__(self, ctx: Any):
         self._ctx = ctx
+        self._store = ApprovalStore(ctx.state)
 
     # -- the run's side ------------------------------------------------------------
 
     def submit(self, requests: Sequence[ApprovalRequest]) -> None:
         """Store a ``needs_approval`` run's requests as pending. A request already stored is left as it is, unless
         it has expired, which makes it pending again. Nobody calls this but the run."""
-        state = self._ctx.state
         now = _now()
         for request in requests:
-            existing = state.get_approval(request.id)
+            existing = self._store.get(request.id)
             if existing is not None and not self._expired(existing):
                 continue
-            state.put_approval({"id": request.id, "status": "pending", "created_at": now.isoformat(),
-                                "updated_at": now.isoformat(), "request": request.model_dump(mode="json"),
-                                "decided_by": None, "approver": None, "reason": None})
+            self._store.put({"id": request.id, "status": "pending", "created_at": now.isoformat(),
+                             "updated_at": now.isoformat(), "request": request.model_dump(mode="json"),
+                             "decided_by": None, "approver": None, "reason": None})
 
     def resolve(self, items: Sequence[Union[Approval, str]], *, user: Optional[UserContext],
                 ) -> Tuple[List[Approval], Optional[str]]:
@@ -66,7 +48,7 @@ class Approvals:
             if isinstance(item, Approval):
                 resolved.append(item)
                 continue
-            doc = self._ctx.state.get_approval(item)
+            doc = self._store.get(item)
             if doc is None:
                 return [], f"There is no approval request '{item}'."
             if user is not None and doc["request"].get("asker_tenant_id") != user.tenant_id                     or user is None and doc["request"].get("asker_tenant_id") is not None:
@@ -86,7 +68,7 @@ class Approvals:
     def list(self, *, user_context: UserContext, status: Optional[str] = "pending") -> List[ApprovalRecord]:
         """The stored requests with ``status`` (all when None), newest first: those the caller's roles may approve,
         and the caller's own."""
-        records = [_record(doc) for doc in self._ctx.state.list_approvals(status) if not self._expired(doc)]
+        records = [_record(doc) for doc in self._store.list(status) if not self._expired(doc)]
         return [self._for(r, user_context) for r in records if self._visible(r, user_context)]
 
     def grant(self, request_id: str, *, by: UserContext) -> ApprovalRecord:
@@ -96,7 +78,7 @@ class Approvals:
         decided = self._decide(request_id, "granted", by)
         if decided["status"] == "granted" and not decided.get("approver"):
             decided = {**decided, "approver": by.model_dump(mode="json"), "decided_by": by.user_id}
-            self._ctx.state.put_approval(decided)
+            self._store.put(decided)
         return self._for(_record(decided), by)
 
     def deny(self, request_id: str, *, by: UserContext, reason: Optional[str] = None) -> ApprovalRecord:
@@ -106,13 +88,13 @@ class Approvals:
         if decided["status"] == "denied" and decided.get("decided_by") == by.user_id and reason is not None \
                 and decided.get("reason") is None:
             decided = {**decided, "reason": reason}
-            self._ctx.state.put_approval(decided)
+            self._store.put(decided)
         return self._for(_record(decided), by)
 
     # -- internals -----------------------------------------------------------------
 
     def _decide(self, request_id: str, status: str, by: UserContext) -> Dict[str, Any]:
-        decided = self._ctx.state.decide_approval(request_id, status, by=by.user_id)
+        decided = self._store.decide(request_id, status, by=by.user_id)
         if decided is None:  # purged between the check and the decision
             raise ApprovalNotFound(f"There is no approval request '{request_id}'.")
         return decided
@@ -121,7 +103,7 @@ class Approvals:
         return self._ctx.hooks.approver_roles(request.hook)
 
     def _approvable(self, request_id: str, by: UserContext) -> None:
-        doc = self._ctx.state.get_approval(request_id)
+        doc = self._store.get(request_id)
         request = ApprovalRequest.model_validate(doc["request"]) if doc else None
         if doc is None or self._expired(doc) or request.asker_tenant_id != by.tenant_id:
             # Another tenant's request is not found, never "not authorized": its existence is not told.

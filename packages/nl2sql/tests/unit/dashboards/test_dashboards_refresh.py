@@ -14,13 +14,13 @@ from typing import Any, Callable, Dict, List
 import pytest
 
 from nl2sql import NL2SQL, SuppliedPlan, UserContext
+from nl2sql.approvals import Approval, ApprovalRequest, VerifiedRef
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.dashboards.models import ChartPlan, Dashboard, Tile, TileLayout, TileRun
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.errors import DashboardNotFound, RunWarning
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import Explanation, ExplainedStep
-from nl2sql.hooks.approval import Approval, ApprovalRequest, VerifiedRef
 from nl2sql.limits import RunStop
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery

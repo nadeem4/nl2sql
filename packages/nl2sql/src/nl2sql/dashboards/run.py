@@ -13,6 +13,7 @@ from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
+from nl2sql.approvals import Approval
 from nl2sql.cancellation import CancellationToken, RunCancelled
 from nl2sql.charts import ChartSpec, ColumnKind
 from nl2sql.dashboards.filters import Active, plain, supply, values_plan
@@ -20,7 +21,6 @@ from nl2sql.dashboards.models import Dashboard, DashboardFilter, DashboardRun, T
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.errors import ErrorCode, NL2SQLError
 from nl2sql.events.catalog import DashboardRefreshed
-from nl2sql.hooks.approval import Approval
 from nl2sql.limits import describe
 from nl2sql.policies import UserContext
 from nl2sql.query import QueryAPI, QueryResult, ResultsAPI

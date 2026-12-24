@@ -186,8 +186,8 @@ def test_chosen_plan_needing_cost_approval_round_trips():
     # one-sub-query decomposition and plan, and the approver's re-run (approvals alone) pins them as approved.
     from test_approval import ADMIN, NEEDS, _runner
 
+    from nl2sql.approvals import Approval
     from nl2sql.errors import ErrorSeverity, PipelineError
-    from nl2sql.hooks.approval import Approval
     from nl2sql.pipeline.graph_utils import _approval_requests
     from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
     from nl2sql.pipeline.pinned import pinned_from_approvals

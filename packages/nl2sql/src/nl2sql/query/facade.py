@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional, List, Dict, Any, Iterable, Iterator, Sequence, Tuple, Union
 
+from nl2sql.approvals import Approval, Approvals
 from nl2sql.runtime import Runtime
 from nl2sql.pipeline.runtime import run_with_graph, usage_prices
 from nl2sql.policies import UserContext
@@ -20,9 +21,7 @@ from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.events import STREAM_EVENTS, RunScope
 from nl2sql_sdk.events import Event
-from nl2sql.approvals.api import Approvals
 from nl2sql.hooks import hooks_of
-from nl2sql.hooks.approval import Approval
 from nl2sql.limits import Budget
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import RequestLLMs, use_llm_override, use_request_llms

@@ -4,6 +4,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
 
+from nl2sql.approvals import ApprovalStore
+from nl2sql.chat import ConversationStore
+from nl2sql.dashboards import DashboardStore
 from nl2sql.observers.audit import AuditObserver
 from nl2sql.runtime import Runtime
 
@@ -67,13 +70,13 @@ class StorageAPI:
                 counts[slot] = store.purge(now - timedelta(days=days))
         counts["proposals"] = self._ctx.state.purge_proposals(
             now - timedelta(days=self._ctx.settings.review.max_age_days))
-        counts["approvals"] = self._ctx.state.purge_approvals(
+        counts["approvals"] = ApprovalStore(self._ctx.state).purge(
             now - timedelta(hours=self._ctx.settings.approvals.max_age_hours))
         days = self._ctx.config.conversations.max_age_days
         if days is not None:
             cutoff = now - timedelta(days=days)
-            counts["conversations"] = self._ctx.state.purge_conversations(cutoff)
-            counts["dashboards"] = self._ctx.state.purge_dashboards(cutoff)
+            counts["conversations"] = ConversationStore(self._ctx.state).purge(cutoff)
+            counts["dashboards"] = DashboardStore(self._ctx.state).purge(cutoff)
         audits = [o for o in getattr(self._ctx, "observers", ()) if isinstance(o, AuditObserver)]
         if audits:
             counts["audit"] = sum(audit.purge(now) for audit in audits)
