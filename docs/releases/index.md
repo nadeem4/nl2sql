@@ -4,6 +4,7 @@ What each release is for, in plain words. The full list of commits is in
 [`CHANGELOG.md`](https://github.com/nadeem4/nl2sql/blob/main/CHANGELOG.md).
 How a release is cut is in [Releasing](../contribute/releasing.md).
 
+- [0.11.0](0.11.0.md): the demo answers every guided question with no key, a clearer chat page, dashboards that fill and fit, `nl2sql serve`, and a fresh install that works again.
 - [0.10.0](0.10.0.md): the apps: a React web app in `nl2sql-api`, the full v1 REST API, saved answers and a guided dashboard builder, `nl2sql chat`, and the CLI in its own `nl2sql-cli` package.
 - [0.9.1](0.9.1.md): better answers on large schemas: model-picked tables, joins across partitioned tables, date differences, split questions in the shape asked, and a fairer eval scorer.
 - [0.9.0](0.9.0.md): Wave C: model-led conversations with chat tools, automatic charts and diagrams, dashboards in workspaces with token-free refresh, `nl2sql launch`, and MCP over HTTP with API keys.
