@@ -46,9 +46,7 @@ from nl2sql.indexing.curated import CuratedChunkBuilder, curated_hash, curated_s
 from nl2sql.indexing.models import BaseChunk
 from nl2sql.knowledge.merge import Knowledge
 from nl2sql.logger import get_logger
-from nl2sql.schema import SchemaSnapshot
-from nl2sql.schema.diff import diff_contracts
-from nl2sql.schema.drift import publish_drift
+from nl2sql.schema import SchemaSnapshot, SnapshotStore, diff_contracts, publish_drift
 from nl2sql_sdk.knowledge import DatasourceKnowledge
 from nl2sql_sdk.schema import IndexIssue, SchemaContract
 from nl2sql_sdk.stores import BuildPointer, Entry, Filter
@@ -82,7 +80,7 @@ class IndexingOrchestrator:
         self.namespace = ctx.namespace
         self.dimension = ctx.embedding_info.dimension
         self.embeddings = ctx.embedder
-        self.state = ctx.state
+        self.snapshots = SnapshotStore(ctx.state)
         self.max_versions = ctx.settings.schema_.max_versions
         self.ds_registry = ctx.ds_registry
         # A build runs outside any question, so its events go on the engine's bus.
@@ -114,7 +112,7 @@ class IndexingOrchestrator:
             schema_snapshot = schema_snapshot.model_copy(update={"metadata": metadata})
 
         # Stored first, read by nothing until the pointer names it.
-        schema_version = self.state.put_snapshot(schema_snapshot)
+        schema_version = self.snapshots.put(schema_snapshot)
 
         # Verified queries and knowledge go in the same build: a build replaces
         # every entry of its datasource, so entries written on their own would
@@ -192,13 +190,13 @@ class IndexingOrchestrator:
         if replaced == schema_version:
             return
         try:
-            old = self.state.get_snapshot(datasource_id, replaced)
+            old = self.snapshots.get(datasource_id, replaced)
             if old is None:
                 return
             diff = diff_contracts(old.contract, contract, from_version=replaced, to_version=schema_version)
             if diff.is_empty():
                 return
-            self.state.put_schema_diff(diff)
+            self.snapshots.put_diff(diff)
             publish_drift(self._ctx, diff, "build")
         except Exception as exc:
             logger.warning(f"Could not record the schema diff of {datasource_id} ({replaced} to "
@@ -215,10 +213,10 @@ class IndexingOrchestrator:
         try:
             keep = {pointer.schema_version for namespace in self.index.namespaces()
                     for ds_id, pointer in self.index.pointers(namespace).items() if ds_id == datasource_id}
-            keep.update(self.state.list_versions(datasource_id)[:self.max_versions])
+            keep.update(self.snapshots.versions(datasource_id)[:self.max_versions])
             if replaced:
                 keep.add(replaced)
-            self.state.keep_snapshots(datasource_id, keep)
+            self.snapshots.keep(datasource_id, keep)
         except Exception as exc:
             logger.warning(f"Could not delete the old schema snapshots of {datasource_id}: {exc}")
 
@@ -242,7 +240,7 @@ class IndexingOrchestrator:
                 f"Datasource '{datasource_id}' has no index entries to keep; "
                 f"run `nl2sql index --datasource {datasource_id}` first."
             )
-        snapshot = self.state.get_snapshot(datasource_id, live.schema_version)
+        snapshot = self.snapshots.get(datasource_id, live.schema_version)
         if snapshot is None:
             raise LookupError(
                 f"The schema snapshot {live.schema_version} of '{datasource_id}' is no longer stored; "

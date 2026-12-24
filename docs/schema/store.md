@@ -185,8 +185,9 @@ See `../how-it-works/indexing.md` for retrieval stages, chunk types, and vector 
 - Contracts and metadata: `packages/sdk/src/nl2sql_sdk/schema.py`
 - Fingerprinting: `packages/nl2sql/src/nl2sql/schema/fingerprint.py`
 - Diffs and drift: `packages/nl2sql/src/nl2sql/schema/diff.py`, `drift.py`, `impact.py`
+- The engine's one reader and writer of snapshots: `packages/nl2sql/src/nl2sql/schema/store.py`
 - The `StateStore` interface: `packages/sdk/src/nl2sql_sdk/stores.py`
 - The `sqlite` state store: `packages/nl2sql/src/nl2sql/storage/sqlite.py`
 - Which snapshots are kept: `packages/nl2sql/src/nl2sql/indexing/orchestrator.py`
-- The index lock: `packages/nl2sql/src/nl2sql/indexing/rebuild.py`
+- The index lock: `packages/nl2sql/src/nl2sql/indexing/store.py`, held by `rebuild.py`
 - Schema retriever: `packages/nl2sql/src/nl2sql/pipeline/nodes/schema_retriever/node.py`

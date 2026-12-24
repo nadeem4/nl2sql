@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 from nl2sql.errors import DatasourceNotFound, NotAuthorized
+from nl2sql.knowledge.scope import require_caller
 
 if TYPE_CHECKING:
     from nl2sql.cancellation import CancellationToken
@@ -23,16 +24,6 @@ if TYPE_CHECKING:
 
 
 HIDDEN_ERROR = "The last reload failed; the previous knowledge is still in use. An admin can see why."
-
-
-def _caller(user_context: Any) -> "UserContext":
-    """The caller, required: there is no default view."""
-    from nl2sql.policies import UserContext
-
-    if not isinstance(user_context, UserContext):
-        raise TypeError("user_context is required: pass the caller's UserContext. There is no default caller; "
-                        "an admin is a caller with an admin role.")
-    return user_context
 
 
 class KnowledgeAPI:
@@ -55,7 +46,7 @@ class KnowledgeAPI:
         from nl2sql.knowledge.models import KnowledgeSourceInfo
         from nl2sql.knowledge.scope import deny_names, visible
 
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         knowledge = self._ctx.knowledge
         may_reload = self._may_reload(caller)
         reached: Dict[str, Any] = {}
@@ -93,7 +84,7 @@ class KnowledgeAPI:
             TypeError: ``user_context`` is not a ``UserContext``: there is no default caller.
             DatasourceNotFound: ``datasource_id`` is not configured (a ``ValueError``).
         """
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         views = []
         for ds_id in self._ids([datasource_id] if datasource_id is not None else None):
             view = self._view(ds_id, caller)
@@ -119,7 +110,7 @@ class KnowledgeAPI:
         from nl2sql.knowledge.yaml_source import canonical_yaml
         from nl2sql_sdk.knowledge import Glossary
 
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         knowledge = self._ctx.knowledge
         datasources = {}
         for ds_id in self._ids(datasource_ids):
@@ -150,7 +141,7 @@ class KnowledgeAPI:
             TypeError: ``user_context`` is not a ``UserContext``.
             NotAuthorized: the caller holds no admin role (a ``PermissionError``).
         """
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         policies = self._ctx.config.policies
         if not self._may_reload(caller):
             raise NotAuthorized(f"Reloading the knowledge needs one of the admin roles "
@@ -190,7 +181,7 @@ class KnowledgeAPI:
         """
         from nl2sql.profiler.run import profile
 
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         return profile(self._ctx, self._ids(datasource_ids), caller, draft=draft, max_cost_usd=max_cost_usd,
                        on_datasource=on_datasource, cancellation_token=cancellation_token)
 
@@ -213,7 +204,7 @@ class KnowledgeAPI:
         from nl2sql.review.models import ReviewError, ReviewErrorCode
         from nl2sql.review.queue import propose, visible
 
-        caller = _caller(user_context)
+        caller = require_caller(user_context)
         proposal = choice_proposal(self._ctx, choice, caller, term)
         if not visible(self._ctx, caller, proposal):
             raise ReviewError(ReviewErrorCode.NOT_FOUND, "That clarification is not one this caller's scope reaches.")

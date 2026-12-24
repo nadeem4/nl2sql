@@ -18,17 +18,30 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from nl2sql_sdk.knowledge import DatasourceKnowledge
 from nl2sql_sdk.schema import SchemaSnapshot
 
 from nl2sql.knowledge.resolve import resolve_table
 
+if TYPE_CHECKING:
+    from nl2sql.policies import UserContext
+
 logger = logging.getLogger(__name__)
 
 # Whether a caller may read ``(schema, table)``: a ``Scope``'s ``allows``.
 Allows = Callable[[Optional[str], str], bool]
+
+
+def require_caller(user_context: Any) -> "UserContext":
+    """The caller, required: there is no default view."""
+    from nl2sql.policies import UserContext
+
+    if not isinstance(user_context, UserContext):
+        raise TypeError("user_context is required: pass the caller's UserContext. There is no default caller; "
+                        "an admin is a caller with an admin role.")
+    return user_context
 
 
 def denied_table_names(snapshot: SchemaSnapshot, allows: Allows) -> Set[str]:

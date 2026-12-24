@@ -31,6 +31,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from nl2sql.logger import get_logger
+from nl2sql.schema import SnapshotStore
 from nl2sql_sdk.stores import Filter
 
 logger = get_logger(__name__)
@@ -167,7 +168,7 @@ def index_health(
         pointer = pointers.get(ds_id)
         if pointer is None or state is None:
             return None
-        return state.get_snapshot(ds_id, pointer.schema_version)
+        return SnapshotStore(state).get(ds_id, pointer.schema_version)
 
     for ds in datasources:
         if ds.entries == 0:

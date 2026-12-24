@@ -20,6 +20,7 @@ from nl2sql_sdk.stores import Proposal
 
 from nl2sql.names import words
 from nl2sql.review.models import ReviewError, ReviewErrorCode
+from nl2sql.schema import SnapshotStore
 
 if TYPE_CHECKING:
     from nl2sql.policies import UserContext
@@ -107,7 +108,7 @@ def _tables_in_question(ctx: Any, proposal: Proposal) -> List[Tuple[str, str]]:
     An example question carries no table list, so the names in its text are what a role denied that table must not see.
     """
     pointer = ctx.index.pointers(ctx.namespace).get(proposal.datasource_id)
-    snapshot = ctx.state.get_snapshot(proposal.datasource_id, pointer.schema_version) if pointer else None
+    snapshot = SnapshotStore(ctx.state).get(proposal.datasource_id, pointer.schema_version) if pointer else None
     if snapshot is None:
         return []
     text = f" {words(str(proposal.change.get('question') or proposal.target))} "

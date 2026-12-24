@@ -14,8 +14,9 @@ inspect one search of it, and measure schema drift.
   them.
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/indexing_api.py` (`IndexAPI`, internal)
-- `packages/nl2sql/src/nl2sql/api/types.py` (`IndexProgress`)
+- `packages/nl2sql/src/nl2sql/indexing/facade.py` (`IndexAPI`, internal)
+- `packages/nl2sql/src/nl2sql/indexing/models.py` (`IndexProgress`)
+- `packages/nl2sql/src/nl2sql/indexing/store.py` (the build lock)
 - `packages/nl2sql/src/nl2sql/indexing/rebuild.py`
 - `packages/nl2sql/src/nl2sql/indexing/orchestrator.py`
 - `packages/nl2sql/src/nl2sql/indexing/retrieval.py`
@@ -24,6 +25,7 @@ inspect one search of it, and measure schema drift.
 - `packages/nl2sql/src/nl2sql/indexing/chunk_builder.py`
 - `packages/nl2sql/src/nl2sql/storage/sqlite.py`
 - `packages/nl2sql/src/nl2sql/schema/drift.py`, `diff.py`, `impact.py` (schema drift)
+- `packages/nl2sql/src/nl2sql/schema/store.py` (`SnapshotStore`: the stored snapshots, versions and diffs)
 
 ## Public Surface
 

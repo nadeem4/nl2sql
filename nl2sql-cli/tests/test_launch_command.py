@@ -81,7 +81,7 @@ def index(monkeypatch):
                 build_id="b1", schema_version=version, built_at=datetime.now(timezone.utc))})
         return SimpleNamespace(ok=True, stats={}, empty=False, errors=[])
 
-    monkeypatch.setattr("nl2sql.api.indexing_api.IndexAPI.build", build)
+    monkeypatch.setattr("nl2sql.indexing.facade.IndexAPI.build", build)
     return seen
 
 

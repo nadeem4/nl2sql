@@ -124,7 +124,7 @@ class DatasourcesAPI:
             NotAuthorized: ``user_context`` has no admin role.
             DatasourceExists: a datasource has a demo id but is not the demo's database; nothing is added.
         """
-        from nl2sql.api.indexing_api import IndexAPI
+        from nl2sql.indexing import IndexAPI
         from nl2sql.config import Curated, KnowledgeSourceConfig, demo_config
         from nl2sql.datasets import DEMO_GLOSSARY_PATH
         from nl2sql.datasets.demo import DEMO_CURATED

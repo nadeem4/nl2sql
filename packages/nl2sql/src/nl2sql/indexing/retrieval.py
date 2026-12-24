@@ -30,6 +30,7 @@ import numpy as np
 from langchain_core.documents import Document
 
 from nl2sql.indexing.models import RouteCandidate, TermCandidate, VerifiedQueryCandidate
+from nl2sql.schema import SnapshotStore
 from nl2sql_sdk.stores import BuildPointer, Filter, Hit
 
 if TYPE_CHECKING:
@@ -234,7 +235,7 @@ class Retriever:
         version = self.schema_version(datasource_id)
         if version is None or self.state is None:
             return None
-        return self.state.get_snapshot(datasource_id, version)
+        return SnapshotStore(self.state).get(datasource_id, version)
 
     def is_empty(self) -> bool:
         """True when no datasource has a live build."""

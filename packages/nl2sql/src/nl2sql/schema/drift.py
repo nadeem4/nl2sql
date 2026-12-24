@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from nl2sql.schema.diff import diff_contracts, visible_contract, visible_diff
 from nl2sql.schema.fingerprint import generate_schema_fingerprint
 from nl2sql.schema.impact import DriftImpact, drift_impact
+from nl2sql.schema.store import SnapshotStore
 from nl2sql_sdk.schema import SchemaDiff
 
 if TYPE_CHECKING:
@@ -47,7 +48,7 @@ class SchemaVersionInfo(BaseModel):
     has_diff: bool   # a diff introduced it, with something in it the caller may see
 
 
-def check(ctx: "Runtime", datasource_id: str, scope: "Scope") -> DriftReport:
+def check_drift(ctx: "Runtime", datasource_id: str, scope: "Scope") -> DriftReport:
     """Reflects the live database (catalog only) and compares it with the live build's snapshot.
 
     Equal fingerprints are ``unchanged``. Otherwise the diff is computed,
@@ -70,7 +71,7 @@ def check(ctx: "Runtime", datasource_id: str, scope: "Scope") -> DriftReport:
         index_scope = registry.get_index_scope(datasource_id).model_copy(
             update={"profile": "catalog", "sample_values": False})
         live = adapter.fetch_schema_snapshot(index_scope)
-        stored = ctx.state.get_snapshot(datasource_id, pointer.schema_version)
+        stored = SnapshotStore(ctx.state).get(datasource_id, pointer.schema_version)
     except Exception as exc:  # a driver error, an unavailable datasource: reported, never raised
         report.error = redact_for(ctx, f"{type(exc).__name__}: {exc}")
         return report
@@ -115,12 +116,13 @@ def _publish_check_drift(ctx: "Runtime", diff: SchemaDiff) -> None:
     publish_drift(ctx, diff, "check")
 
 
-def versions(ctx: "Runtime", datasource_id: str, scope: "Scope") -> List[SchemaVersionInfo]:
+def schema_versions(ctx: "Runtime", datasource_id: str, scope: "Scope") -> List[SchemaVersionInfo]:
     """The datasource's stored versions, newest first."""
     pointer = ctx.index.pointers(ctx.namespace).get(datasource_id)
     out = []
-    for version in ctx.state.list_versions(datasource_id):
-        snapshot = ctx.state.get_snapshot(datasource_id, version)
+    snapshots = SnapshotStore(ctx.state)
+    for version in snapshots.versions(datasource_id):
+        snapshot = snapshots.get(datasource_id, version)
         if snapshot is None:
             continue
         out.append(SchemaVersionInfo(
@@ -143,7 +145,7 @@ def stored_diff(ctx: "Runtime", datasource_id: str, schema_version: Optional[str
         if pointer is None:
             return None
         schema_version = pointer.schema_version
-    diff = ctx.state.get_schema_diff(datasource_id, schema_version)
+    diff = SnapshotStore(ctx.state).get_diff(datasource_id, schema_version)
     if diff is None:
         return None
     visible = visible_diff(diff, scope.allows)

@@ -1,7 +1,23 @@
 from __future__ import annotations
+from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Literal, Any
 from pydantic import BaseModel, Field
 from nl2sql_sdk.schema import TableRef, ColumnRef
+
+
+@dataclass(frozen=True)
+class IndexProgress:
+    """One datasource's step in ``engine.index.build``, handed to its ``on_datasource`` callback.
+
+    ``state`` is ``started``, then ``done`` with ``counts`` (the entries
+    written, by kind) or ``failed`` with ``reason``. The same value serves a
+    console line and a job's status record.
+    """
+
+    datasource_id: str
+    state: Literal["started", "done", "failed"]
+    counts: Dict[str, int] = field(default_factory=dict)
+    reason: Optional[str] = None
 
 
 class BaseChunk(BaseModel):

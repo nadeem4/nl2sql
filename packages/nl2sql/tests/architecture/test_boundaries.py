@@ -993,7 +993,7 @@ ACCESS_DECISIONS = [
     "pipeline/nodes/executor/node.py",
     "policies/facade.py",
     "api/datasource_api.py",
-    "api/indexing_api.py",  # schema drift: a caller sees drift only in tables it may read
+    "indexing/facade.py",  # schema drift: a caller sees drift only in tables it may read
     "review/queue.py",  # a proposal is visible only when the caller reaches every table it names
     "feedback/corrections.py",  # a correction's SQL reads only tables the corrector may read
 ]
@@ -1477,14 +1477,12 @@ NON_FEATURE_PACKAGES = (
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
     "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/feedback_api.py",
-    "api/indexing_api.py", "api/knowledge_api.py", "api/proposals_api.py", "api/traces_api.py", "api/types.py",
+    "api/knowledge_api.py", "api/proposals_api.py", "api/traces_api.py", "api/types.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
     "api/feedback_api.py", "api/proposals_api.py", "feedback/corrections.py",
-    "indexing/health.py", "indexing/orchestrator.py", "indexing/rebuild.py", "indexing/retrieval.py",
-    "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "review/accept.py", "review/queue.py",
-    "schema/drift.py", "storage/facade.py",
+    "profiler/run.py", "review/accept.py", "review/queue.py", "storage/facade.py",
 }
 
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
@@ -1498,10 +1496,6 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     ),
     "api.feedback_api": (
         "evaluation.suite", "feedback.corrections", "review.queue", "tracing.document", "tracing.trace",
-    ),
-    "api.indexing_api": (
-        "indexing.curated", "indexing.health", "indexing.rebuild", "indexing.retrieval", "knowledge.merge",
-        "knowledge.scope", "schema.drift",
     ),
     "api.knowledge_api": (
         "knowledge.merge", "knowledge.models", "knowledge.resolve",
@@ -1523,11 +1517,12 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "feedback.drafts": ("evaluation.suite",),
     "feedback.stats": ("tracing.document",),
     "indexing.chunk_builder": ("knowledge.resolve",),
+    "indexing.facade": ("knowledge.merge", "knowledge.scope"),
     "indexing.health": ("datasources.models", "knowledge.merge"),
     "indexing.orchestrator": (
-        "datasources.protocols", "knowledge.merge", "schema.diff", "schema.drift", "tracing.trace",
+        "datasources.protocols", "knowledge.merge", "tracing.trace",
     ),
-    "indexing.rebuild": ("api.types", "tracing.trace"),
+    "indexing.rebuild": ("tracing.trace",),
     "knowledge.yaml_source": ("review.models",),
     "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
     "query.facade": ("knowledge.scope",),

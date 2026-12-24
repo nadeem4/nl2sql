@@ -15,7 +15,8 @@ from .public_api import NL2SQL
 # import engine submodules.
 _EXPORTS = {
     "nl2sql.query.models": ("QueryResult", "AnswerSource", "SubQueryResult", "RowSample"),
-    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "IndexProgress", "Candidate"),
+    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "Candidate"),
+    "nl2sql.indexing.models": ("IndexProgress",),
     "nl2sql.policies.keys": ("ApiKey",),
     # Schema drift (engine.index.check, versions, diff).
     "nl2sql.schema.drift": ("DriftReport", "SchemaVersionInfo"),

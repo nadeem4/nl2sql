@@ -391,7 +391,7 @@ def _pointer_version(ctx) -> str:
 
 
 def test_index_refresh_is_on_the_facade():
-    from nl2sql.api.indexing_api import ENTRY_TYPES, IndexAPI
+    from nl2sql.indexing.facade import ENTRY_TYPES, IndexAPI
 
     assert "knowledge.term" in ENTRY_TYPES
     assert list(inspect.signature(IndexAPI.refresh).parameters) == [
