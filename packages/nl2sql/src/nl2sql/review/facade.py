@@ -4,8 +4,8 @@ Reading the queue takes the caller: a caller sees a proposal only when
 their scope reaches its datasource and every table it names, and ``get`` of one
 they cannot see is "not found". Deciding needs ``by`` with an admin role
 (``policies.admin_roles``; under ``allow_all``, any caller); accept is the only
-code that writes a person's file. The queue's modules are imported inside
-each method.
+code that writes a person's file. The queue's other modules are imported
+inside each method.
 """
 from __future__ import annotations
 
