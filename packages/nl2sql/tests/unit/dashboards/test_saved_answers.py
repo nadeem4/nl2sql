@@ -15,7 +15,6 @@ from test_review_queue import ADMIN, ANALYST, _engine, _project
 
 from nl2sql import UserContext
 from nl2sql.dashboards.models import SavedAnswer
-from nl2sql.api.query_api import AnswerSource, QueryAPI, QueryResult, SubQueryResult
 from nl2sql.errors import (
     AnswerLimitReached, AnswerNotFound, ConversationNotFound, NL2SQLError, NotSavable,
 )
@@ -26,6 +25,7 @@ from nl2sql.execution.artifacts.results import ResultOwner
 from nl2sql.hooks.approval import VerifiedRef
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
+from nl2sql.query import AnswerSource, QueryAPI, QueryResult, SubQueryResult
 
 NOW = datetime(2026, 11, 2, 12, 0, tzinfo=timezone.utc)
 QUESTION = "How many orders are there per customer?"

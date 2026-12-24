@@ -145,7 +145,8 @@ def test_only_codes_another_attempt_can_fix_are_retried(code, retryable):
 
 
 def test_query_result_has_the_new_fields():
-    from nl2sql.api.query_api import RunStatus, result_from_state
+    from nl2sql.events import RunStatus
+    from nl2sql.query import result_from_state
     from typing import get_args
 
     assert set(get_args(RunStatus)) == {"success", "plan_only", "error", "needs_approval", "stopped",
@@ -159,7 +160,7 @@ def test_query_result_has_the_new_fields():
 
 def test_a_stop_in_the_state_ends_the_run_stopped():
     from nl2sql import RunStop
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     result = result_from_state({"stop": {"limit": "max_llm_calls", "value": 60, "spent": 60}, "errors": [
         PipelineError(node="orchestrator", message="limit", severity=ErrorSeverity.ERROR,
@@ -171,7 +172,7 @@ def test_a_stop_in_the_state_ends_the_run_stopped():
 
 def test_requests_in_the_state_end_the_run_needing_approval():
     from nl2sql import ApprovalRequest
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     request = ApprovalRequest(id="abc", question="q", asker_user_id="ada", asker_tenant_id=None, hook="review",
                               point="execute.before", datasource_id="hr", sql="SELECT 1", sql_sha256="f00",

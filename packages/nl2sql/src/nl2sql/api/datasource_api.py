@@ -376,7 +376,7 @@ class DatasourcesAPI:
         Raises:
             InvalidArgument: ``tables`` names no table the caller may see.
         """
-        from nl2sql.charts.diagram import schema_diagram
+        from nl2sql.charts import schema_diagram
         from nl2sql.knowledge.scope import deny_names, visible
 
         view = self.schema(datasource_id, user_context=user_context)

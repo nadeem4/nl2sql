@@ -17,7 +17,6 @@ import pytest
 from langgraph.graph import END, StateGraph
 
 from nl2sql import NL2SQL, ResultNotFound, UserContext
-from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.execution.artifacts import ArtifactStore
 from nl2sql.execution.artifacts.results import ResultOwner, ResultReader
 from nl2sql.execution.dag import ExecutionDAG, LogicalEdge, LogicalNode
@@ -29,6 +28,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.routes import aggregator_route, build_scan_layer_router
 from nl2sql.pipeline.state import GraphState
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+from nl2sql.query import QueryAPI, QueryResult
 from nl2sql.storage.local import LocalResults
 from nl2sql.testing.runtime import fake_runtime
 
@@ -329,9 +329,9 @@ def test_an_eval_case_a_hook_ended_leaves_nothing_readable(monkeypatch, store):
 
 def test_an_eval_case_with_one_query_reads_back_the_scans_rows_as_its_terminal_result(monkeypatch, store):
     """a standalone group's saved result is its scan (real aggregator, real store), so the case scores as before."""
-    from nl2sql.api.query_api import RowSample
     from nl2sql.evaluation.run import _ask as ask_case
     from nl2sql.evaluation.suite import EvalCase
+    from nl2sql.query import RowSample
 
     runtime = _runtime(monkeypatch, store, [])
 

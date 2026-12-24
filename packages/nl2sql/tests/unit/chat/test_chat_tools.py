@@ -14,7 +14,6 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from nl2sql import NL2SQL, Registry
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.chat.tools import ToolContext, ToolNotApplicable, ToolOutput
 from nl2sql.charts.spec import ChartData, ChartSpec
 from nl2sql.config import ConfigError
@@ -23,6 +22,7 @@ from nl2sql.errors import ConversationNotFound
 from nl2sql.execution.artifacts.results import ResultPage
 from nl2sql.explain.models import ExplainedStep, Explanation
 from nl2sql.policies import UserContext
+from nl2sql.query import ResultsAPI
 from nl2sql.testing.config import make_config
 
 # The fixtures and helpers of the conversation tests: the fake model, the canned runs, the engine builder.

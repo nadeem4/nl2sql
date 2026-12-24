@@ -111,7 +111,7 @@ def _wrapped(monkeypatch, alternatives, *, decomposition=None, clarify=True, phr
 
 
 def _result(out, decomposition=None, question=QUESTION):
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     state = {"trace_id": "t", "user_query": QUESTION, "user_context": ANA,
              "decomposer_response": decomposition or _decomposition(), **out}
@@ -314,7 +314,7 @@ def test_validator_check_is_the_nodes_checks_as_a_function():
 
 
 def test_run_query_takes_clarify_and_the_question_before_run_before(monkeypatch):
-    from nl2sql.api.query_api import QueryAPI
+    from nl2sql.query import QueryAPI
 
     out, _, _ = _wrapped(monkeypatch, [INVOICED])
     seen = {}
@@ -325,7 +325,7 @@ def test_run_query_takes_clarify_and_the_question_before_run_before(monkeypatch)
         return {"trace_id": "t", "user_query": "rewritten by a hook", "user_context": ANA,
                 "decomposer_response": _decomposition(), **out}
 
-    monkeypatch.setattr("nl2sql.api.query_api.run_with_graph", fake_run)
+    monkeypatch.setattr("nl2sql.query.facade.run_with_graph", fake_run)
     api = QueryAPI(_ctx(bus=EventBus()))
     monkeypatch.setattr(api, "close_scope", lambda scope, result: None)
 

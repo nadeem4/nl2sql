@@ -13,10 +13,8 @@ from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
-from nl2sql.api.query_api import QueryAPI, QueryResult
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.cancellation import CancellationToken, RunCancelled
-from nl2sql.charts.spec import ChartSpec, ColumnKind
+from nl2sql.charts import ChartSpec, ColumnKind
 from nl2sql.dashboards.filters import Active, plain, supply, values_plan
 from nl2sql.dashboards.models import Dashboard, DashboardFilter, DashboardRun, Tile, TileRun, TileStatus
 from nl2sql.dashboards.store import DashboardStore
@@ -25,6 +23,7 @@ from nl2sql.events.catalog import DashboardRefreshed
 from nl2sql.hooks.approval import Approval
 from nl2sql.limits import describe
 from nl2sql.policies import UserContext
+from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 
 # What an error code says about a chart: the caller may not read it, or the stored plan no longer validates.
 _DENIED = {ErrorCode.SECURITY_VIOLATION.value, ErrorCode.HOOK_DENIED.value}

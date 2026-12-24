@@ -16,13 +16,13 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
 
 from nl2sql import NL2SQL, Event, Registry, UserContext
-from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.errors import ApprovalNotFound
 from nl2sql.chat.tools import ToolContext, ToolOutput
 from nl2sql.clarify.models import ClarificationOption, ClarificationRequest
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
 from nl2sql.hooks.approval import ApprovalRequest
+from nl2sql.query import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 from nl2sql_api import identity, sse

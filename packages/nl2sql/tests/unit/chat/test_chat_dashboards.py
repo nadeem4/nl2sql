@@ -13,13 +13,13 @@ from typing import Any, Callable, Dict, List
 import pytest
 
 from nl2sql import NL2SQL, DashboardNotFound
-from nl2sql.api.query_api import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.chat.tools.dashboard_edit import DashboardEditArgs
 from nl2sql.chat.agent import step_view
 from nl2sql.dashboards.models import Dashboard, TileRun
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
+from nl2sql.query import QueryAPI, QueryResult, RowSample, SubQueryResult
 
 # The fixtures and helpers of the conversation and dashboard tests.
 from test_conversations import ANA, BOB, _block, ask, engine, make, model, reply, server, started  # noqa: F401
@@ -164,7 +164,7 @@ def test_add_tile_stores_the_whole_plan_of_a_multi_query_step(engine, model, run
 
 
 def test_add_tile_stores_a_verified_answer_as_a_verified_chart(engine, model, runs):
-    from nl2sql.api.query_api import AnswerSource
+    from nl2sql.query import AnswerSource
 
     runs.respond = lambda question: QueryResult(
         status="success", sub_queries=[SubQueryResult(id="sq1", datasource_id="ds1", status="ok", sql="SELECT 1",

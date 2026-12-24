@@ -148,7 +148,7 @@ def test_a_deployment_can_opt_into_naming_the_table():
 
 
 def test_the_query_result_summary_carries_the_generic_message_only():
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     result = _validator()(_state(_plan("Customer"), ["viewer"]))
 

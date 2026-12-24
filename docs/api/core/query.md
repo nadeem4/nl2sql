@@ -10,8 +10,9 @@ Answer a question with the NL2SQL pipeline: `engine.run_query`,
 
 ## Key Modules
 - `packages/nl2sql/src/nl2sql/public_api.py` (`NL2SQL.run_query`, `NL2SQL.stream_query`)
-- `packages/nl2sql/src/nl2sql/api/query_api.py` (`QueryResult`, `result_from_state`)
-- `packages/nl2sql/src/nl2sql/api/results_api.py` (`ResultsAPI`, internal)
+- `packages/nl2sql/src/nl2sql/query/models.py` (`QueryResult`)
+- `packages/nl2sql/src/nl2sql/query/result.py` (`result_from_state`)
+- `packages/nl2sql/src/nl2sql/query/facade.py` (`QueryAPI` and `ResultsAPI`, internal)
 - `packages/nl2sql/src/nl2sql/pipeline/runtime.py`
 - `packages/nl2sql/src/nl2sql/pipeline/graph.py`
 - `packages/nl2sql/src/nl2sql/pipeline/state.py`
@@ -21,7 +22,7 @@ Answer a question with the NL2SQL pipeline: `engine.run_query`,
 ### NL2SQL.run_query
 
 Source:
-`packages/nl2sql/src/nl2sql/public_api.py`, `packages/nl2sql/src/nl2sql/api/query_api.py`
+`packages/nl2sql/src/nl2sql/public_api.py`, `packages/nl2sql/src/nl2sql/query/facade.py`
 
 Signature:
 `run_query(question: str, *, datasource_id: Optional[str] = None, execute: bool = True, user_context: Optional[UserContext] = None, cancellation_token: Optional[CancellationToken] = None, plan: Optional[SuppliedPlan] = None, approvals: Optional[Sequence[Approval]] = None, clarify: bool = True, choice: Optional[ClarificationChoice] = None, answer: bool = True, llm_override: Optional[LLMOverride] = None) -> QueryResult`
@@ -187,7 +188,7 @@ Idempotency:
 ### QueryResult
 
 Source:
-`packages/nl2sql/src/nl2sql/api/query_api.py`
+`packages/nl2sql/src/nl2sql/query/models.py`
 
 Fields:
 | name | type | required | meaning |
@@ -412,7 +413,7 @@ test run, so a change to the wording is a reviewed diff.
 ### NL2SQL.stream_query
 
 Source:
-`packages/nl2sql/src/nl2sql/api/query_api.py`, step events in
+`packages/nl2sql/src/nl2sql/query/facade.py`, step events in
 `packages/nl2sql/src/nl2sql/pipeline/events.py`, the allow-list in
 `packages/nl2sql/src/nl2sql/events/catalog.py`
 

@@ -156,7 +156,7 @@ def test_plan_only_sql_reports_success():
 
 
 def test_the_question_status_follows_the_sub_query():
-    from nl2sql.api.query_api import result_from_state
+    from nl2sql.query import result_from_state
 
     def run(returned):
         out = wrap_subgraph(_Sub(returned), "sql_agent", SimpleNamespace())(_state())

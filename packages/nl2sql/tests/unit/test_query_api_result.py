@@ -3,8 +3,6 @@
 from datetime import datetime
 from types import SimpleNamespace
 
-from nl2sql.api import query_api
-from nl2sql.api.query_api import QueryAPI, QueryResult, result_from_state
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.pipeline.nodes.answer_synthesizer.schemas import AnswerSynthesizerResponse
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
@@ -12,6 +10,8 @@ from nl2sql.execution.contracts import ArtifactRef
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, PlanModel, SelectItem, TableRef
 from nl2sql.pipeline.nodes.validator.schemas import ValidationCheck
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+from nl2sql.query import QueryAPI, QueryResult, result_from_state
+from nl2sql.query import facade as query_facade
 from nl2sql.testing.runtime import fake_runtime
 
 
@@ -122,7 +122,7 @@ def test_empty_state_yields_empty_result():
 
 
 def test_run_query_returns_query_result(monkeypatch):
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *args, **kwargs: _dict_state())
+    monkeypatch.setattr(query_facade, "run_with_graph", lambda *args, **kwargs: _dict_state())
 
     result = QueryAPI(ctx=fake_runtime(artifact_store=None)).run_query("count the rows")
 

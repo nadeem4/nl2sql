@@ -22,8 +22,8 @@ from typing import Any, ClassVar, Dict, FrozenSet, List, Optional, Protocol, Typ
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nl2sql.api.query_api import QueryResult, RowSample
 from nl2sql.evaluation.suite import EvalCase
+from nl2sql.query import QueryResult, RowSample
 
 Mode = str  # "full", "plans" or "retrieval"
 MODES = ("full", "plans", "retrieval")

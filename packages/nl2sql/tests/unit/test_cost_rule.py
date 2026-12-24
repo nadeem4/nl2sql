@@ -380,8 +380,8 @@ def test_a_refused_cost_ends_the_run_after_its_layer(store):  # noqa: F811
 
 
 def test_a_refused_cost_withholds_data_and_the_result_carries_the_estimate():
-    from nl2sql.api.query_api import result_from_state
     from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+    from nl2sql.query import result_from_state
 
     guard, _ = _guard({"allow_all": True, "cost": {"max_estimated_rows": 1, "over_limit": "refuse"}})
     error = _ask(guard).error("executor")

@@ -13,7 +13,6 @@ import pytest
 import sqlglot
 from sqlglot import exp
 
-from nl2sql.api.results_api import ResultsAPI
 from nl2sql.errors import DashboardNotFound
 from nl2sql.dashboards.models import DashboardFilter
 from nl2sql.dashboards.store import DashboardStore
@@ -23,6 +22,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.nodes.generator.node import GeneratorNode
 from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
+from nl2sql.query import ResultsAPI
 from nl2sql.testing.runtime import fake_runtime, stub_ds_registry
 from nl2sql_sdk import Limits
 

@@ -20,8 +20,8 @@ from pathlib import Path
 import pytest
 
 from nl2sql import NL2SQL, QueryResult, ResultManifest, ResultNotFound, ResultPage, ResultSummary, UserContext
-from nl2sql.api.query_api import result_from_state
 from nl2sql.execution.artifacts import ArtifactStore
+from nl2sql.query import result_from_state
 from nl2sql.storage.local import LocalResults
 from nl2sql.execution.artifacts import results as results_module
 from nl2sql.execution.dag import ExecutionDAG, LogicalEdge, LogicalNode

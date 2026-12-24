@@ -81,7 +81,7 @@ for the datasource's knowledge digest.
   `knowledge_digest`, `sub_query` and `options` (`id`, `label`, `plan`; the
   default reading, `a`, has no label from the planner). The result adds the
   question, the asker and each option's explanation (`result_from_state` in
-  `api/query_api.py`).
+  `query/result.py`).
 
 ---
 
@@ -138,5 +138,5 @@ the sub-query with status `needs_clarification` and no `MISSING_SQL` error.
 
 - `packages/nl2sql/src/nl2sql/pipeline/nodes/clarifier/node.py`
 - `packages/nl2sql/src/nl2sql/pipeline/subgraphs/sql_agent.py`
-- `packages/nl2sql/src/nl2sql/api/query_api.py` (`result_from_state`)
+- `packages/nl2sql/src/nl2sql/query/result.py` (`result_from_state`)
 - `packages/nl2sql/tests/unit/test_clarifier.py`

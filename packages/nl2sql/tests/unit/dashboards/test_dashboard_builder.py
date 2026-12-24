@@ -17,13 +17,13 @@ from test_dashboards_starter import Runs, failed, good
 from test_review_queue import ADMIN, ANALYST, ROLES
 
 from nl2sql import NL2SQL, CancellationToken, Embeddings, UserContext
-from nl2sql.api.query_api import QueryResult
 from nl2sql.cancellation import RunCancelled
 from nl2sql.dashboards.builder import TIME_RANGES, BuildReport, BuilderOptions, TileProposal
 from nl2sql.dashboards.models import AddSavedTile, AddVerifiedTile
 from nl2sql.errors import AnswerNotFound, InvalidArgument, NoTiles
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey
+from nl2sql.query import QueryResult
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 

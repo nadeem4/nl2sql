@@ -9,7 +9,6 @@ from decimal import Decimal
 import pytest
 
 from nl2sql import NL2SQL, QueryResult, ResultNotFound, UserContext
-from nl2sql.api.query_api import SubQueryResult
 from nl2sql.chat.tools import ToolContext, ToolNotApplicable
 from nl2sql.chat.tools.chart import ChartArgs, ChartTool
 from nl2sql.chat.models import Conversation, ToolCall, ToolStep, Turn
@@ -21,6 +20,7 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, GroupByItem, PlanMod
 from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.state import GraphState
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
+from nl2sql.query import SubQueryResult
 from nl2sql.storage.local import LocalResults
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql_sdk.contracts import ResultFrame

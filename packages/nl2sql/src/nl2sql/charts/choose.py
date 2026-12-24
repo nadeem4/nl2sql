@@ -76,9 +76,9 @@ def _sorted(rows: List[List[Any]], index: int, descending: bool = False) -> List
     return present + [r for r in rows if r[index] is None]
 
 
-def choose(*, columns: List[str], kinds: Dict[str, ColumnKind], rows: List[List[Any]], row_count: int,
-           title: str, trace_id: str, result_id: str, settings: ChartSettings,
-           plan: Optional[PlanModel] = None, kind: Optional[str] = None, cut: bool = False) -> ChartSpec:
+def choose_chart(*, columns: List[str], kinds: Dict[str, ColumnKind], rows: List[List[Any]], row_count: int,
+                 title: str, trace_id: str, result_id: str, settings: ChartSettings,
+                 plan: Optional[PlanModel] = None, kind: Optional[str] = None, cut: bool = False) -> ChartSpec:
     """The chart for ``rows`` (at most ``settings.max_points``, the first rows of a result of ``row_count``).
 
     ``cut`` says the result was cut at the datasource row limit: it counts as truncated, like a ``max_points`` cut.

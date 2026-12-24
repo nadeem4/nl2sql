@@ -12,8 +12,8 @@ from nl2sql.policies import UserContext
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
 from nl2sql.pipeline.errors import PipelineExecutionError
-from nl2sql.api import query_api
 from nl2sql.pipeline import runtime
+from nl2sql.query import facade as query_facade
 from nl2sql.testing.runtime import fake_runtime
 
 
@@ -164,7 +164,7 @@ def test_run_exceeding_timeout_returns_pipeline_timeout_error_and_tells_the_call
     # `result_from_state` only ever reads `answer_synthesizer_response`, so
     # every caller through QueryAPI and the REST route saw `final_answer: null`
     # with nothing but a PIPELINE_TIMEOUT code.
-    result = query_api.result_from_state(state)
+    result = query_facade.result_from_state(state)
 
     assert result.status == "error"
     assert result.final_answer is not None, "the timeout apology never reached the caller"

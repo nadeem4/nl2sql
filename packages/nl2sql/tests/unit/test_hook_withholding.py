@@ -15,7 +15,6 @@ from unittest.mock import MagicMock
 import pytest
 from langgraph.graph import END, StateGraph
 
-from nl2sql.api.query_api import QueryAPI
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.execution.contracts import ArtifactRef
 from nl2sql.hooks import Allow, Deny, HookBinding, HookRunner
@@ -25,6 +24,7 @@ from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
 from nl2sql.pipeline.state import GraphState
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
 from nl2sql.policies import UserContext
+from nl2sql.query import QueryAPI
 from nl2sql.testing.runtime import fake_runtime
 
 ARTIFACT = ArtifactRef(uri="x", format="parquet", row_count=3, columns=["n"], bytes=1, content_hash="h",

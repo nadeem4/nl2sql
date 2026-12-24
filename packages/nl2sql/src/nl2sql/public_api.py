@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from nl2sql.api.llm_api import LLMAPI
     from nl2sql.api.policy_api import PoliciesAPI
     from nl2sql.api.proposals_api import ProposalsAPI
-    from nl2sql.api.query_api import QueryAPI, QueryResult
-    from nl2sql.api.results_api import ResultsAPI
+    from nl2sql.query import QueryResult
+    from nl2sql.query.facade import QueryAPI, ResultsAPI
     from nl2sql.api.storage_api import StorageAPI
     from nl2sql.api.traces_api import TracesAPI
     from nl2sql.policies import UserContext
@@ -149,7 +149,7 @@ class NL2SQL:
     @cached_property
     def results(self) -> "ResultsAPI":
         """A run's saved results, by its ``trace_id``: ``manifest``, ``page``, ``csv``, ``chart``."""
-        from nl2sql.api.results_api import ResultsAPI
+        from nl2sql.query.facade import ResultsAPI
 
         return ResultsAPI(self._runtime)
 
@@ -261,7 +261,7 @@ class NL2SQL:
 
     @cached_property
     def _queries(self) -> "QueryAPI":
-        from nl2sql.api.query_api import QueryAPI
+        from nl2sql.query.facade import QueryAPI
 
         return QueryAPI(self._runtime)
 

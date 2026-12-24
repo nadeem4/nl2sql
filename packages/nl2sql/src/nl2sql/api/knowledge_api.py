@@ -15,7 +15,7 @@ from nl2sql.errors import DatasourceNotFound, NotAuthorized
 
 if TYPE_CHECKING:
     from nl2sql.cancellation import CancellationToken
-    from nl2sql.clarify.models import ClarificationChoice
+    from nl2sql.clarify import ClarificationChoice
     from nl2sql.knowledge.models import DatasourceKnowledgeView, KnowledgeSourceInfo
     from nl2sql.policies import UserContext
     from nl2sql.profiler.models import ProfileReport
@@ -209,7 +209,7 @@ class KnowledgeAPI:
             ValueError: the request was changed, or has no such option.
             ReviewError: ``NOT_FOUND``, the caller's scope does not reach the option's datasource and tables.
         """
-        from nl2sql.clarify.choice import choice_proposal
+        from nl2sql.clarify import choice_proposal
         from nl2sql.review.models import ReviewError, ReviewErrorCode
         from nl2sql.review.queue import propose, visible
 

@@ -23,7 +23,6 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult, LLMResult
 
-from nl2sql.api import query_api
 from nl2sql.cancellation import CancellationToken
 from nl2sql.config import Price
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
@@ -32,6 +31,7 @@ from nl2sql.llm.prices import PRICES, PRICES_CHECKED_ON, call_cost, price_for
 from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.pipeline import runtime
 from nl2sql.policies import UserContext
+from nl2sql.query import facade as query_facade
 from nl2sql.testing.runtime import fake_runtime
 
 _USER = UserContext(user_id="ada", roles=["analyst"])
@@ -288,7 +288,7 @@ def _stopped_run(monkeypatch, settings, model=None, **attrs):
     model = model or FakeListChatModel(responses=["a"] * 10)
     monkeypatch.setattr(runtime, "build_graph", lambda ctx, execute=True: _FakeGraph(_planner_that_retries(model)))
     ctx = fake_runtime(settings=settings, **attrs)
-    return query_api.QueryAPI(ctx).run_query("How many?", user_context=_USER), model
+    return query_facade.QueryAPI(ctx).run_query("How many?", user_context=_USER), model
 
 
 def test_cap_hit_inside_the_planner_ends_stopped_not_planning_failure(monkeypatch):
@@ -317,7 +317,7 @@ def test_no_cap_reached_is_a_normal_run(monkeypatch):
     monkeypatch.setattr(runtime, "build_graph",
                         lambda ctx, execute=True: _FakeGraph(lambda s, c: (model.invoke("x", config={
                             "callbacks": c["callbacks"]}), {})[1]))
-    result = query_api.QueryAPI(fake_runtime()).run_query("How many?", user_context=_USER)
+    result = query_facade.QueryAPI(fake_runtime()).run_query("How many?", user_context=_USER)
     assert result.status != "stopped" and result.stop is None
 
 
@@ -454,7 +454,7 @@ def test_a_timeout_after_a_limit_stop_reports_stopped(monkeypatch):
     pipeline = ctx.config.settings.pipeline.model_copy(update={"timeout_s": 0.3})
     ctx.config = ctx.config.model_copy(update={"settings": ctx.config.settings.model_copy(
         update={"pipeline": pipeline})})
-    result = query_api.QueryAPI(ctx).run_query("How many?", user_context=_USER)
+    result = query_facade.QueryAPI(ctx).run_query("How many?", user_context=_USER)
     assert result.status == "stopped"
     assert [e["error_code"] for e in result.errors] == ["RUN_LIMIT_REACHED"]
 

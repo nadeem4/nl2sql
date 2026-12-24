@@ -17,11 +17,11 @@ from typing import Annotated, TypedDict
 import pytest
 from langgraph.graph import END, START, StateGraph
 
-from nl2sql.api.query_api import QueryAPI, QueryResult
 from nl2sql.events import EventBus, RunScope, current_scope, publish
 from nl2sql.logger import TraceContextFilter
 from nl2sql.pipeline import runtime
 from nl2sql.policies import UserContext
+from nl2sql.query import QueryAPI, QueryResult
 from nl2sql.testing.runtime import fake_runtime
 
 _USER = UserContext(user_id="ada", tenant_id="acme", roles=["analyst"])

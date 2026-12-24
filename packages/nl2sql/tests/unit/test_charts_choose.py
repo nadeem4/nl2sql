@@ -7,7 +7,7 @@ import json
 import polars as pl
 import pytest
 
-from nl2sql.charts.choose import choose
+from nl2sql.charts.choose import choose_chart
 from nl2sql.config import ChartSettings
 from nl2sql.execution.artifacts.results import column_kinds
 from nl2sql.pipeline.nodes.ast_planner.schemas import Expr, GroupByItem, OrderItem, PlanModel, SelectItem
@@ -16,7 +16,7 @@ SETTINGS = ChartSettings()
 
 
 def _draw(columns, kinds, rows, *, plan=None, kind=None, settings=SETTINGS, row_count=None, cut=False):
-    return choose(columns=columns, kinds=kinds, rows=rows, row_count=len(rows) if row_count is None else row_count,
+    return choose_chart(columns=columns, kinds=kinds, rows=rows, row_count=len(rows) if row_count is None else row_count,
                   title="Revenue", trace_id="t1", result_id="sq1", settings=settings, plan=plan, kind=kind, cut=cut)
 
 

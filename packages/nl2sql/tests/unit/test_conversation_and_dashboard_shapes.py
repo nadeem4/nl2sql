@@ -53,7 +53,7 @@ def _decomposition():
 
 
 def test_query_result_decomposition_is_set_on_a_run_that_has_one():
-    from nl2sql.api.query_api import QueryResult, result_from_state
+    from nl2sql.query import QueryResult, result_from_state
 
     decomposition = _decomposition()
     assert QueryResult().decomposition is None
@@ -65,8 +65,8 @@ def test_query_result_decomposition_is_set_on_a_run_that_has_one():
 
 
 def test_a_run_a_hook_ended_withholds_its_decomposition_with_its_data():
-    from nl2sql.api.query_api import result_from_state
     from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
+    from nl2sql.query import result_from_state
 
     denied = PipelineError(node="hook", message="no", severity=ErrorSeverity.ERROR, error_code=ErrorCode.HOOK_DENIED)
     result = result_from_state({"decomposer_response": _decomposition(), "errors": [denied]})

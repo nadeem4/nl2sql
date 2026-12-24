@@ -72,7 +72,7 @@ def _needs_approval_state(request):
 
 
 def _result(ctx, how, **kwargs):
-    from nl2sql.api.query_api import QueryAPI, QueryResult
+    from nl2sql.query import QueryAPI, QueryResult
 
     api = QueryAPI(ctx)
     if how == "run_query":
@@ -87,10 +87,10 @@ HOW = pytest.mark.parametrize("how", ["run_query", "stream_query"])
 
 @HOW
 def test_a_run_stores_its_requests_through_the_facade(ctx, state, monkeypatch, how):
-    from nl2sql.api import query_api
+    from nl2sql.query import facade as query_facade
 
     request = _request()
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: _needs_approval_state(request))
+    monkeypatch.setattr(query_facade, "run_with_graph", lambda *a, **k: _needs_approval_state(request))
 
     result = _result(ctx, how)
 
@@ -100,9 +100,9 @@ def test_a_run_stores_its_requests_through_the_facade(ctx, state, monkeypatch, h
 
 @HOW
 def test_a_run_with_an_ungranted_id_ends_approval_not_granted(ctx, monkeypatch, how):
-    from nl2sql.api import query_api
+    from nl2sql.query import facade as query_facade
 
-    monkeypatch.setattr(query_api, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
+    monkeypatch.setattr(query_facade, "run_with_graph", lambda *a, **k: pytest.fail("the graph must not run"))
 
     result = _result(ctx, how, approvals=["nope"])
 
@@ -112,7 +112,7 @@ def test_a_run_with_an_ungranted_id_ends_approval_not_granted(ctx, monkeypatch, 
 
 @HOW
 def test_a_run_with_a_granted_id_passes_the_approval_to_the_graph(ctx, approvals, monkeypatch, how):
-    from nl2sql.api import query_api
+    from nl2sql.query import facade as query_facade
 
     request = _request()
     approvals.submit([request])
@@ -123,7 +123,7 @@ def test_a_run_with_a_granted_id_passes_the_approval_to_the_graph(ctx, approvals
         seen.update(kwargs)
         return {"trace_id": "t", "user_query": question, "user_context": ANA}
 
-    monkeypatch.setattr(query_api, "run_with_graph", fake_graph)
+    monkeypatch.setattr(query_facade, "run_with_graph", fake_graph)
 
     _result(ctx, how, approvals=[request.id])
 

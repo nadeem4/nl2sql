@@ -18,7 +18,6 @@ import polars as pl
 import pytest
 
 from nl2sql.adapters.sqlite.adapter import SqliteAdapter, SqliteConnection
-from nl2sql.api.query_api import result_from_state
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.execution.contracts import ExecutorResponse
 from nl2sql.execution.executor.sql_executor import SqlExecutorService
@@ -36,6 +35,7 @@ from nl2sql.pipeline.nodes.schema_retriever.schema import Column, Table
 from nl2sql.pipeline.nodes.validator.schemas import LogicalValidatorResponse
 from nl2sql.pipeline.state import SubgraphExecutionState
 from nl2sql.pipeline.subgraphs.sql_agent import build_sql_agent_graph
+from nl2sql.query import result_from_state
 from nl2sql.testing.runtime import fake_runtime, stub_ds_registry
 from nl2sql_sdk import Limits
 

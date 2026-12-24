@@ -300,7 +300,7 @@ def test_chosen_plan_with_approvals_is_refused():
 
 @pytest.mark.parametrize("how", ["run_query", "stream_query"])
 def test_the_facade_passes_the_plan_and_the_approvals_to_the_run(monkeypatch, how):
-    from nl2sql.api.query_api import QueryAPI
+    from nl2sql.query import QueryAPI
 
     seen = {}
 
@@ -308,7 +308,7 @@ def test_the_facade_passes_the_plan_and_the_approvals_to_the_run(monkeypatch, ho
         seen.update(kwargs)
         return {"trace_id": "t"}
 
-    monkeypatch.setattr("nl2sql.api.query_api.run_with_graph", fake_run)
+    monkeypatch.setattr("nl2sql.query.facade.run_with_graph", fake_run)
     api = QueryAPI(fake_runtime())
     supplied = SuppliedPlan.for_sub_query(_sq(), _plan())
     approvals = [_approval(by=DBA)]
@@ -342,7 +342,7 @@ def test_an_approval_for_a_hook_that_is_not_configured_pins_nothing():
 
 
 def test_a_datasource_id_that_disagrees_with_the_supplied_plan_is_refused_at_the_call(monkeypatch):
-    from nl2sql.api.query_api import QueryAPI
+    from nl2sql.query import QueryAPI
 
     api = QueryAPI(fake_runtime())
     started = []
@@ -358,7 +358,7 @@ def test_a_datasource_id_that_disagrees_with_the_supplied_plan_is_refused_at_the
 
 @pytest.mark.parametrize("how", ["run_query", "stream_query"])
 def test_a_chosen_plan_with_approvals_is_refused_before_the_scope_opens(how):
-    from nl2sql.api.query_api import QueryAPI
+    from nl2sql.query import QueryAPI
 
     api = QueryAPI(fake_runtime())
     started = []

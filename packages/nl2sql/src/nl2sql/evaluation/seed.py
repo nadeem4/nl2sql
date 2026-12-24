@@ -153,9 +153,9 @@ def _columns(plan: PlanModel) -> List[str]:
 
 def _compiled(ctx: Any, datasource_id: str, proposed: SeedCase, user_context: Any) -> Optional[_Compiled]:
     """The proposed plan validated and generated under the caller's scope; None when it is refused."""
-    from nl2sql.api.query_api import QueryAPI
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
     from nl2sql.pipeline.pinned import SuppliedPlan
+    from nl2sql.query import QueryAPI
 
     try:
         # A question that reads as SQL is refused here, as the decomposer refuses an intent that does.

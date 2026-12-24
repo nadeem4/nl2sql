@@ -9,9 +9,9 @@ from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, model_validator
 
-from nl2sql.api.query_api import QueryResult
 from nl2sql.clarify import ClarificationRequest
 from nl2sql.llm.usage import QuestionUsage
+from nl2sql.query import QueryResult
 from nl2sql.strict import StrictModel
 
 TurnKind = Literal["message", "choice", "retry", "tool"]

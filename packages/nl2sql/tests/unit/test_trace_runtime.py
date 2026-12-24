@@ -9,9 +9,9 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from nl2sql.api.query_api import result_from_state
 from nl2sql.policies import UserContext
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError
+from nl2sql.query import result_from_state
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql.pipeline import runtime
 from nl2sql.tracing.recorder import TraceRecorder

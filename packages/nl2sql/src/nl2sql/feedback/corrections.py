@@ -174,9 +174,9 @@ def _sql_of_plan(ctx: Any, run: _Run, plan: Any, question: str, user: Any) -> Tu
     """The plan validated and generated as ``user`` would see it run: ``(sql, plan as rendered)``."""
     from pydantic import ValidationError
 
-    from nl2sql.api.query_api import QueryAPI
     from nl2sql.pipeline.nodes.decomposer.schemas import SubQuery
     from nl2sql.pipeline.pinned import SuppliedPlan
+    from nl2sql.query import QueryAPI
 
     model = _plan_model(plan)
     try:
