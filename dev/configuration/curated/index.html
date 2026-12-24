@@ -6496,7 +6496,7 @@ each query answers.</p>
 <code>nl2sql index</code> indexes their questions. A question is matched to a verified
 query and answered by it (see
 <a href="#what-happens-at-question-time">What happens at question time</a>), and the web
-app badges such an answer <em>Verified</em>. The demo ships six verified queries
+app badges such an answer <em>Verified</em>. The demo ships thirteen verified queries
 (<a href="#in-the-demo">In the demo</a>). Preferred tables (<a href="#preferred-tables">below</a>)
 and proposals from thumbs-up feedback
 (<a href="#from-feedback-to-verified-queries">From feedback to verified queries</a>)
@@ -6536,7 +6536,7 @@ names every problem, as a broken datasource does.</p>
 </table>
 <h2 id="writing-the-file">Writing the file</h2>
 <p>One section covers every datasource, keyed by the datasource <code>id</code>. This is
-one of the demo's verified queries (<code>nl2sql init --demo</code> writes all six):</p>
+one of the demo's verified queries (<code>nl2sql init --demo</code> writes all thirteen):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># curated.yaml</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">datasources</span><span class="p">:</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">chinook</span><span class="p">:</span>
@@ -6835,7 +6835,8 @@ binds them; a third-party adapter has to declare <code>SUPPORTS_BOUND_PARAMETERS
 does not is never run (<code>capability_missing</code>).</p>
 <h2 id="in-the-demo">In the demo</h2>
 <p><code>nl2sql init --demo</code> (which <code>nl2sql demo</code> runs the first time) writes
-<code>curated.yaml</code> with six verified queries on Chinook and includes it from
+<code>curated.yaml</code> with thirteen verified queries, ten on Chinook, one on
+<code>support</code> and two on <code>webanalytics</code>, and includes it from
 <code>nl2sql.yaml</code>; <code>nl2sql demo</code> indexes their questions with the schema:</p>
 <table>
 <thead>
@@ -6876,19 +6877,54 @@ does not is never run (<code>capability_missing</code>).</p>
 <td>"Who are the top {n} artists by tracks sold?"</td>
 <td><code>n</code> (default 10)</td>
 </tr>
+<tr>
+<td><code>longest_track_per_genre</code></td>
+<td>"What is the longest track in each genre?"</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>playlists_by_genre_count</code></td>
+<td>"Playlists with more than {genres} genres"</td>
+<td><code>genres</code> (default 3)</td>
+</tr>
+<tr>
+<td><code>employees_by_customers_supported</code></td>
+<td>"Which employees support the most customers?"</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>monthly_revenue_by_country</code></td>
+<td>"What was the monthly revenue in {year} for customers in the {country}?"</td>
+<td><code>year</code> (example 2013), <code>country</code> (example USA)</td>
+</tr>
+<tr>
+<td><code>agents_by_tickets_resolved</code> (<code>support</code>)</td>
+<td>"Which support agents resolved the most tickets?"</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>most_viewed_pages</code> (<code>webanalytics</code>)</td>
+<td>"Which pages were viewed the most in {year}?"</td>
+<td><code>n</code> (default 10), <code>year</code> (example 2013)</td>
+</tr>
+<tr>
+<td><code>monthly_purchases</code> (<code>webanalytics</code>)</td>
+<td>"How many purchases were there per month in {year}?"</td>
+<td><code>year</code> (example 2013)</td>
+</tr>
 </tbody>
 </table>
-<p>Two of the guided questions, "What is the total revenue per year?" and "Which
-genre sells the most tracks?", are phrasings of these, so with a key they come
-back verified. Check and run them with
+<p>Nine of the guided questions are phrasings of these, among them "What is the
+total revenue per year?" and "What is the longest track in each genre?", so
+with a key they come back verified. Check and run them with
 <code>nl2sql --config nl2sql-demo/nl2sql.yaml curated validate</code> and
 <code>nl2sql --config nl2sql-demo/nl2sql.yaml curated test</code>.</p>
 <p>The keyless demo (a hosted Space with no key, or <code>nl2sql demo</code> replaying
 recordings) answers from recorded model answers, and those include the
-matcher's <code>VerifiedQueryChoice</code> for every guided question. So without a key,
-"What is the total revenue per year?", "Which genre sells the most tracks?",
-"How many customers do we have, by country?" and "How many purchases were
-there per month in 2013?" come back verified, and the rest generated.</p>
+matcher's <code>VerifiedQueryChoice</code> for every guided question that reaches its
+model call. So without a key, the nine questions above come back verified, and
+so does "How many customers do we have, by country?", for which the model
+picked a verified query; the rest are generated.</p>
 <h2 id="preferred-tables">Preferred tables</h2>
 <p>Preferred tables are not in the curated section: they are a <code>preferred_tables</code>
 list on a datasource, naming views or tables (built by the
@@ -6957,7 +6993,7 @@ overwritten: accept refuses with <code>FILE_CHANGED</code>.</p>
 <li>Startup check: <code>packages/nl2sql/src/nl2sql/runtime.py</code></li>
 <li>Facade: <code>packages/nl2sql/src/nl2sql/api/curated_api.py</code></li>
 <li>Command: <code>nl2sql-cli/src/nl2sql_cli/commands/curated.py</code></li>
-<li>The demo's verified queries: <code>CHINOOK_VERIFIED_QUERIES</code> in <code>packages/nl2sql/src/nl2sql/datasets/chinook.py</code></li>
+<li>The demo's verified queries: <code>DEMO_CURATED</code> in <code>packages/nl2sql/src/nl2sql/datasets/demo.py</code>, from the module of each database</li>
 <li>The web app badge: <code>verifiedSource()</code> in <code>nl2sql-ui/src/shared/ui/outputs/results.js</code></li>
 <li>Matching and running: <code>packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/</code></li>
 <li>Proposals from feedback: <code>packages/nl2sql/src/nl2sql/feedback/proposals.py</code>; the review queue and the

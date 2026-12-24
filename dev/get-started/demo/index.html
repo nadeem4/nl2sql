@@ -6591,7 +6591,7 @@ web app. From a clone, install
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>storage.yaml           # path: .nl2sql (index, state.db, traces, results)
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>knowledge.yaml         # one yaml knowledge source: glossary.yaml
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>glossary.yaml          # the Chinook glossary: descriptions, roles, terms, a rule
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>curated.yaml           # six verified queries on Chinook
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>curated.yaml           # thirteen verified queries
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>settings.yaml          # a 300 s timeout and a trace for every run
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>data/                  # chinook.sqlite, support.sqlite, webanalytics.sqlite
 <a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>.gitignore             # .nl2sql/ and .env
@@ -6636,22 +6636,22 @@ are groundwork for when it can.</p>
 resolver took the only datasource and skipped the vector search; with three, the
 datasource search and the LLM answerability judge run on every question, so the
 demo exercises the part of the pipeline a single-dataset demo never reached.
-Indexing all three writes 186 entries - 111 for <code>chinook</code> (24 of them the verified queries' phrasings and descriptions), 36 for <code>support</code> and
-39 for <code>webanalytics</code> - and <code>nl2sql index</code> takes about
+Indexing all three writes 238 entries - 143 for <code>chinook</code>, 44 for <code>support</code> and
+51 for <code>webanalytics</code>, 52 of them the verified queries' phrasings and
+descriptions - and <code>nl2sql index</code> takes about
 seven or eight seconds once the embedding model is cached; the first run on a
 machine still downloads the model.</p>
 <h3 id="verified-answers">Verified answers</h3>
-<p><code>curated.yaml</code> holds six verified queries on Chinook: SQL written
-and reviewed in advance, with typed params, and the questions each answers
-(top customers by revenue in a year, revenue by year, monthly revenue in a
-year, sales by country, best-selling genres, top artists by tracks sold).
+<p><code>curated.yaml</code> holds thirteen verified queries, ten on Chinook, one on
+<code>support</code> and two on <code>webanalytics</code>: SQL written and reviewed in advance, with typed
+params, and the questions each answers.
 <code>nl2sql.yaml</code> includes it as the <code>curated</code> section, so curated answers are
 on, and indexing embeds their questions
 beside the schema. A question one of them answers runs its SQL with the values
 bound instead of a generated plan, and <strong>Why this answer</strong> names the verified
 query used. "What is the total revenue per year?" and
-"Which genre sells the most tracks?" among the guided questions are two of
-them. See <a href="../../configuration/curated/#in-the-demo">Curated answers</a>.</p>
+"What is the longest track in each genre?" are two of the nine guided
+questions they answer. See <a href="../../configuration/curated/#in-the-demo">Curated answers</a>.</p>
 <p>The keyless replay includes the matcher's recorded choices, so a verified query
 answers without a key too, on the guided questions it covers.</p>
 <h3 id="the-roles">The roles</h3>
@@ -6683,6 +6683,9 @@ datasources, so the policy check is visible without editing anything:</p>
 </tr>
 </tbody>
 </table>
+<p>A role's <code>sample_questions</code> in <code>policies.yaml</code> are the starter questions it is
+offered: <code>viewer</code> is offered the four it can answer, and <code>admin</code> and <code>analyst</code>,
+which list none, are offered all of them.</p>
 <p>Ask the <code>viewer</code> role about customers and no model ever sees the <code>Customer</code>
 or <code>Invoice</code> tables: they are hidden from the planner, so the answer is that
 the connected data cannot answer the question. A plan that names a hidden
@@ -6873,15 +6876,18 @@ kept trace:</p>
 person must review each draft, approve it and run <code>engine.evals.regenerate</code>
 before it runs; see
 <a href="../../observability/feedback/#growing-an-eval-suite-nl2sql-feedback-export-good">Feedback and Signals</a>.</p>
-<p>Recording (<code>scripts/record_demo_answers.py</code>) turns the cache off
+<p>Recording (<code>scripts/record_demo_answers.py</code>) asks each guided question as a
+<strong>Chat</strong> turn, spends at most <code>--max-usd</code> (5 dollars by default; see
+<a href="../../deployment/hosted-demo/#making-the-recordings">Making the recordings</a>)
+and turns the plan cache off
 (<code>settings.pipeline.plan_cache</code> is off in the engine it builds; the files are
 not changed), so every planner
 answer is captured. It also stops with exit <code>1</code>, recording nothing, when the
 demo's indexing fails: a plain <code>nl2sql demo</code> keeps going,
 but answers recorded against no index would be the wrong ones. Only a
-question whose run succeeded (rows, an answer, no error) keeps its recordings;
-a failed run's are dropped, the question is listed as not recorded, and the
-command exits <code>1</code> after writing <code>recordings.json</code> with the rest. The file names
+message whose turn was answered with rows, and replays with the same status and
+rows with no model, keeps its recordings; any other is listed as not recorded,
+and the command exits <code>1</code> after writing the recordings file with the rest. The file names
 the provider and the model that answered, and a replay reports that model --
 in the usage ledger and on the Pipeline page, tagged recorded --
 rather than the one the replaying config names. See
@@ -6921,7 +6927,7 @@ ground:</p>
 </ul>
 <p>And four on <code>webanalytics</code>:</p>
 <ul>
-<li>Which pages were viewed the most last year?</li>
+<li>Which pages were viewed the most in 2013?</li>
 <li>How many sessions came from each marketing channel?</li>
 <li>What is the bounce rate by device type?</li>
 <li>How many purchases were there per month in 2013?</li>

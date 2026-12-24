@@ -6993,11 +6993,8 @@ error as OpenAI (see <a href="#temperature">Temperature</a>).</p>
   the engine asks for): the price table's Claude rows say so, and an
   <code>llm.prices</code> row without its own <code>cache_write</code> gets it from the wire.</li>
 </ul>
-<p><code>scripts/record_demo_answers.py</code> records Claude too: with an Anthropic key the recording
-proxy speaks Anthropic's Messages API to <code>https://api.anthropic.com</code>, and stores
-each answer under the same name and question an OpenAI one would get, so replay
-(which answers on the OpenAI wire) serves it unchanged. The hosted demo's shipped
-recordings are made this way; see
+<p><code>scripts/record_demo_answers.py</code> records Claude's answers for the <code>replay</code> provider,
+and the hosted demo's shipped recordings are made this way; see
 <a href="../../deployment/hosted-demo/#recorded-answers-without-a-key">Hosted demo</a>.</p>
 <h3 id="openrouter">OpenRouter</h3>
 <p>A preset of <code>openai_compatible</code>. <a href="https://openrouter.ai">OpenRouter</a> is an OpenAI-compatible gateway: a single
