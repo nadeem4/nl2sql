@@ -6543,7 +6543,7 @@
 </ul>
 <h2 id="key-modules">Key Modules</h2>
 <ul>
-<li><code>packages/nl2sql/src/nl2sql/api/llm_api.py</code> (<code>LLMAPI</code>, internal)</li>
+<li><code>packages/nl2sql/src/nl2sql/llm/facade.py</code> (<code>LLMAPI</code>, internal)</li>
 <li><code>packages/nl2sql/src/nl2sql/llm/registry.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/llm/llm_set.py</code></li>
 <li><code>packages/nl2sql/src/nl2sql/llm/client_cache.py</code></li>
@@ -6647,7 +6647,7 @@ config row). A model not listed is not priced: its calls' cost is <code>null</co
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">#  'source': 'table', 'citation': 'Anthropic model table in the claude-api skill (cached 2026-06-24); ...'}</span>
 </code></pre></div>
 <h3 id="llmset_models">llm.set_models</h3>
-<p>Source: <code>packages/nl2sql/src/nl2sql/api/llm_api.py</code></p>
+<p>Source: <code>packages/nl2sql/src/nl2sql/llm/facade.py</code></p>
 <p>Signature:
 <code>set_models(changes: Mapping[str, Optional[Mapping[str, str]]], *, by: Optional[UserContext] = None, via: str = "python") -&gt; LLMChange</code></p>
 <p>Changes the model of some agents and keeps every other <code>llm</code> setting. <code>changes</code> maps an agent's name (as in
@@ -6661,7 +6661,7 @@ validated, atomic, logged, audited, in memory only and per process.</p>
 <code>nl2sql-api</code> answers <code>PATCH /api/v1/settings/llm</code> with it.</p>
 <h3 id="llmreplace">llm.replace</h3>
 <p>Source:
-<code>packages/nl2sql/src/nl2sql/api/llm_api.py</code> (<code>Runtime.replace_llm</code> in
+<code>packages/nl2sql/src/nl2sql/llm/facade.py</code> (<code>Runtime.replace_llm</code> in
 <code>packages/nl2sql/src/nl2sql/runtime.py</code>)</p>
 <p>Signature:
 <code>replace(llm: LLM | Mapping, *, by: Optional[UserContext] = None, via: str = "python") -&gt; LLMChange</code></p>
