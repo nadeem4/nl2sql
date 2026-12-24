@@ -284,8 +284,9 @@ class Runtime:
     def _build_stores(self) -> None:
         from nl2sql.execution import ExecutionStore
         from nl2sql.execution.artifacts import ArtifactStore
+        from nl2sql.storage import prepare_state
 
-        self.state.migrate()
+        prepare_state(self.state)
         self.execution_store = ExecutionStore()
         self.artifact_store = ArtifactStore(self.results)
 

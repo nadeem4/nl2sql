@@ -1,21 +1,96 @@
-"""``engine.api_keys``: bearer keys for MCP over HTTP.
+"""``engine.policies``: the roles, what a caller may read, and whether the patterns match the datasources.
+``engine.api_keys``: bearer keys for MCP over HTTP.
 
 Managing keys needs an admin ``by`` with no default; ``verify`` takes the token alone and returns the key's
 ``UserContext``. The token is ``nl2sql_<id>_<secret>`` (``nl2sql.policies.keys``); only the secret's hash is stored.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from nl2sql.api.types import ApiKey
-from nl2sql.policies import UserContext, keys
+from nl2sql.config import Role
+from nl2sql.policies import Scope, UserContext, keys, matching_datasources
+from nl2sql.policies.keys import ApiKey
+from nl2sql.policies.store import ApiKeyStore
 from nl2sql.runtime import Runtime
 
 _DENIED_REASONS = frozenset({"missing", "malformed", "unknown", "revoked"})
 _DUMMY_HASH = keys.hash_secret("")  # compared when the id is unknown
 _ID_ATTEMPTS = 8 # a clash of two random 32-bit ids is rare; this many in a row means the generator is broken
+
+
+@dataclass
+class PolicyValidationEntry:
+    role: str
+    target: str
+    status: str
+    details: str
+
+
+@dataclass
+class PolicyValidationReport:
+    ok: bool
+    entries: List[PolicyValidationEntry] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
+    available_datasources: Set[str] = field(default_factory=set)
+
+
+class PoliciesAPI:
+    """``engine.policies``. Internal: reach it through ``NL2SQL``."""
+
+    def __init__(self, ctx: Runtime):
+        self._ctx = ctx
+
+    def roles(self) -> Dict[str, Role]:
+        """The configured roles by id: each one's description and its allow and deny patterns."""
+        return dict(self._ctx.config.policies.roles)
+
+    def scope(self, user_context: UserContext, datasource_id: str) -> Scope:
+        """What ``user_context`` may read in ``datasource_id``: the same ``Scope`` a run decides with."""
+        return self._ctx.policy_engine.scope(user_context, datasource_id)
+
+    def allows(self, user_context: UserContext, datasource_id: str, table: str,
+               schema: Optional[str] = None) -> bool:
+        """Whether ``user_context`` may read ``table``; ``schema`` defaults to the datasource's default schema."""
+        return self.scope(user_context, datasource_id).allows(schema, table)
+
+    def validate(self) -> PolicyValidationReport:
+        """
+        Check that every pattern the engine's ``policies`` name matches one of
+        its datasources. A pattern for a datasource that is not configured is
+        reported here rather than refused at startup, since datasources can be
+        added at runtime. The patterns' own shape was checked when the config
+        loaded.
+        """
+        registry = self._ctx.ds_registry
+        available = set(registry.list_ids())
+        unavailable = registry.unavailable()
+
+        entries: List[PolicyValidationEntry] = []
+        for role_id, role in self._ctx.config.policies.roles.items():
+            for kind, patterns in (("Allow", role.allow), ("Deny", role.deny)):
+                for text in patterns:
+                    entries.append(self._entry(role_id, f"{kind}: {text}", text, available, unavailable))
+
+        return PolicyValidationReport(
+            ok=all(e.status == "OK" for e in entries),
+            entries=entries,
+            available_datasources=available,
+        )
+
+    @staticmethod
+    def _entry(role: str, target: str, text: str, available: Set[str],
+               unavailable: Dict[str, str]) -> PolicyValidationEntry:
+        failed = matching_datasources(text, unavailable)
+        matched = matching_datasources(text, available)
+        if failed and not matched:
+            reasons = "; ".join(f"{ds}: {unavailable[ds]}" for ds in failed)
+            return PolicyValidationEntry(role, target, "UNAVAILABLE", f"Datasource failed to start: {reasons}")
+        if not matched:
+            return PolicyValidationEntry(role, target, "MISSING", "No configured datasource matches it")
+        return PolicyValidationEntry(role, target, "OK", f"Matches {', '.join(matched)}")
 
 
 @dataclass(frozen=True)
@@ -34,6 +109,7 @@ class ApiKeysAPI:
 
     def __init__(self, ctx: Runtime):
         self._ctx = ctx
+        self._store = ApiKeyStore(ctx.state)
 
     def create(self, *, user_id: str, roles: List[str], by: UserContext, tenant_id: Optional[str] = None,
                label: str = "") -> Tuple[ApiKey, str]:
@@ -60,7 +136,7 @@ class ApiKeysAPI:
                    "roles": list(roles), "created_at": created_at.isoformat(), "created_by": _who(by),
                    "revoked_at": None}
             try:
-                self._ctx.state.add_api_key(row)
+                self._store.add(row)
             except ValueError:  # the id is taken: another key keeps it, this one picks again
                 continue
             self._publish("api_key.created", row, by)
@@ -75,7 +151,7 @@ class ApiKeysAPI:
             PermissionError: ``by`` holds none of ``policies.admin_roles``.
         """
         self._admin(by)
-        rows = sorted(self._ctx.state.list_api_keys(), key=lambda row: row["created_at"], reverse=True)
+        rows = sorted(self._store.list(), key=lambda row: row["created_at"], reverse=True)
         return [_key(row) for row in rows]
 
     def revoke(self, key_id: str, *, by: UserContext) -> None:
@@ -89,13 +165,13 @@ class ApiKeysAPI:
             ValueError: there is no such key.
         """
         by = self._admin(by)
-        row = self._ctx.state.get_api_key(key_id)
+        row = self._store.get(key_id)
         if row is None:
             raise ValueError(f"No API key with id '{key_id}'.")
         if row.get("revoked_at"):
             return
         revoked_at = datetime.now(timezone.utc).isoformat()
-        if not self._ctx.state.revoke_api_key(key_id, revoked_at):
+        if not self._store.revoke(key_id, revoked_at):
             raise ValueError(f"No API key with id '{key_id}'.")
         self._publish("api_key.revoked", row, by)
 
@@ -111,7 +187,7 @@ class ApiKeysAPI:
         if parsed is None:
             return KeyCheck(reason="malformed")
         key_id, secret = parsed
-        row = self._ctx.state.get_api_key(key_id)
+        row = self._store.get(key_id)
         # An unknown id is compared against a dummy hash, so the time does not say whether the id exists.
         if not keys.matches(secret, row["hash"] if row else _DUMMY_HASH) or row is None:
             return KeyCheck(reason="unknown")

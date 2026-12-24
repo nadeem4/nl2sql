@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from nl2sql.approvals import ApprovalRequest, VerifiedRef
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.logger import get_logger
 from nl2sql.events import publish
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.hooks import hooks_of
-from nl2sql.hooks.approval import ApprovalRequest, VerifiedRef
 from nl2sql.hooks.runner import COST_HOOK
 from nl2sql.policies import UserContext
 from nl2sql.policies.scope import default_schema

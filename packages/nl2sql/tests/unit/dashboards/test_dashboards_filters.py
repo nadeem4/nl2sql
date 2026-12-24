@@ -129,8 +129,8 @@ def test_a_chart_no_filter_reaches_runs_unfiltered_and_says_so(engine, runs):
 
 
 def test_a_verified_chart_cannot_be_filtered_and_runs_unfiltered(engine, runs):
+    from nl2sql.approvals import VerifiedRef
     from nl2sql.dashboards.models import ChartPlan
-    from nl2sql.hooks.approval import VerifiedRef
 
     plan = ChartPlan(verified=VerifiedRef(id="top", params={}), verified_datasource_id="ds1")
     seed(engine, filters=[CITY], tiles=[tile("t1", plan=plan)])

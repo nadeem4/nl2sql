@@ -1,6 +1,7 @@
 """Conversations in the state store: ownership, and the rule that a stored result has no rows."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, ContextManager, List
 
 from nl2sql.errors import ConversationNotFound
@@ -44,6 +45,9 @@ class ConversationStore:
         return [ConversationInfo(id=doc["id"], title=doc["title"], updated_at=doc["updated_at"],
                                  turns=len(doc.get("turns") or []))
                 for doc in self._state.list_conversations(owner[0], owner[1], limit)]
+
+    def purge(self, older_than: datetime) -> int:
+        return self._state.purge_conversations(older_than)
 
     def delete(self, conversation_id: str) -> None:
         self._state.delete_conversation(conversation_id)

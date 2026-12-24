@@ -130,8 +130,8 @@ def test_default_workspace_and_schedule_models_round_trip():
 
 
 def test_a_chart_plan_holds_one_whole_run_or_a_verified_query():
+    from nl2sql.approvals import VerifiedRef
     from nl2sql.dashboards.models import ChartPlan
-    from nl2sql.hooks.approval import VerifiedRef
 
     whole = ChartPlan(decomposition=_decomposition().model_dump(mode="json"), plans={"sq1": {"tables": []}})
     assert ChartPlan.model_validate_json(whole.model_dump_json()) == whole
@@ -145,8 +145,8 @@ def test_a_chart_plan_holds_one_whole_run_or_a_verified_query():
 
 
 def test_a_stored_query_holds_a_plan_or_a_verified_query():
+    from nl2sql.approvals import VerifiedRef
     from nl2sql.dashboards.models import StoredQuery
-    from nl2sql.hooks.approval import VerifiedRef
 
     assert StoredQuery(sub_query_id="sq1", datasource_id="ds", plan={"tables": []}).verified is None
     assert StoredQuery(sub_query_id="sq1", datasource_id="ds", verified=VerifiedRef(id="v1")).plan is None
@@ -174,7 +174,8 @@ def test_api_key_events_say_whose_key_it_was():
 
 
 def test_api_types_candidate_and_api_key():
-    from nl2sql.api.types import ApiKey, Candidate
+    from nl2sql.api.types import Candidate
+    from nl2sql.policies.keys import ApiKey
     from nl2sql_sdk.discovery import Found
 
     candidate = Candidate(type="sqlite", title="SQLite", found=Found(kind="file", value="./sales.db"),

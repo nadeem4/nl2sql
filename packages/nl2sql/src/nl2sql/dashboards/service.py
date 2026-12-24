@@ -18,6 +18,7 @@ from nl2sql.config.curated import fill_question
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
 from nl2sql.chat import Conversation, ConversationStore
+from nl2sql.approvals import Approval, VerifiedRef
 from nl2sql.dashboards.edits import Applied, EditEnv, _title, apply_edits, plan_from_step
 from nl2sql.dashboards import filters as filtering
 from nl2sql.dashboards.layout import arrange
@@ -33,7 +34,6 @@ from nl2sql.dashboards.store import DashboardStore, owner_for
 from nl2sql.dashboards.templates import Candidate, candidates, filters_for
 from nl2sql.dashboards.workspaces import Workspaces
 from nl2sql.events.catalog import DashboardChanged, DashboardGenerated, DashboardScheduleSet, DashboardScheduleStopped
-from nl2sql.hooks.approval import Approval, VerifiedRef
 from nl2sql.ownership import Owner
 from nl2sql.policies import UserContext
 

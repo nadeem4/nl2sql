@@ -17,10 +17,11 @@ import pytest
 from test_curated_matcher import CHOOSE_TOP, COUNT, QUESTION, TOP, _ctx, _server, db  # noqa: F401
 from test_plan_cache import _artifact, _executed, _plan, _sq, store  # noqa: F401
 
+from nl2sql.approvals import Approval, ApprovalRequest, VerifiedRef
+from nl2sql.approvals.models import sql_sha256
 from nl2sql.errors import ErrorCode
 from nl2sql.events import EventBus, RunScope
 from nl2sql.hooks import Allow, Deny, HookBinding, HookRunner, NeedsApproval
-from nl2sql.hooks.approval import Approval, ApprovalRequest, VerifiedRef, sql_sha256
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse
@@ -324,7 +325,7 @@ def test_the_sql_shown_to_the_approver_is_the_sql_whose_hash_is_checked():
     swapped = swapped.model_copy(update={"id": swapped.expected_id()})
 
     assert not _call(_runner(NEEDS), [_approval(swapped)]).allowed
-    from nl2sql.hooks.approval import request_problem
+    from nl2sql.approvals import request_problem
     assert request_problem(_approval(swapped), question="How many customers?", user=ANA) == \
         "its SQL does not match its hash"
 
@@ -336,7 +337,7 @@ GOLDEN_ID = "49dbee7ec7652582c469f3f6e4c78d64b3a90bd65a0c440835b536d4476d6a56"
 
 
 def test_the_request_id_hashes_a_fixed_list_of_fields_without_their_defaults():
-    from nl2sql.hooks.approval import REQUEST_ID_FIELDS
+    from nl2sql.approvals.models import REQUEST_ID_FIELDS
 
     request = _request()
     assert REQUEST_ID_FIELDS == ("question", "asker_user_id", "asker_tenant_id", "hook", "point", "datasource_id",

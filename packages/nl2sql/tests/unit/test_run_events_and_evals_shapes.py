@@ -210,7 +210,7 @@ def test_two_engines_have_two_buses(tmp_path):
 def test_the_events_and_evals_namespaces_exist(tmp_path):
     """The ``engine.events`` and ``engine.evals`` namespaces. Neither loads nl2sql.evaluation."""
     from nl2sql.api.evals_api import EvalsAPI
-    from nl2sql.api.events_api import EventsAPI
+    from nl2sql.events.facade import EventsAPI
 
     with _engine(tmp_path) as engine:
         assert isinstance(engine.events, EventsAPI) and engine.events is engine.events

@@ -15,12 +15,12 @@ from test_hook_points import _executor, _hooks, _sub_state, db  # noqa: F401
 from test_plan_cache import _executed, _plan, _sq, _wrapper_state, store  # noqa: F401
 from test_review_queue import ADMIN, ROLES, _engine, _project
 
+from nl2sql.approvals import Approval, ApprovalRequest
 from nl2sql.config.models import Policies
 from nl2sql.errors import FATAL_ERRORS, ErrorCode, ErrorSeverity
 from nl2sql.events import EventBus, RunScope
 from nl2sql.feedback.corrections import CorrectionRefused
 from nl2sql.hooks import Allow, HookBinding, HookRunner
-from nl2sql.hooks.approval import Approval, ApprovalRequest
 from nl2sql.pipeline.graph_utils import wrap_subgraph
 from nl2sql.pipeline.nodes.ast_planner.schemas import ASTPlannerResponse
 from nl2sql.pipeline.nodes.generator.schemas import GeneratorResponse

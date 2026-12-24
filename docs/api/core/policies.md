@@ -10,7 +10,7 @@ the datasources.
 - Check that every pattern matches a datasource the engine has.
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/policy_api.py` (`PoliciesAPI`, internal)
+- `packages/nl2sql/src/nl2sql/policies/facade.py` (`PoliciesAPI`, internal)
 - `packages/sdk/src/nl2sql_sdk/policy.py` (`UserContext`, `Grant`, `PolicyCheck`)
 - `packages/nl2sql/src/nl2sql/policies/scope.py` (`PolicyEngine`, `Scope`)
 - `packages/nl2sql/src/nl2sql/policies/check.py` (building a `policies.check` block)

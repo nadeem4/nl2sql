@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
+from nl2sql.approvals import ApprovalRequest
 from nl2sql.errors import RunWarning
 from nl2sql.events import RunStatus
-from nl2sql.hooks.approval import ApprovalRequest
 from nl2sql.limits import RunStop
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.execution.contracts import ArtifactRef

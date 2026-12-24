@@ -144,6 +144,9 @@ class PlanCache:
             return False
         return True
 
+    def clear(self) -> int:
+        return self._store.clear_plans()
+
 
 def planner_of(ctx: Any) -> Optional[str]:
     """``provider/model`` the planner runs on in this context (``LLMRegistry.effective``).

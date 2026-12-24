@@ -5,6 +5,7 @@ Each is its owner's, a ``(tenant_id, user_id)`` pair as for a conversation: anot
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, ContextManager, Iterable, Iterator, List, Optional
 
 from nl2sql.dashboards.models import Dashboard, SavedAnswer, TileRun, Workspace
@@ -72,6 +73,9 @@ class DashboardStore:
 
     def put(self, dashboard: Dashboard) -> None:
         self._state.put_dashboard(dashboard.model_dump(mode="json"))
+
+    def purge(self, older_than: datetime) -> int:
+        return self._state.purge_dashboards(older_than)
 
     def delete(self, dashboard_id: str) -> None:
         self._state.delete_dashboard(dashboard_id)

@@ -134,7 +134,7 @@ def test_providers_carry_labels_and_key_shape():
 
 
 def _providers():
-    from nl2sql.api.llm_api import LLMAPI
+    from nl2sql.llm.facade import LLMAPI
     from nl2sql.registry import Registry
 
     class Ctx:

@@ -19,11 +19,11 @@ from test_hook_points import ORDERS, SALARIES, _hooks
 from test_plan_cache import _plan, _sq, store  # noqa: F401
 from test_approval import ANA, DBA, NEEDS, _approval, _request, _runner
 
+from nl2sql.approvals import VerifiedRef
 from nl2sql.errors import ErrorCode
 from nl2sql.hooks import Allow, Deny, Modify
 from nl2sql.pipeline.nodes.ast_planner.node import ASTPlannerNode
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlannerAnswer
-from nl2sql.hooks.approval import VerifiedRef
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, ExpectedColumn, JoinKeyPair, SubQuery
 from nl2sql.pipeline.pinned import PinnedEntryNode, PinnedRun, PinnedSource, SuppliedPlan, pinned_from_approvals
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState

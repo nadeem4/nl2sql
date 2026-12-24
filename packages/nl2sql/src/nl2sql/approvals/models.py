@@ -1,4 +1,5 @@
-"""The approval shapes: ``ApprovalRequest`` (on ``QueryResult.approvals_needed``) and ``Approval``.
+"""The approval shapes: ``ApprovalRequest`` (on ``QueryResult.approvals_needed``), ``Approval`` and the stored
+``ApprovalRecord``.
 
 A hook at ``execute.before`` may answer that a person must approve the SQL.
 The run then ends ``needs_approval`` with one request per pending sub-query;
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional, Sequence
 
 from pydantic import BaseModel, Field
@@ -97,6 +99,23 @@ class Approval(BaseModel):
 
     request: ApprovalRequest
     by: UserContext
+
+
+class ApprovalRecord(BaseModel):
+    """One stored request: ``status`` is ``pending``, ``granted`` or ``denied``; ``id`` is the request's id."""
+
+    id: str
+    status: str
+    request: ApprovalRequest
+    created_at: datetime
+    updated_at: datetime
+    decided_by: Optional[str] = None
+    # Who granted, with the roles they held then: the engine's own record, never shown to callers.
+    approver: Optional[UserContext] = Field(default=None, exclude=True)
+    reason: Optional[str] = None  # why it was denied
+    # Whether the caller asked it: set on the way out by ``list``, ``grant`` and ``deny`` (the same test ``list`` uses
+    # to show a caller their own requests), so a page never compares user ids itself. Never stored.
+    own: bool = False
 
 
 def sql_sha256(sql: str) -> str:

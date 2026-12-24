@@ -191,7 +191,7 @@ def _runs(ctx: Any, datasource_id: str, compiled: _Compiled, question: str, user
     """``ok``, ``hooked``, ``failed`` or ``empty``: the SQL through the execute hooks and the adapter, no row kept."""
     from nl2sql.execution.artifacts.results import ResultSummary
     from nl2sql.hooks import hooks_of
-    from nl2sql.policies.scope import default_schema
+    from nl2sql.policies import default_schema
 
     hooks = hooks_of(ctx)
     schema = default_schema(ctx.ds_registry, datasource_id)

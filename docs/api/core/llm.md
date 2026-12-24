@@ -8,7 +8,7 @@
 - Replace the engine's whole `llm` section at runtime (`replace`).
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/llm_api.py` (`LLMAPI`, internal)
+- `packages/nl2sql/src/nl2sql/llm/facade.py` (`LLMAPI`, internal)
 - `packages/nl2sql/src/nl2sql/llm/registry.py`
 - `packages/nl2sql/src/nl2sql/llm/llm_set.py`
 - `packages/nl2sql/src/nl2sql/llm/client_cache.py`
@@ -148,7 +148,7 @@ engine.llm.prices()["models"]["claude-opus-5"]
 
 ### llm.set_models
 
-Source: `packages/nl2sql/src/nl2sql/api/llm_api.py`
+Source: `packages/nl2sql/src/nl2sql/llm/facade.py`
 
 Signature:
 `set_models(changes: Mapping[str, Optional[Mapping[str, str]]], *, by: Optional[UserContext] = None, via: str = "python") -> LLMChange`
@@ -168,7 +168,7 @@ Raises: `ValueError` for an unknown agent or `default` given `None`; `ConfigErro
 ### llm.replace
 
 Source:
-`packages/nl2sql/src/nl2sql/api/llm_api.py` (`Runtime.replace_llm` in
+`packages/nl2sql/src/nl2sql/llm/facade.py` (`Runtime.replace_llm` in
 `packages/nl2sql/src/nl2sql/runtime.py`)
 
 Signature:

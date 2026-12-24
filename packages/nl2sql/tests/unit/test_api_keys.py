@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from nl2sql import NL2SQL, UserContext
-from nl2sql.api import api_keys_api as api_keys_module
+from nl2sql.policies import facade as policies_facade
 from nl2sql.policies import keys as token_format
 from nl2sql.testing.config import make_config
 
@@ -246,7 +246,7 @@ def test_list_is_newest_first_and_includes_revoked(engine, monkeypatch):
         def now(cls, tz=None):
             return next(ticks)
 
-    monkeypatch.setattr(api_keys_module, "datetime", Clock)
+    monkeypatch.setattr(policies_facade, "datetime", Clock)
     a, _ = _make(engine)
     b, _ = engine.api_keys.create(user_id="bob", roles=["admin"], by=ADMIN)
     engine.api_keys.revoke(a.id, by=ADMIN)

@@ -368,7 +368,7 @@ DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm",
                 "public_api.py",
                 # The profiler's probe and the cost
                 # estimate are adapter methods, so none of these names a dialect either.
-                "knowledge", "review", "profiler", "clarify", "explain", "query",
+                "knowledge", "review", "profiler", "clarify", "explain", "query", "events",
                 # The conversation agent's prompt, the chart
                 # rules, the dashboard templates and the chat tools name no dialect either; a column's role
                 # and a chart's kind come from the plan and the result's types.
@@ -991,7 +991,7 @@ ACCESS_DECISIONS = [
     "pipeline/nodes/schema_retriever/node.py",
     "pipeline/nodes/validator/node.py",
     "pipeline/nodes/executor/node.py",
-    "api/policy_api.py",
+    "policies/facade.py",
     "api/datasource_api.py",
     "api/indexing_api.py",  # schema drift: a caller sees drift only in tables it may read
     "review/queue.py",  # a proposal is visible only when the caller reaches every table it names
@@ -1081,7 +1081,7 @@ CONVERSATION_CALLER_METHODS = {
         "arrange", "set_filters", "set_schedule", "move", "pin", "delete", "generate", "filter_values",
         "suggest_questions", "create_draft", "builder_options", "propose_tiles", "build")),
     ("dashboards/facade.py", "AnswersAPI"): ("user_context", ("save", "list", "get", "delete", "run")),
-    ("api/api_keys_api.py", "ApiKeysAPI"): ("by", ("create", "list", "revoke")),
+    ("policies/facade.py", "ApiKeysAPI"): ("by", ("create", "list", "revoke")),
     ("api/datasource_api.py", "DatasourcesAPI"): ("user_context", ("diagram",)),
 }
 # `save` writes a datasource file: `by` must hold an admin role.
@@ -1090,7 +1090,7 @@ CONVERSATION_WRITERS = {("api/datasource_api.py", "DatasourcesAPI"): ("by", ("sa
 # `record_denied` only audits a refusal), and the scheduler, which runs each dashboard as its stored owner.
 CONVERSATION_WITHOUT_A_CALLER = {
     ("chat/facade.py", "ChatToolsAPI"): ("list",),
-    ("api/api_keys_api.py", "ApiKeysAPI"): ("verify", "check", "record_denied"),
+    ("policies/facade.py", "ApiKeysAPI"): ("verify", "check", "record_denied"),
     ("dashboards/facade.py", "DashboardsAPI"): ("run_scheduled",),
 }
 
@@ -1476,21 +1476,18 @@ NON_FEATURE_PACKAGES = (
 )
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
-    "api/api_keys_api.py", "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/events_api.py",
-    "api/feedback_api.py", "api/indexing_api.py", "api/knowledge_api.py", "api/llm_api.py", "api/policy_api.py",
-    "api/proposals_api.py", "api/storage_api.py", "api/traces_api.py", "api/types.py",
+    "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/feedback_api.py",
+    "api/indexing_api.py", "api/knowledge_api.py", "api/proposals_api.py", "api/traces_api.py", "api/types.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
-    "api/api_keys_api.py", "api/feedback_api.py", "api/proposals_api.py", "api/storage_api.py",
-    "approvals/api.py", "feedback/corrections.py",
+    "api/feedback_api.py", "api/proposals_api.py", "feedback/corrections.py",
     "indexing/health.py", "indexing/orchestrator.py", "indexing/rebuild.py", "indexing/retrieval.py",
-    "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "public_api.py", "review/accept.py",
-    "review/queue.py", "runtime.py", "schema/drift.py",
+    "pipeline/nodes/schema_retriever/node.py", "profiler/run.py", "review/accept.py", "review/queue.py",
+    "schema/drift.py", "storage/facade.py",
 }
 
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
-    "api.api_keys_api": ("policies.keys",),
     "api.datasource_api": (
         "datasets.demo", "datasources.discovery", "datasources.registry", "knowledge.scope",
         "review.curated_file", "review.models", "schema.view", "tracing.trace",
@@ -1521,7 +1518,6 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "datasources.discovery": ("api.types",),
     "evaluation.records": ("schema.fingerprint",),
     "evaluation.run": ("knowledge.scope",),
-    "evaluation.seed": ("policies.scope",),
     "explain.render": ("knowledge.models",),
     "feedback.corrections": ("api.traces_api", "review.queue", "tracing.document"),
     "feedback.drafts": ("evaluation.suite",),
@@ -1534,11 +1530,10 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     "indexing.rebuild": ("api.types", "tracing.trace"),
     "knowledge.yaml_source": ("review.models",),
     "profiler.run": ("evaluation.run", "knowledge.resolve", "review.queue"),
-    "query.facade": ("approvals.api", "knowledge.scope"),
+    "query.facade": ("knowledge.scope",),
     "query.models": ("knowledge.models",),
-    "query.result": ("policies.scope",),
     "review.accept": ("indexing.rebuild", "knowledge.apply", "knowledge.yaml_source"),
-    "review.queue": ("api.knowledge_api", "policies.scope"),
+    "review.queue": ("api.knowledge_api",),
     "schema.drift": ("tracing.trace",),
     "schema.impact": ("datasources.models", "knowledge.scope"),
     "tracing.replay": ("knowledge.scope",),
@@ -1578,7 +1573,8 @@ def test_only_a_store_calls_the_state_layer():
     # store, holds it as _store), match on its type when a module that is no store does the same.
     found = {
         _in_engine(path)
-        for path in python_files(ENGINE) if path.name != "store.py" and not path.is_relative_to(STORAGE)
+        for path in python_files(ENGINE)
+        if path.name != "store.py" and (not path.is_relative_to(STORAGE) or path.name == "facade.py")
         for node in ast.walk(_tree(path))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in methods
         and getattr(node.func.value, "attr", getattr(node.func.value, "id", None)) in ("state", "_state")

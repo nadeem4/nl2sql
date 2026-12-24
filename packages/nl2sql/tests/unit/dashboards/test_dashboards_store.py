@@ -16,12 +16,12 @@ from nl2sql import NL2SQL, UserContext
 from nl2sql.dashboards.facade import DashboardsAPI, WorkspacesAPI
 from nl2sql.charts.spec import ChartData, ChartSpec, Encoding
 from nl2sql.errors import (ChartNotSupported, DashboardNotFound, ScheduleTooFrequent, WorkspaceNotEmpty, WorkspaceNotFound)
+from nl2sql.approvals import VerifiedRef
 from nl2sql.dashboards.models import (
     Arrange, ChartPlan, Dashboard, DashboardFilter, EDIT_KINDS, RemoveTile, RenameDashboard, RenameTile, Tile,
     TileArrangement, TileLayout, TileRun
 )
 from nl2sql.dashboards.store import DashboardStore
-from nl2sql.hooks.approval import VerifiedRef
 from nl2sql.testing.config import make_config
 from nl2sql.testing.fake_llm import FakeLLMServer
 

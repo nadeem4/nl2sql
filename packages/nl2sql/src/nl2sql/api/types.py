@@ -1,16 +1,13 @@
-"""The values the facade's namespaces return: plain dataclasses, and two pydantic models.
+"""The values the facade's namespaces return: plain dataclasses, and one pydantic model.
 
 They import nothing heavy, so ``from nl2sql import DatasourceInfo`` costs
 nothing at import (docs/how-it-works/invariants.md, the import rule).
-``Candidate`` and ``ApiKey`` are pydantic models: both are also JSON on the wire.
+``Candidate`` is a pydantic model: it is also JSON on the wire.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
-
-from pydantic import Field
 
 from nl2sql.strict import StrictModel
 from nl2sql_sdk.discovery import Found
@@ -94,16 +91,3 @@ class Candidate(StrictModel):
             if key == "connection" and isinstance(value, dict):
                 value = {k: masked(v) if is_secret_key(k) else v for k, v in value.items()}
             yield key, value
-
-
-class ApiKey(StrictModel):
-    """An API key as `engine.api_keys` lists it: never the secret."""
-
-    id: str  # 8 characters, shown in lists and logs
-    label: str
-    user_id: str
-    tenant_id: Optional[str] = None
-    roles: List[str] = Field(default_factory=list)
-    created_at: datetime
-    created_by: Optional[str] = None
-    revoked_at: Optional[datetime] = None

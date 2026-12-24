@@ -26,6 +26,11 @@ class NoKeys(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def prepare_state(state: Any) -> None:
+    """Bring the state store's schema up to date."""
+    state.migrate()
+
+
 def build_store(slot: str, value: Any, *, folder: Path, registry: "Registry", secrets: "SecretManager") -> Any:
     """The store for ``slot`` from its ``storage`` sub-block. A store object is used as given.
 
