@@ -16,8 +16,9 @@ SETTINGS = ChartSettings()
 
 
 def _draw(columns, kinds, rows, *, plan=None, kind=None, settings=SETTINGS, row_count=None, cut=False):
-    return choose_chart(columns=columns, kinds=kinds, rows=rows, row_count=len(rows) if row_count is None else row_count,
-                  title="Revenue", trace_id="t1", result_id="sq1", settings=settings, plan=plan, kind=kind, cut=cut)
+    return choose_chart(columns=columns, kinds=kinds, rows=rows,
+                        row_count=len(rows) if row_count is None else row_count,
+                        title="Revenue", trace_id="t1", result_id="sq1", settings=settings, plan=plan, kind=kind, cut=cut)
 
 
 def _col(name):

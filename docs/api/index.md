@@ -45,6 +45,6 @@ API for remote clients. Use the links below for the full technical references.
 
 - Runtime: `packages/nl2sql/src/nl2sql/runtime.py`
 - Running the graph: `packages/nl2sql/src/nl2sql/pipeline/runtime.py`
-- Public API: `packages/nl2sql/src/nl2sql/public_api.py`, with the namespaces in
-  `packages/nl2sql/src/nl2sql/api/`
+- Public API: `packages/nl2sql/src/nl2sql/public_api.py`, with each namespace in its
+  feature's `facade.py` (`packages/nl2sql/src/nl2sql/<feature>/`) or in `packages/nl2sql/src/nl2sql/api/`
 - API Package: `packages/api/src/nl2sql_api/`
