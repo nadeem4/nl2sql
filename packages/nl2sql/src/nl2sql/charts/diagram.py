@@ -66,7 +66,7 @@ def _sql_tables(sql: str, dialect: Optional[str] = None) -> List[Tuple[Optional[
     """
     try:
         if dialect:
-            from nl2sql.config.curated import inspect_verified_sql
+            from nl2sql.curated import inspect_verified_sql
 
             return [(schema or None, name) for schema, name in inspect_verified_sql(sql, dialect).tables]
         import sqlglot

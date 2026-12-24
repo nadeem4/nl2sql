@@ -15,7 +15,7 @@ from .public_api import NL2SQL
 # import engine submodules.
 _EXPORTS = {
     "nl2sql.query.models": ("QueryResult", "AnswerSource", "SubQueryResult", "RowSample"),
-    "nl2sql.api.types": ("DatasourceInfo", "DatasourceType", "Candidate"),
+    "nl2sql.datasources.models": ("DatasourceInfo", "DatasourceType", "Candidate"),
     "nl2sql.indexing.models": ("IndexProgress",),
     "nl2sql.policies.keys": ("ApiKey",),
     # Schema drift (engine.index.check, versions, diff).
@@ -89,7 +89,7 @@ _EXPORTS = {
                                  "RenameDashboard", "RenameTile", "SetTileChart", "RemoveTile", "Arrange",
                                  "SetFilters", "SetSchedule", "MoveDashboard", "AddTile", "ReplacePlan", "AddVerifiedTile", "AddSavedTile"),
     "nl2sql.dashboards.builder": ("TimeRange", "BuilderQuestion", "MetricOption", "ColumnOption", "BuilderOptions", "TileProposal", "SkippedQuestion", "BuildReport"),
-    "nl2sql.api.curated_api": ("VerifiedQueryInfo",),
+    "nl2sql.curated.facade": ("VerifiedQueryInfo",),
     "nl2sql.chat.tools": ("ChatTool", "ToolContext", "ToolNotApplicable", "ChatToolInfo"),
     "nl2sql_sdk.discovery": ("Found", "DiscoverableAdapter"),
 }

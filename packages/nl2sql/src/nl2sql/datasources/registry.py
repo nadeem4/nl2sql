@@ -10,10 +10,10 @@ from nl2sql_sdk import ConnectionModel, IndexScope
 from nl2sql_sdk.capabilities import DatasourceCapability
 from nl2sql.errors import ConnectionInvalid
 from nl2sql.logger import get_logger
+from nl2sql.config.models import is_secret_key as _is_secret_arg
 from nl2sql.datasources.protocols import DatasourceAdapter
 from nl2sql.registry import Registry
 from nl2sql.secrets import SecretManager
-from .models import SECRET_ARG_HINTS, _is_secret_arg  # noqa: F401
 
 if TYPE_CHECKING:
     from nl2sql.config import Datasource

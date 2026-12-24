@@ -21,6 +21,7 @@ _EXPORTS = {
     "nl2sql.schema.drift": ("DriftReport", "SchemaVersionInfo", "check_drift", "publish_drift", "schema_versions",
                             "stored_diff"),
     "nl2sql.schema.store": ("SnapshotStore",),
+    "nl2sql.schema.view": ("schema_view",),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}
 

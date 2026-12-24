@@ -138,7 +138,7 @@ class Builder:
     # ------------------------------------------------------------ what the caller may pick
 
     def _curated(self, source: Source, user: UserContext) -> List[Any]:
-        from nl2sql.api.curated_api import CuratedAPI
+        from nl2sql.curated import CuratedAPI
 
         return [q for q in CuratedAPI(self._ctx).list(user_context=user, datasource_id=source.datasource_id)
                 if not q.required_params]  # a query that needs a value is not offered: nothing here asks for one

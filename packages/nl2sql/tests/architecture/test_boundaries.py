@@ -368,7 +368,7 @@ DIALECT_SCAN = ["pipeline", "execution", "indexing", "evaluation", "api", "llm",
                 "public_api.py",
                 # The profiler's probe and the cost
                 # estimate are adapter methods, so none of these names a dialect either.
-                "knowledge", "review", "profiler", "clarify", "explain", "query", "events",
+                "knowledge", "review", "curated", "profiler", "clarify", "explain", "query", "events",
                 # The conversation agent's prompt, the chart
                 # rules, the dashboard templates and the chat tools name no dialect either; a column's role
                 # and a chart's kind come from the plan and the result's types.
@@ -829,8 +829,8 @@ def test_engine_never_imports_the_api():
 #    tests/unit/test_import_hygiene.py)
 # --------------------------------------------------------------------------
 
-RUNTIME = ["pipeline", "execution", "indexing", "datasources", "llm", "policies", "aggregation", "schema",
-           "runtime.py", "public_api.py"]
+RUNTIME = ["pipeline", "execution", "indexing", "datasources", "curated", "llm", "policies", "aggregation",
+           "schema", "runtime.py", "public_api.py"]
 
 
 def test_the_runtime_never_imports_evaluation_or_feedback_at_module_scope():
@@ -992,7 +992,7 @@ ACCESS_DECISIONS = [
     "pipeline/nodes/validator/node.py",
     "pipeline/nodes/executor/node.py",
     "policies/facade.py",
-    "api/datasource_api.py",
+    "datasources/facade.py",
     "indexing/facade.py",  # schema drift: a caller sees drift only in tables it may read
     "review/queue.py",  # a proposal is visible only when the caller reaches every table it names
     "feedback/corrections.py",  # a correction's SQL reads only tables the corrector may read
@@ -1082,10 +1082,10 @@ CONVERSATION_CALLER_METHODS = {
         "suggest_questions", "create_draft", "builder_options", "propose_tiles", "build")),
     ("dashboards/facade.py", "AnswersAPI"): ("user_context", ("save", "list", "get", "delete", "run")),
     ("policies/facade.py", "ApiKeysAPI"): ("by", ("create", "list", "revoke")),
-    ("api/datasource_api.py", "DatasourcesAPI"): ("user_context", ("diagram",)),
+    ("datasources/facade.py", "DatasourcesAPI"): ("user_context", ("diagram",)),
 }
 # `save` writes a datasource file: `by` must hold an admin role.
-CONVERSATION_WRITERS = {("api/datasource_api.py", "DatasourcesAPI"): ("by", ("save",))}
+CONVERSATION_WRITERS = {("datasources/facade.py", "DatasourcesAPI"): ("by", ("save",))}
 # The few that take no caller, and why: a list of names, the key lookups (they are how a caller is found, and
 # `record_denied` only audits a refusal), and the scheduler, which runs each dashboard as its stored owner.
 CONVERSATION_WITHOUT_A_CALLER = {
@@ -1149,7 +1149,7 @@ def test_owned_and_privileged_methods_require_a_caller():
 
 # The writers of a file a person owns, and the only modules that may call each.
 # The glossary's is written by the review queue's accept alone; so is the curated section's, except that
-# `add_demo` (api/datasource_api.py) writes the demo's verified queries into it, only the entries the file lacks, with the same
+# `add_demo` (datasources/facade.py) writes the demo's verified queries into it, only the entries the file lacks, with the same
 # hash check. A new project is
 # written once, by `nl2sql init` (`init_project`) and `nl2sql launch` (new files only: `write_project` refuses
 # an existing one); the `.env` by `write_project` (for a literal secret, when its caller allows it), by
@@ -1161,9 +1161,9 @@ _PROJECT = "nl2sql/src/nl2sql/config/project.py"
 _LAUNCH = "nl2sql-cli/src/nl2sql_cli/commands/launch.py"
 PERSONS_FILE_WRITERS = {
     "write_glossary": {_ACCEPT},
-    "write_curated": {_ACCEPT, "nl2sql/src/nl2sql/api/datasource_api.py"},
+    "write_curated": {_ACCEPT, "nl2sql/src/nl2sql/datasources/facade.py"},
     "write_project": {_PROJECT, _LAUNCH},
-    "write_env_values": {_PROJECT, "nl2sql/src/nl2sql/api/datasource_api.py", _LAUNCH},
+    "write_env_values": {_PROJECT, "nl2sql/src/nl2sql/datasources/facade.py", _LAUNCH},
 }
 
 
@@ -1468,7 +1468,7 @@ def test_the_prose_plan_id_pattern_flags_sentences_and_spares_code():
 FEATURE_PACKAGES = (
     "chat", "clarify", "approvals", "dashboards", "charts", "datasources",
     "datasets", "indexing", "schema", "knowledge", "review", "profiler", "tracing", "evaluation", "policies",
-    "feedback", "explain", "query", "api",
+    "feedback", "explain", "query", "curated", "api",
 )
 NON_FEATURE_PACKAGES = (
     "adapters", "aggregation", "config", "embeddings", "events", "execution", "hooks", "llm", "mcp",
@@ -1476,8 +1476,7 @@ NON_FEATURE_PACKAGES = (
 )
 
 FACADES_OUTSIDE_THEIR_FEATURE = {
-    "api/curated_api.py", "api/datasource_api.py", "api/evals_api.py", "api/feedback_api.py",
-    "api/traces_api.py", "api/types.py",
+    "api/evals_api.py", "api/feedback_api.py", "api/traces_api.py",
 }
 
 STATE_CALLS_OUTSIDE_STORES = {
@@ -1485,10 +1484,6 @@ STATE_CALLS_OUTSIDE_STORES = {
 }
 
 DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
-    "api.datasource_api": (
-        "datasets.demo", "datasources.discovery", "datasources.registry", "schema.view",
-        "tracing.trace",
-    ),
     "api.evals_api": (
         "evaluation.gate", "evaluation.records", "evaluation.regenerate", "evaluation.report", "evaluation.run",
         "evaluation.seed", "evaluation.suite",
@@ -1498,20 +1493,14 @@ DEEP_FEATURE_IMPORTS: dict[str, tuple[str, ...]] = {
     ),
     "api.traces_api": ("tracing.document", "tracing.replay"),
     "dashboards.answers": ("api.feedback_api",),
-    "dashboards.builder": ("api.curated_api",),
-    "dashboards.service": ("api.curated_api",),
-    "datasources.discovery": ("api.types",),
+    "datasources.facade": ("tracing.trace",),
     "evaluation.records": ("schema.fingerprint",),
     "feedback.corrections": ("api.traces_api", "tracing.document"),
     "feedback.drafts": ("evaluation.suite",),
     "feedback.stats": ("tracing.document",),
-    "indexing.health": ("datasources.models",),
-    "indexing.orchestrator": (
-        "datasources.protocols", "tracing.trace",
-    ),
+    "indexing.orchestrator": ("tracing.trace",),
     "indexing.rebuild": ("tracing.trace",),
     "schema.drift": ("tracing.trace",),
-    "schema.impact": ("datasources.models",),
 }
 
 TESTING_IMPORTS_IN_PRODUCTION = {

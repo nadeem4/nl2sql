@@ -5,7 +5,6 @@
 * :mod:`models` -- ``AcceptReport``, ``ReviewError`` and its codes.
 * :mod:`queue` -- filing a proposal (identity, supersede), who sees one, who decides.
 * :mod:`accept` -- accept and reject; the only caller of the two writers below.
-* :mod:`curated_file` -- the curated section's own file and its canonical writer.
 * :mod:`review_file` -- the review file, the queue's export and import format.
 
 Nothing here is imported by ``import nl2sql``.
@@ -13,7 +12,6 @@ Nothing here is imported by ``import nl2sql``.
 import importlib
 
 _EXPORTS = {
-    "nl2sql.review.curated_file": ("curated_path", "write_curated"),
     "nl2sql.review.models": ("ReviewError", "ReviewErrorCode"),
     "nl2sql.review.queue": ("propose", "proposal_visible", "require_proposal_caller", "table_names"),
     "nl2sql.review.store": ("ProposalStore",),

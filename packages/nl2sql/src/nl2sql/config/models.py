@@ -21,7 +21,7 @@ from typing_extensions import Annotated
 
 from nl2sql_sdk import ConnectionModel, IndexScope, Limits
 
-from nl2sql.config.curated import CuratedDatasource
+from nl2sql.curated.models import CuratedDatasource
 from nl2sql.errors import DatasourceExists, DatasourceNotFound
 from nl2sql.policies.patterns import parse_pattern
 

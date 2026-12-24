@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from nl2sql import NL2SQL, Registry
-from nl2sql.api.types import Candidate
+from nl2sql.datasources.models import Candidate
 from nl2sql.testing.config import make_config
 from nl2sql_sdk import ConnectionModel
 from nl2sql_sdk.discovery import DiscoverableAdapter, Found

@@ -204,7 +204,7 @@ class FeedbackAPI:
     def _propose(self, row: Dict[str, Any]) -> Tuple[Optional["Proposal"], str]:
         """File a thumbs-up generated answer as a ``verified_query`` proposal; other rows file nothing.
         Returns the proposal as stored, or None and why none was filed."""
-        from nl2sql.config.curated import CuratedSqlError, inspect_verified_sql
+        from nl2sql.curated import CuratedSqlError, inspect_verified_sql
         from nl2sql.feedback import skip_reason, verified_query
         from nl2sql.review import propose, table_names
         from nl2sql_sdk.stores import Proposal

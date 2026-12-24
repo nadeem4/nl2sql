@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from nl2sql.pipeline.state import GraphState
 
 from nl2sql.errors import PipelineError, ErrorSeverity, ErrorCode
-from nl2sql.config.curated import inspect_verified_sql
+from nl2sql.curated.models import inspect_verified_sql
 from nl2sql.indexing.retrieval import CURATED_TYPE
 from nl2sql_sdk.schema import TableRef
 from nl2sql.policies import UserContext

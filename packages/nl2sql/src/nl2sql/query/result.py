@@ -317,7 +317,7 @@ def tables_read(result: QueryResult, ds_registry: Any = None) -> List[str]:
     default schema. A sub-query whose tables cannot be read is left out: a
     summary never fails a run over a table name.
     """
-    from nl2sql.config.curated import inspect_verified_sql
+    from nl2sql.curated import inspect_verified_sql
     from nl2sql.policies import default_schema
 
     tables = set()

@@ -86,7 +86,7 @@ DENIED_RUN = "This role may not read what the run read, so it cannot correct it.
 
 def _run_tables(ctx: Any, datasource_id: str, sql: str) -> List[Tuple[str, str]]:
     """The tables the run's own SQL read; refused (naming nothing) when it cannot be read."""
-    from nl2sql.config.curated import CuratedSqlError, inspect_verified_sql
+    from nl2sql.curated import CuratedSqlError, inspect_verified_sql
 
     try:
         return inspect_verified_sql(sql, ctx.ds_registry.get_dialect(datasource_id)).tables
@@ -272,7 +272,7 @@ def _read_tables(ctx: Any, datasource_id: str, sql: str, *, written: bool = Fals
     the functions a plan may call (``_plain``); the engine's own rendering of a
     plan already is.
     """
-    from nl2sql.config.curated import CuratedSqlError, inspect_verified_sql
+    from nl2sql.curated import CuratedSqlError, inspect_verified_sql
 
     dialect = ctx.ds_registry.get_dialect(datasource_id)
     try:

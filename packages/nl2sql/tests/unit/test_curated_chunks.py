@@ -8,7 +8,7 @@ active-build filter, index health and the candidate search read.
 from __future__ import annotations
 
 from nl2sql.config import Curated
-from nl2sql.config.curated import CuratedDatasource
+from nl2sql.curated.models import CuratedDatasource
 from nl2sql.indexing.curated import (
     CuratedChunkBuilder,
     curated_hash,

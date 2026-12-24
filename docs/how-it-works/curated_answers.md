@@ -40,7 +40,7 @@ in the review queue, which a person reviews and accepts. Nothing writes
 Since 0.5 the verified queries are the `curated` section of `nl2sql.yaml`,
 usually its own file (`curated: { file: curated.yaml }`); see
 [Curated Answers](../configuration/curated.md). The models and the checks
-that need the datasources are in `nl2sql/config/curated.py`.
+that need the datasources are in `nl2sql/curated/models.py`.
 
 The section is optional. When it is absent the feature is off and the
 pipeline is exactly the generated one. One section covers every datasource,
@@ -177,7 +177,7 @@ exists in the schema the datasource's live index build was made from
 (the snapshot its build pointer names). It prints a report table
 and exits non-zero on any error, modelled on `nl2sql policy validate`
 (`cli/commands/policy.py`). Like that command it calls a facade class,
-`CuratedAPI` (`nl2sql/api/curated_api.py`, exported from `nl2sql`), so the CLI
+`CuratedAPI` (`nl2sql/curated/facade.py`, exported from `nl2sql`), so the CLI
 holds no logic an SDK or REST caller would also need.
 
 **`nl2sql curated test`** runs each verified query once against its database,

@@ -23,7 +23,7 @@ from nl2sql.hooks import hooks_of
 from nl2sql.hooks.runner import COST_HOOK
 from nl2sql.policies import UserContext
 from nl2sql.policies.scope import default_schema
-from nl2sql.config.curated import CuratedSqlError, VerifiedQuery, inspect_verified_sql
+from nl2sql.curated.models import CuratedSqlError, VerifiedQuery, inspect_verified_sql
 from nl2sql.runtime import Runtime
 from nl2sql.execution.contracts import ExecutorRequest
 from nl2sql.execution.executor import SqlExecutorService

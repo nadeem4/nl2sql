@@ -3,7 +3,7 @@
 A thumbs-up on a *generated* answer is a candidate verified query: the
 question the person asked and the SQL that answered it well. ``verified_query``
 builds the proposal's ``change`` in ``curated.yaml``'s shape
-(:class:`nl2sql.config.curated.VerifiedQuery`): an id derived from the
+(:class:`nl2sql.curated.VerifiedQuery`): an id derived from the
 question, the question as the one phrasing, the run's SQL and a description
 placeholder. ``engine.feedback.record`` files it in the review queue; it reaches
 ``curated.yaml`` only when an admin accepts it.

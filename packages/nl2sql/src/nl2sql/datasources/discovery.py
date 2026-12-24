@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
-from nl2sql.api.types import Candidate
+from nl2sql.datasources.models import Candidate
 from nl2sql.registry import Registry, missing_modules
 from nl2sql_sdk.discovery import DiscoverableAdapter, Found
 
