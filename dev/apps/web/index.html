@@ -959,17 +959,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#source-map" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Source map
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -6367,17 +6356,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#source-map" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Source map
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -6396,6 +6374,8 @@
 
 
 <h1 id="web-app">Web app</h1>
+<p>What each page of the web app does, for people who use it. To change its code,
+read the <a href="https://github.com/nadeem4/nl2sql/blob/main/nl2sql-ui/README.md">web app README</a>.</p>
 <p>The web app is the browser front end of NL2SQL. It lives in <code>nl2sql-ui/</code> at the
 repository root, is built into the API package, and talks to nothing but the
 <a href="../../api/">REST API</a> through <code>nl2sql-ui/src/shared/api/http.js</code>. Anything the
@@ -6478,8 +6458,8 @@ and the nav count leaves them out. The server marks them (<code>own</code> on ea
 record), so the page compares no ids; it never decides who may approve, and the
 server refuses a decision that is not yours, with its reason shown.</p>
 <h2 id="charts-diagrams-reports">Charts, diagrams, reports</h2>
-<p>A chat answer can carry outputs. Each is drawn from data the API already holds, by the renderer for its kind
-(<code>src/shared/ui/outputs/Output.jsx</code> picks it from the <code>ToolOutput</code>). A body the page cannot read is shown as text, never dropped.</p>
+<p>A chat answer can carry outputs. Each is drawn from data the API already holds, by the renderer for its kind.
+A body the page cannot read is shown as text, never dropped.</p>
 <table>
 <thead>
 <tr>
@@ -6507,8 +6487,8 @@ server refuses a decision that is not yours, with its reason shown.</p>
 </tbody>
 </table>
 <p>Charts use up to four series colours and then a neutral grey; every chart with two or more series has a legend, and
-each mark has a hover title with its full value. The series colours keep 3:1 contrast against the card in both themes
-(<code>src/shared/ui/outputs/palette.test.js</code>). Downloads are fetched with the page's own request headers, so they work with the
+each mark has a hover title with its full value. The series colours keep 3:1 contrast against the card in both themes.
+Downloads are fetched with the page's own request headers, so they work with the
 same keys and identity as every other call.</p>
 <h2 id="dashboards-and-workspaces">Dashboards and workspaces</h2>
 <p>The <strong>Dashboards</strong> page (<code>#/dashboards</code>, and <code>#/dashboards/{id}</code> for one dashboard) shows whole dashboards, which
@@ -6623,61 +6603,6 @@ step in <code>/about</code> runs on the <code>replay</code> provider.</p>
 scope reaches. It shows the nearest entries with their similarity and which of them MMR picks. The datasource list comes from <code>/meta</code>. With no datasource it says there is nothing to search yet.</p>
 <p><strong>Hosted first run.</strong> A hosted visitor without a key sees the guided questions replay recorded runs. A question with no
 recording comes back as a <code>REPLAY_MISS</code> error, and Chat then points to Settings to add a key.</p>
-<h2 id="source-map">Source map</h2>
-<table>
-<thead>
-<tr>
-<th>Path</th>
-<th>What it holds</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>src/features/chat/api.js</code></td>
-<td>Every conversation, feedback and trace call</td>
-</tr>
-<tr>
-<td><code>src/features/chat/spine.js</code></td>
-<td>Folds stream events into the live run spine</td>
-</tr>
-<tr>
-<td><code>src/features/chat/turns.js</code></td>
-<td>Reads a stored turn: answer, steps, pending questions, tool buttons</td>
-</tr>
-<tr>
-<td><code>src/features/chat/ChatPage.jsx</code></td>
-<td>The page: list, transcript, composer, streaming</td>
-</tr>
-<tr>
-<td><code>src/shared/api/approvals.js</code></td>
-<td>The approval calls</td>
-</tr>
-<tr>
-<td><code>src/features/approvals/ApprovalsPage.jsx</code></td>
-<td>The approvals queue</td>
-</tr>
-<tr>
-<td><code>src/features/evals/api.js</code>, <code>EvalsPage.jsx</code>, <code>report.js</code></td>
-<td>Run a suite and read the report</td>
-</tr>
-<tr>
-<td><code>src/features/settings/api.js</code>, <code>SettingsPage.jsx</code>, <code>models.js</code></td>
-<td>The tab's keys and models, the server's model, API keys</td>
-</tr>
-<tr>
-<td><code>src/features/home/HomePage.jsx</code>, <code>StartScreen.jsx</code></td>
-<td>The home page and the start screen</td>
-</tr>
-<tr>
-<td><code>src/features/pipeline/PipelinePage.jsx</code>, <code>pipelinePhases.js</code></td>
-<td>The steps of a run, in their phases</td>
-</tr>
-<tr>
-<td><code>src/features/retrieval/RetrievalPage.jsx</code></td>
-<td>The index search</td>
-</tr>
-</tbody>
-</table>
 
 
 

@@ -10768,7 +10768,7 @@ different <code>storage.path</code> values never share a store.</p>
 <hr />
 <h2 id="features-are-layered-and-self-contained">Features Are Layered and Self-Contained</h2>
 <h3 id="definition_23">Definition</h3>
-<p>Engine code is laid out by feature, and the web app's code by folder. Neither the engine's rules nor the web app's have allow-lists.</p>
+<p>The engine and the web app are both laid out by feature: one package or folder per feature, with shared code beside them. The rules have no allow-lists.</p>
 <p>In the engine (<code>FEATURE_PACKAGES</code> names the feature packages and <code>NON_FEATURE_PACKAGES</code> the rest; a package in neither fails):</p>
 <ul>
 <li>One package per feature: <code>nl2sql/&lt;feature&gt;/</code> owns its models, service, store and facade class. The test checks the facade's location only: it fails on any <code>.py</code> file in an <code>api/</code> folder of the engine.</li>
@@ -10781,14 +10781,14 @@ different <code>storage.path</code> values never share a store.</p>
 </ul>
 <p>In the web app (<code>nl2sql-ui/src/</code>):</p>
 <ul>
-<li><code>features/&lt;name&gt;/</code> holds a feature's page, components, API client, state and CSS. Code lives in <code>features/</code>, <code>shared/</code> or the app shell, so a file anywhere else fails. The test reads <code>.js</code> and <code>.jsx</code> only, so CSS is not checked.</li>
-<li><code>shared/</code> holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature. <code>App.jsx</code>, <code>main.jsx</code> and <code>app/</code> are the app shell and may import anything; no feature or <code>shared/</code> file imports from it. <code>App.jsx</code> imports a path under <code>features/</code> only as that feature's <code>index.js</code>. A relative import of a module names a scanned file, extension included.</li>
-<li>Only an API client (<code>src/shared/api/</code>, a feature's <code>api.js</code>) calls the network. A component, which is a <code>.jsx</code> file that is neither imported by <code>App.jsx</code> nor re-exported by a <code>features/&lt;name&gt;/index.js</code> that <code>App.jsx</code> imports, takes data and callbacks.</li>
+<li><code>features/&lt;name&gt;/</code> holds a feature's page, components, API client, state and CSS. Code lives in <code>features/</code>, <code>shared/</code> or the app shell, so a file anywhere else fails. The test reads <code>.js</code> and <code>.jsx</code> only, so where a stylesheet lives is left to review; <code>src/styles/styles.test.js</code> checks the motion, hover and touch rules of every sheet <code>src/styles/index.css</code> lists.</li>
+<li><code>shared/</code> holds what two or more places (features or the app shell) use; the test does not count the users, so review does. Shared never imports a feature, and a feature never imports another feature. <code>App.jsx</code>, <code>main.jsx</code> and <code>app/</code> are the app shell and may import anything; no feature or <code>shared/</code> file imports from it. <code>App.jsx</code> imports a path under <code>features/</code> only as that feature's <code>index.js</code>. A relative import includes the file extension, or the test fails.</li>
+<li>Only an API client (a module in <code>src/shared/api/</code>, or a feature's <code>api.js</code>) calls the network. A page file calls clients and hands its components data and callbacks. A page file is a <code>.jsx</code> file that <code>App.jsx</code> imports, or that a <code>features/&lt;name&gt;/index.js</code> imported by <code>App.jsx</code> re-exports; every other <code>.jsx</code> file, except <code>App.jsx</code> and <code>main.jsx</code>, is a component. The test fails on <code>fetch(</code> outside a client and on a component that imports a client. It does not see a component that reaches a client through a plain <code>.js</code> file, or a network API other than <code>fetch</code>.</li>
 </ul>
 <h3 id="enforcement-points_23">Enforcement Points</h3>
 <ul>
 <li><code>test_a_facade_lives_in_its_feature_package</code>, <code>test_only_a_store_calls_the_state_layer</code>, <code>test_a_feature_is_imported_only_through_its_surface</code>, <code>test_no_underscore_name_crosses_a_package</code>, <code>test_shared_code_is_named_for_what_it_is</code> and <code>test_production_code_does_not_import_the_test_doubles</code> in <code>packages/nl2sql/tests/architecture/test_boundaries.py</code></li>
-<li><code>nl2sql-ui/src/architecture.test.js</code>, run by <code>npm test</code></li>
+<li><code>nl2sql-ui/src/architecture.test.js</code> and <code>nl2sql-ui/src/styles/styles.test.js</code>, run by <code>npm test</code></li>
 </ul>
 <h3 id="failure-behavior_23">Failure Behavior</h3>
 <p>A failing test that states the rule and names each file or import that broke it.</p>
