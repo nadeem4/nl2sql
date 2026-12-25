@@ -27,7 +27,7 @@ function Note({ state, busy, onRefresh, onRemove }) {
   );
 }
 
-export default function Tile({ tile, run, place, half, busy, now, filtered, edit, onRefresh, onRemove }) {
+export default function Tile({ tile, run, results, place, half, busy, now, filtered, edit, onRefresh, onRemove }) {
   const state = tileState(run, { filtered });
   const age = run ? ageLabel(run.at, now) : "";
   const stamp = age && <span className="dash-age" title={run.at}>{busy ? "Refreshing" : [age, state.note].filter(Boolean).join(". ")}</span>;
@@ -36,7 +36,7 @@ export default function Tile({ tile, run, place, half, busy, now, filtered, edit
       aria-busy={busy || undefined}>
       <h3>{tile.title}</h3>
       {edit && <TileEdit tile={tile} busy={busy} minWidth={minWidth(state.spec?.kind)} {...edit} />}
-      {state.kind === "chart" ? <Chart key={state.spec.kind} spec={state.spec} compact foot={stamp} /> : (
+      {state.kind === "chart" ? <Chart key={state.spec.kind} spec={state.spec} results={results} compact foot={stamp} /> : (
         <>
           <Note state={state} busy={busy} onRefresh={onRefresh} onRemove={onRemove} />
           {stamp && <p className="chart-foot">{stamp}</p>}

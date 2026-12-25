@@ -448,7 +448,7 @@ The schema view, the retrieval inspector, index health, feedback, traces, the pi
 ## Features Are Layered and Self-Contained
 
 ### Definition
-Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no allow-lists. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
+Engine code is laid out by feature, and the web app's code by folder. Neither the engine's rules nor the web app's have allow-lists.
 
 In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PACKAGES` the rest; a package in neither fails):
 
@@ -464,14 +464,14 @@ In the web app (`nl2sql-ui/src/`):
 
 - `features/<name>/` holds a feature's page, components, API client, state and CSS. Code lives in `features/`, `shared/` or the app shell, so a file anywhere else fails. The test reads `.js` and `.jsx` only, so CSS is not checked.
 - `shared/` holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature. `App.jsx`, `main.jsx` and `app/` are the app shell and may import anything; no feature or `shared/` file imports from it. `App.jsx` imports a path under `features/` only as that feature's `index.js`. A relative import of a module names a scanned file, extension included.
-- Only an API client (`src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks (`COMPONENTS_CALLING_A_CLIENT`).
+- Only an API client (`src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks.
 
 ### Enforcement Points
 - `test_a_facade_lives_in_its_feature_package`, `test_only_a_store_calls_the_state_layer`, `test_a_feature_is_imported_only_through_its_surface`, `test_no_underscore_name_crosses_a_package`, `test_shared_code_is_named_for_what_it_is` and `test_production_code_does_not_import_the_test_doubles` in `packages/nl2sql/tests/architecture/test_boundaries.py`
 - `nl2sql-ui/src/architecture.test.js`, run by `npm test`
 
 ### Failure Behavior
-A failing test that states the rule and names each file or import that broke it; in the web app, also each allow-list entry to remove.
+A failing test that states the rule and names each file or import that broke it.
 
 ### Why It Exists
 A feature spread over folders cannot be changed or removed as one piece. Rules kept in a service can be tested without storage, and a change of storage touches one file per feature. An import of another feature's internals turns an internal rename into a change in two features. A folder named for nothing grows without an owner, test doubles in shipped code blur what runs for users, and a component that fetches cannot be tested without a server.

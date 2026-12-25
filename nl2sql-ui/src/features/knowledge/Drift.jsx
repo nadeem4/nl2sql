@@ -1,16 +1,15 @@
 import React, { useState } from "react";
-import { checkDrift } from "./api.js";
 import { driftSummary, sortReports } from "./drift.js";
 
 // Has the live database moved since the index was built? One check across the datasources, then each report in words:
 // what changed and what the change would break (verified queries, glossary items, policy rules, preferred tables).
-export default function Drift({ datasourceIds }) {
+export default function Drift({ datasourceIds, onCheck }) {
   const [reports, setReports] = useState(null);
   const [fault, setFault] = useState(null);
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true); setFault(null);
-    try { setReports(sortReports(await checkDrift(datasourceIds))); }
+    try { setReports(sortReports(await onCheck(datasourceIds))); }
     catch (err) { setFault(err.message || "Something went wrong."); }
     finally { setBusy(false); }
   };

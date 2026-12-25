@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { listDatasources } from "../../shared/api/datasources.js";
-import { getSchema, listProposals, showKnowledge } from "./api.js";
+import {
+  acceptProposals, checkDrift, getSchema, listProposals, rejectProposals, showKnowledge,
+} from "./api.js";
 import { mayAdminister } from "../../shared/lib/caller.js";
 import Drift from "./Drift.jsx";
 import Glossary from "./Glossary.jsx";
@@ -100,13 +102,14 @@ export default function Knowledge({ caller = null }) {
       {proposals && (
         <section className="conn-card" aria-labelledby="kn-prop-h">
           <h3 id="kn-prop-h">Waiting for review</h3>
-          <Proposals key={current} proposals={proposals} onChanged={changed} />
+          <Proposals key={current} proposals={proposals} onAccept={acceptProposals} onReject={rejectProposals}
+            onChanged={changed} />
         </section>
       )}
       {proposals && (
         <section className="conn-card" aria-labelledby="kn-drift-h">
           <h3 id="kn-drift-h">Drift</h3>
-          <Drift datasourceIds={sources.map((d) => d.id)} />
+          <Drift datasourceIds={sources.map((d) => d.id)} onCheck={checkDrift} />
         </section>
       )}
     </div>

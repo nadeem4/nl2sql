@@ -1,7 +1,5 @@
 import React, { useState } from "react";
 import JobProgress from "../../shared/ui/JobProgress.jsx";
-import { cancelJob, followJob } from "../../shared/api/jobs.js";
-import { startDemo } from "../../shared/api/meta.js";
 import { HOSTED_STEPS, demoFlow } from "./startScreen.js";
 
 // The start screen, shown on Home while `GET /meta` says `start`. Two choices.
@@ -10,7 +8,7 @@ import { HOSTED_STEPS, demoFlow } from "./startScreen.js";
 //   opens Chat; Connect your database goes to the Connect page. A caller who is not an admin is told, not offered.
 // - Hosted demo: Try the demo opens Chat on the sample question; Connect your database shows how to run nl2sql
 //   yourself, because a hosted server connects nothing. No route is called.
-export default function StartScreen({ view, onTry, onDemoAdded }) {
+export default function StartScreen({ view, api, onTry, onDemoAdded }) {
   const [job, setJob] = useState(null);
   const [fault, setFault] = useState(null);
   const [steps, setSteps] = useState(false);
@@ -21,7 +19,7 @@ export default function StartScreen({ view, onTry, onDemoAdded }) {
   const runDemo = async () => {
     setFault(null);
     try {
-      const out = await demoFlow({ startDemo, follow: followJob }, { onJob: setJob });
+      const out = await demoFlow(api, { onJob: setJob });
       if (out.done) onDemoAdded();
     } catch (err) {
       setFault(err);
@@ -50,7 +48,7 @@ export default function StartScreen({ view, onTry, onDemoAdded }) {
               {job ? "Adding the demo" : "Try the demo"}
             </button>
           ) : null}
-          {job && <JobProgress job={job} onCancel={() => cancelJob(job.id).catch(() => {})} />}
+          {job && <JobProgress job={job} onCancel={() => api.cancel(job.id).catch(() => {})} />}
           {fault && (
             <p className="fault" role="alert">{fault.message}{fault.fix ? ` ${fault.fix}` : ""}</p>
           )}

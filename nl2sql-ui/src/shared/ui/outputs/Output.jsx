@@ -17,12 +17,12 @@ function Plain({ output, kind }) {
   );
 }
 
-export default function Output({ output }) {
+export default function Output({ output, results }) {
   if (!output) return null;
   const kind = rendererFor(output);
   const spec = kind === "chart" ? chartSpecOf(output) : null;
   let body = <Plain output={output} kind={kind} />;
-  if (spec) body = <Chart spec={spec} />;
+  if (spec) body = <Chart spec={spec} results={results} />;
   else if (kind === "mermaid" && typeof output.body === "string") body = <Mermaid source={output.body} title={output.title} />;
   else if (kind === "markdown" && typeof output.body === "string") body = <Report source={output.body} title={output.title} />;
   return <figure className="tool-output" data-kind={kind}>{body}</figure>;
