@@ -17,6 +17,7 @@
 .knob.types .check { font-size: var(--fs-2); color: var(--ink); }
 
 .inspector-result { margin-top: var(--sp-5); }
+.inspector-result[aria-busy="true"] .pool-wrap { opacity: .6; transition: opacity var(--dur-state) ease; }
 .inspector-result-head { display: flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; max-width: 1120px; }
 
 @media (max-width: 640px) {
