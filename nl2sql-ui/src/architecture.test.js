@@ -9,7 +9,7 @@ const RULES = "docs/how-it-works/invariants.md";
 const SHELL = ["App.jsx", "main.jsx"];
 const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
-// Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
+// Which feature the code outside features/, shared/ and app/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
   "connect": "connect",
   "api/connect.js": "connect",
