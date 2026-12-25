@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { inspectIndex } from "../shared/api/meta.js";
+import { inspectIndex } from "../../shared/api/meta.js";
 import { asText, inspectBody } from "./retrieval.js";
-import { shortType } from "../shared/lib/retrieval.js";
-import { SearchTable } from "../shared/ui/RetrievalRecord.jsx";
+import { shortType } from "../../shared/lib/retrieval.js";
+import { SearchTable } from "../../shared/ui/RetrievalRecord.jsx";
 
 const TYPE_LABELS = { "schema.datasource": "Datasources", "schema.table": "Tables", "schema.column": "Columns",
   "schema.relationship": "Joins", "schema.metric": "Metrics" };

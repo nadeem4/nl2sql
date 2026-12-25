@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createApiKey, getLlm, revokeApiKey, setModels,
-} from "./settings.js";
+} from "./api.js";
 
 let calls;
 function fakeFetch(status = 200, answer = "{}") {

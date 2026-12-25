@@ -2,7 +2,7 @@
 // options and its request. No React here, so `npm test` covers them with
 // node's own test runner.
 
-import { score, shortType } from "../shared/lib/retrieval.js";
+import { score, shortType } from "../../shared/lib/retrieval.js";
 
 // Entry types present in a pool, with counts, for a one-line summary.
 export function typeCounts(pool) {

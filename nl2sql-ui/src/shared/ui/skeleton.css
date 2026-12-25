@@ -1,0 +1,11 @@
+/* Skeletons: the final shape in --well while the data is on its way. */
+.sk { display: block; height: 12px; border-radius: 6px; background: var(--well); position: relative; overflow: hidden; }
+.sk-line { height: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--raised) 60%, transparent), transparent);
+    transform: translateX(-100%); animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+}

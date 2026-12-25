@@ -1,14 +1,18 @@
 /* The stylesheet, in cascade order. styles.test.js reads this list, so a file
    added here is held to the same rules. base.css holds the tokens and the
-   shared pieces; every other file is one area's rules. */
+   base pieces, a sheet in shared/ serves several pages, and a feature's sheet
+   is its own. */
 @import "./base.css";
 @import "./ask-run.css";
-@import "./settings.css";
-@import "./retrieval.css";
+@import "../shared/ui/skeleton.css";
+@import "../shared/ui/notes.css";
+@import "../features/settings/settings.css";
+@import "../shared/ui/retrievalRecord.css";
+@import "../features/retrieval/retrieval.css";
 @import "./responsive.css";
-@import "./pages.css";
+@import "../features/pipeline/pipeline.css";
 @import "../shared/ui/outputs/artifacts.css";
-@import "./home.css";
+@import "../features/home/home.css";
 @import "../features/chat/chat.css";
 @import "../shared/ui/outputs/outputs.css";
 @import "../shared/ui/fields.css";

@@ -344,3 +344,12 @@ button:disabled { cursor: default; }
   border-radius: var(--r-raised); box-shadow: var(--shadow);
 }
 
+/* -- Rail -- */
+.rail { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.rail::-webkit-scrollbar { width: 8px; }
+.rail::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 8px; border: 2px solid var(--paper); }
+.rail::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes grow { from { transform: scaleX(0); } }
+}

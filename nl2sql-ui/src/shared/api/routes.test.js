@@ -1,4 +1,4 @@
-// Every server path a client file (src/api, shared/api, a feature's api.js) names must be a route of the API's
+// Every server path a client file (shared/api, a feature's api.js) names must be a route of the API's
 // committed OpenAPI contract, with the method it uses. A route renamed or removed in packages/api fails here, not in
 // a browser.
 import { test } from "node:test";
@@ -53,7 +53,7 @@ const jsIn = (dir) => readdirSync(new URL(dir, src))
 const featureClients = readdirSync(new URL("features/", src), { recursive: true })
   .map((f) => `features/${f.replaceAll("\\", "/")}`)
   .filter((f) => /^features\/[^/]+\/api\.js$/.test(f));
-const clients = [...jsIn("api/"), ...jsIn("shared/api/"), ...featureClients];
+const clients = [...jsIn("shared/api/"), ...featureClients];
 
 for (const file of clients) {
   test(`${file}: every request( and stream( call is checked`, () => {

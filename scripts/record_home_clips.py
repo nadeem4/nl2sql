@@ -1,6 +1,6 @@
 """Records the web app's home page clips: one per feature, light and dark.
 
-The home page (``nl2sql-ui/src/pages/Home.jsx``) shows a short clip of each page
+The home page (``nl2sql-ui/src/features/home/HomePage.jsx``) shows a short clip of each page
 it describes -- Ask, Pipeline, Retrieval. This script boots ``nl2sql-api serve --demo``
 with no key at all (the replay provider; on loopback the caller is the operator, so
 Retrieval is open), drives each page in headless Chromium, and writes a

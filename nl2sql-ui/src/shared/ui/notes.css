@@ -1,0 +1,30 @@
+.settings-block h3 { font-size: var(--fs-3); margin-bottom: var(--sp-2); }
+
+.settings-label { display: block; font-size: var(--fs-2); color: var(--ink-2); margin-bottom: 6px; }
+.settings-row { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+.settings-row input {
+  flex: 1 1 220px; min-width: 0; min-height: 36px; padding: 6px 10px;
+  font-family: var(--mono); font-size: var(--fs-2);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule-strong); border-radius: var(--r-control);
+}
+.settings-row input:focus-visible { outline-offset: 0; border-color: var(--focus); }
+.settings-status { margin-top: 6px; font-size: var(--fs-2); color: var(--ok); font-weight: var(--fw-bold); }
+.settings-status:empty { display: none; }
+.settings-block .fault { margin-top: var(--sp-2); }
+
+/* A key's "Clear it": a button that reads as a link. */
+.settings-keys .linkish {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--accent);
+  text-decoration: underline 1px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.settings-warn {
+  margin-top: var(--sp-3); padding-left: var(--sp-3); border-left: 2px solid var(--warn);
+  font-size: var(--fs-2); color: var(--ink); max-width: 72ch;
+}
+
+.settings-off { max-width: 76ch; padding: var(--sp-3) var(--sp-4); background: var(--well); border-radius: var(--r-well); }
+.settings-off h3 { font-size: var(--fs-3); margin-bottom: var(--sp-1); }
+.settings-off p { font-size: var(--fs-2); color: var(--ink-2); }

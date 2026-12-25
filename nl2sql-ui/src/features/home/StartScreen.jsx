@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import JobProgress from "../shared/ui/JobProgress.jsx";
-import { cancelJob, followJob } from "../shared/api/jobs.js";
-import { startDemo } from "../shared/api/meta.js";
+import JobProgress from "../../shared/ui/JobProgress.jsx";
+import { cancelJob, followJob } from "../../shared/api/jobs.js";
+import { startDemo } from "../../shared/api/meta.js";
 import { HOSTED_STEPS, demoFlow } from "./startScreen.js";
 
 // The start screen, shown on Home while `GET /meta` says `start`. Two choices.

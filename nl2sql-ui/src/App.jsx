@@ -1,12 +1,9 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import Settings from "./pages/Settings.jsx";
-import Pipeline from "./pages/Pipeline.jsx";
-import RetrievalInspector from "./pages/Retrieval.jsx";
-import Home from "./pages/Home.jsx";
-import { sampleQuestion } from "./pages/home.js";
-import { onReplay } from "./pages/pipeline.js";
-import { retrievalOptions } from "./pages/retrieval.js";
+import Settings from "./features/settings/index.js";
+import Pipeline, { onReplay } from "./features/pipeline/index.js";
+import RetrievalInspector, { retrievalOptions } from "./features/retrieval/index.js";
+import Home, { sampleQuestion } from "./features/home/index.js";
 import { listApprovals } from "./shared/api/approvals.js";
 import { getAbout, getInspectDefaults, getMeta } from "./shared/api/meta.js";
 import { callerOf, isAdmin } from "./shared/lib/caller.js";
