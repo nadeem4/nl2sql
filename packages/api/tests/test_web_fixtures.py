@@ -5,7 +5,8 @@ an eval ``Job`` (its result an ``EvalReport``) and ``/meta`` for a signed-in cal
 Each is a real response of this API, so a route change that makes one stale fails here, as ``openapi.json``'s test does.
 Rewrite them with ``python packages/api/tests/test_web_fixtures.py``. The ``Turn*`` files live in
 ``nl2sql-ui/src/features/chat/fixtures/``, the ``Dashboard*`` files in
-``nl2sql-ui/src/features/dashboards/fixtures/``, the rest in ``nl2sql-ui/src/api/fixtures/``.
+``nl2sql-ui/src/features/dashboards/fixtures/``, the ``Proposal``, ``DriftReport*`` and ``JobEval`` files in
+``nl2sql-ui/src/api/fixtures/``, the rest in ``nl2sql-ui/src/shared/api/fixtures/``.
 """
 import json
 import pathlib
@@ -203,10 +204,29 @@ def _text(data: dict) -> str:
     return json.dumps(data, indent=2, sort_keys=True) + "\n"
 
 
+FOLDERS = {
+    "ApiError.json": "shared/api/fixtures",
+    "ChartBar.json": "shared/api/fixtures",
+    "ChartBigNumber.json": "shared/api/fixtures",
+    "ChartLine.json": "shared/api/fixtures",
+    "Dashboard.json": "features/dashboards/fixtures",
+    "DashboardView.json": "features/dashboards/fixtures",
+    "DriftReport.json": "api/fixtures",
+    "DriftReportUnchanged.json": "api/fixtures",
+    "Job.json": "shared/api/fixtures",
+    "JobEval.json": "api/fixtures",
+    "Meta.json": "shared/api/fixtures",
+    "Proposal.json": "api/fixtures",
+    "QueryResult.json": "shared/api/fixtures",
+    "ResultPage.json": "shared/api/fixtures",
+    "Turn.json": "features/chat/fixtures",
+    "TurnApproval.json": "features/chat/fixtures",
+    "TurnClarification.json": "features/chat/fixtures",
+}
+
+
 def _path(name: str) -> pathlib.Path:
-    folder = next((f"features/{feature}" for prefix, feature in (("Turn", "chat"), ("Dashboard", "dashboards"))
-                   if name.startswith(prefix)), "api")
-    return SRC / folder / "fixtures" / name
+    return SRC / FOLDERS[name] / name
 
 
 def test_web_fixtures_are_current():

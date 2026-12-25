@@ -11,7 +11,6 @@ const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
 // Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
-  "pages/Approvals.jsx": "approvals",
   "connect": "connect",
   "api/connect.js": "connect",
   "pages/Connect.jsx": "connect",
@@ -27,23 +26,13 @@ const LEGACY_FOLDERS = {
   "pages/Home.jsx": "home",
   "pages/StartScreen.jsx": "home",
   "pages/home.js": "home",
-  "pages/questions.js": "home",
   "pages/startScreen.js": "home",
   "pages/Pipeline.jsx": "pipeline",
   "pages/pipeline.js": "pipeline",
   "pages/pipelinePhases.js": "pipeline",
   "pages/Retrieval.jsx": "retrieval",
   "pages/retrieval.js": "retrieval",
-  "lib": "shared",
-  "components/PageStub.jsx": "shared",
-  "pages/status.js": "app",
-  "pages/Trace.jsx": "app",
 };
-
-const LEGACY_UI_IMPORTS = [
-  "pages/Knowledge.jsx -> api/connect.js",
-  "pages/Pipeline.jsx -> pages/home.js",
-];
 
 const COMPONENTS_CALLING_A_CLIENT = [
   "knowledge/Drift.jsx",
@@ -71,7 +60,7 @@ function homeOf(file) {
   const [top, name] = file.split("/");
   if (top === "features") return name;
   if (top === "shared") return "shared";
-  if (SHELL.includes(file)) return "app";
+  if (top === "app" || SHELL.includes(file)) return "app";
   return LEGACY_FOLDERS[file] ?? LEGACY_FOLDERS[top];
 }
 
@@ -95,7 +84,7 @@ test("a feature's code lives in features/<name>/ or shared/", () => {
   assert.deepEqual(gone, [], `${rule}\nGone, so remove from LEGACY_FOLDERS:\n  ${gone.join("\n  ")}`);
 });
 
-test("shared/ imports no feature and a feature imports no other feature", () => {
+test("shared/ imports no feature, and a feature imports neither another feature nor the shell", () => {
   const unresolved = files.flatMap((file) => imports(file)
     .filter((target) => !source.has(target) && !ASSET.test(target))
     .map((target) => `${file} -> ${target}`));
@@ -104,11 +93,17 @@ test("shared/ imports no feature and a feature imports no other feature", () => 
   const found = files.flatMap((file) => {
     const from = homeOf(file);
     return imports(file)
-      .filter((target) => from !== "app" && ![from, "shared", "app", undefined].includes(homeOf(target)))
+      .filter((target) => from !== "app" && ![from, "shared", undefined].includes(homeOf(target)))
       .map((target) => `${file} -> ${target}`);
   });
-  onlyShrinks("UI rule 2: shared never imports a feature, and a feature never imports another feature.",
-    [...new Set(found)], LEGACY_UI_IMPORTS);
+  assert.deepEqual(found, [], "UI rule 2: shared never imports a feature, and a feature never imports another feature "
+    + `or the app shell.\nThe rule is written down in ${RULES}.\nBroken by:\n  ${found.join("\n  ")}`);
+});
+
+test("App.jsx loads a feature through its index.js", () => {
+  const found = routed.filter((file) => file.startsWith("features/") && !featureIndexes.includes(file));
+  assert.deepEqual(found, [], `UI rule 2: App.jsx imports a feature only through its index.js.\nThe rule is written `
+    + `down in ${RULES}.\nBroken by:\n  ${found.join("\n  ")}`);
 });
 
 test("only an API client calls the network", () => {

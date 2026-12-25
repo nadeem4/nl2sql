@@ -1,5 +1,5 @@
 import React from "react";
-import PageStub from "../components/PageStub.jsx";
+import PageStub from "./PageStub.jsx";
 
 export default function Trace() {
   return <PageStub />;

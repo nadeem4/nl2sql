@@ -1,4 +1,4 @@
-// Run with `npm test`. The chart module turns a ChartSpec (the golden files in api/fixtures, real responses of the API)
+// Run with `npm test`. The chart module turns a ChartSpec (the golden files in shared/api/fixtures, real responses of the API)
 // into plain geometry: scales, one line per series, bars in the spec's order, formatted numbers, and the words for a
 // truncated chart. Chart.jsx only draws what this returns.
 import { test } from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chartModel, formatFull, formatValue, niceTicks, truncatedNote } from "./chart.js";
 
-const load = (name) => JSON.parse(readFileSync(new URL(`../../../api/fixtures/${name}.json`, import.meta.url), "utf8"));
+const load = (name) => JSON.parse(readFileSync(new URL(`../../api/fixtures/${name}.json`, import.meta.url), "utf8"));
 const line = load("ChartLine");
 const bar = load("ChartBar");
 const big = load("ChartBigNumber");

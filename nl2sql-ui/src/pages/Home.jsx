@@ -2,7 +2,8 @@ import React from "react";
 import Clip from "./Clip.jsx";
 import StartScreen from "./StartScreen.jsx";
 import { startView } from "./startScreen.js";
-import { FEATURES, HERO, MORE, REPO, STEPS, clipFor, facts } from "./home.js";
+import { FEATURES, HERO, MORE, STEPS, clipFor, facts } from "./home.js";
+import { REPO } from "../shared/lib/links.js";
 
 // The front page: what the product does in one sentence, the five steps a
 // question travels, then one section per page (Ask, Pipeline, Retrieval) with

@@ -39,7 +39,7 @@ All five release together when the release-please PR merges; the steps are in `d
 - `packages/sdk/`: adapter SDK `nl2sql_sdk` (pydantic and stdlib only); start at `src/nl2sql_sdk/`
 - `packages/api/`: FastAPI REST app `nl2sql_api`; start at `src/nl2sql_api/main.py`
 - `nl2sql-cli/`: the `nl2sql` command; start at `src/nl2sql_cli/main.py`
-- `nl2sql-ui/`: React/Vite web app, built into the API wheel; start at `src/main.jsx`, then `src/App.jsx`; features in `src/features/`, shared code in `src/shared/`
+- `nl2sql-ui/`: React/Vite web app, built into the API wheel; start at `src/main.jsx`, then `src/App.jsx`; features in `src/features/`, shared code in `src/shared/`, the app shell's pieces in `src/app/`
 - `docs/`: MkDocs site, built with `--strict`; start at `docs/index.md` and the `mkdocs.yml` nav
 - `benchmarks/`: recorded eval baselines (`plans/`, `retrieval/`, `tier2/`); start at `benchmarks/README.md`
 - `packages/nl2sql/src/nl2sql/evaluation/suites/`: eval suite YAML; start at `suite.py`
@@ -89,7 +89,7 @@ its test holds a named allow-list that may only shrink; fix the entry when you t
 ### UI
 
 1. **`nl2sql-ui/src/features/<name>/` holds a feature's page, components, API client, state and CSS.** One folder is the whole feature, so it can be read, changed and tested alone. (`LEGACY_FOLDERS` names the feature of the code not yet moved.)
-2. **`nl2sql-ui/src/shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature.** The dependency graph stays a tree, so no feature breaks another by changing. (`LEGACY_UI_IMPORTS` lists the pairs not yet fixed.)
+2. **`nl2sql-ui/src/shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature.** The dependency graph stays a tree, so no feature breaks another by changing.
 3. **Only an API client calls the network (`shared/api` for http and sse); components take data and callbacks.** A component that fetches cannot be tested without a server. (`COMPONENTS_CALLING_A_CLIENT` lists the rest.)
 
 Terms the tests use. A feature package, for engine rules 1 and 3, is one of `chat`, `clarify`, `approvals`, `dashboards`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`, `query`, `curated`; the test holds this list as `FEATURE_PACKAGES`. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.

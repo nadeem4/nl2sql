@@ -1,7 +1,7 @@
 // Run with `npm test` (node's built-in runner; no test dependency).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { modelChanges, modelGroups, parseRoles, providerName, serverRows, stepRows } from "./settings.js";
+import { modelChanges, modelGroups, parseRoles, serverRows, stepRows } from "./models.js";
 
 // The shapes GET /llm/providers and GET /llm answer (engine.llm.providers(), engine.llm.list()).
 const PROVIDERS = [
@@ -68,9 +68,4 @@ test("choosing the default for an agent that had its own model drops it; one tha
 test("parseRoles splits on commas and spaces and drops empties", () => {
   assert.deepEqual(parseRoles(" analyst, admin  viewer,, "), ["analyst", "admin", "viewer"]);
   assert.deepEqual(parseRoles(""), []);
-});
-
-test("providerName writes each provider the way its own documentation does", () => {
-  assert.equal(providerName("vllm"), "vllm");
-  assert.equal(providerName(null), "");
 });

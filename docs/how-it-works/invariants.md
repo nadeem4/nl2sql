@@ -462,8 +462,8 @@ In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PA
 
 In the web app (`nl2sql-ui/src/`):
 
-- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code outside `features/` and `shared/` has its feature named in `LEGACY_FOLDERS`, so a file in no named place fails. The test reads `.js` and `.jsx` only, so CSS is not checked, and a new file inside a folder that `LEGACY_FOLDERS` names passes.
-- `shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature (`LEGACY_UI_IMPORTS`). `App.jsx`, `main.jsx`, `pages/status.js` and `pages/Trace.jsx` are the app shell and may import anything. A relative import of a module names a scanned file, extension included.
+- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code outside `features/`, `shared/` and the app shell has its feature named in `LEGACY_FOLDERS`, so a file in no named place fails. The test reads `.js` and `.jsx` only, so CSS is not checked, and a new file inside a folder that `LEGACY_FOLDERS` names passes.
+- `shared/` holds what two or more features use. Shared never imports a feature, and a feature never imports another feature. `App.jsx`, `main.jsx` and `app/` are the app shell and may import anything; no feature or `shared/` file imports from it. `App.jsx` imports a path under `features/` only as that feature's `index.js`. A relative import of a module names a scanned file, extension included.
 - Only an API client (`src/api/`, `src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks (`COMPONENTS_CALLING_A_CLIENT`).
 
 ### Enforcement Points

@@ -1,15 +1,12 @@
 // Connect: the datasource routes. Admin-only calls answer 403 to everyone else, and always on the hosted demo.
 import { request } from "../shared/api/http.js";
 
-export { listDatasources } from "../shared/api/datasources.js";
-
 const id = (value) => encodeURIComponent(value);
 
 export const listTypes = () => request("GET", "/datasource-types");
 export const testConnection = (config) => request("POST", "/datasources/test", { config });
 export const addDatasource = (config, save) => request("POST", "/datasources", { config, save });
 export const removeDatasource = (name) => request("DELETE", `/datasources/${id(name)}`);
-export const getSchema = (name) => request("GET", `/datasources/${id(name)}/schema`);
 export const starterQuestions = (name) => request("GET", `/datasources/${id(name)}/starter-questions`);
 
 // The jobs follow with `followJob` in shared/api/jobs.js. Profiling with `draft` asks the model for proposals and needs a cap.

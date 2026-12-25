@@ -7,9 +7,9 @@
 //   it shows how to run nl2sql yourself and calls no route.
 // - anything else: no start screen.
 
-import { isAdmin } from "../lib/caller.js";
+import { isAdmin } from "../shared/lib/caller.js";
 import { withStep } from "../shared/ui/jobProgress.js";
-import { DOCS } from "./home.js";
+import { DOCS } from "../shared/lib/links.js";
 
 export const SELF_HOST_GUIDE = `${DOCS}deployment/compose/`;
 

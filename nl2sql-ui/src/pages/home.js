@@ -4,10 +4,8 @@
 // without a key only when the server has a recording for it.
 
 import { recordedQuestions } from "../shared/lib/firstRun.js";
-import { guidedGroups } from "./questions.js";
-
-export const REPO = "https://github.com/nadeem4/nl2sql";
-export const DOCS = "https://nadeem4.github.io/nl2sql/";
+import { guidedGroups } from "../shared/lib/questions.js";
+import { DOCS, REPO } from "../shared/lib/links.js";
 
 // Clips are served by the playground itself (`/clips/<name>`, routes/web.py), not
 // inlined into the page, so the bundle stays the size it was.
