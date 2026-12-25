@@ -228,5 +228,5 @@ recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings 
 | `src/features/chat/ChatPage.jsx` | The page: list, transcript, composer, streaming |
 | `src/shared/api/approvals.js` | The approval calls |
 | `src/features/approvals/ApprovalsPage.jsx` | The approvals queue |
-| `src/api/evals.js`, `src/pages/Evals.jsx`, `src/evals/report.js` | Run a suite and read the report |
+| `src/features/evals/api.js`, `EvalsPage.jsx`, `report.js` | Run a suite and read the report |
 | `src/api/settings.js`, `src/pages/Settings.jsx`, `src/features/settings/models.js` | The tab's keys and models, the server's model, API keys |

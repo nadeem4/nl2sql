@@ -11,15 +11,6 @@ const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
 // Which feature the code outside features/ and shared/ belongs to; a file entry wins over its folder.
 const LEGACY_FOLDERS = {
-  "connect": "connect",
-  "api/connect.js": "connect",
-  "pages/Connect.jsx": "connect",
-  "evals": "evals",
-  "api/evals.js": "evals",
-  "pages/Evals.jsx": "evals",
-  "knowledge": "knowledge",
-  "api/knowledge.js": "knowledge",
-  "pages/Knowledge.jsx": "knowledge",
   "api/settings.js": "settings",
   "pages/Settings.jsx": "settings",
   "pages/Clip.jsx": "home",
@@ -35,8 +26,8 @@ const LEGACY_FOLDERS = {
 };
 
 const COMPONENTS_CALLING_A_CLIENT = [
-  "knowledge/Drift.jsx",
-  "knowledge/Proposals.jsx",
+  "features/knowledge/Drift.jsx",
+  "features/knowledge/Proposals.jsx",
   "pages/StartScreen.jsx",
   "shared/ui/outputs/Chart.jsx",
   "shared/ui/outputs/Report.jsx",

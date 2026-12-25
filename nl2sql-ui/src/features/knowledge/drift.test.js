@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { driftSummary, sortReports } from "./drift.js";
 
-const read = (name) => JSON.parse(readFileSync(new URL(`../api/fixtures/${name}`, import.meta.url), "utf8"));
+const read = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 const drifted = read("DriftReport.json");
 const quiet = read("DriftReportUnchanged.json");
 

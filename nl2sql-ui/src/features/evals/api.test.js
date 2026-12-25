@@ -1,7 +1,7 @@
 // The calls the Evals page makes, pinned to what routes/evals.py and routes/jobs.py read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { startEval } from "./evals.js";
+import { startEval } from "./api.js";
 
 let calls;
 function fakeFetch() {

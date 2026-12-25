@@ -11,7 +11,8 @@
 @import "./home.css";
 @import "../features/chat/chat.css";
 @import "../shared/ui/outputs/outputs.css";
-@import "./connect.css";
-@import "./knowledge.css";
+@import "../shared/ui/fields.css";
+@import "../features/connect/connect.css";
+@import "../features/knowledge/knowledge.css";
 @import "../features/dashboards/dashboards.css";
-@import "./evals.css";
+@import "../features/evals/evals.css";

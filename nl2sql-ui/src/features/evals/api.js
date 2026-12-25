@@ -1,6 +1,6 @@
 // Evals: the suites and scorers the server knows, and the job that runs them. Follow the job with `followJob`
 // in shared/api/jobs.js.
-import { request } from "../shared/api/http.js";
+import { request } from "../../shared/api/http.js";
 
 export const listSuites = () => request("GET", "/evals/suites");
 export const listScorers = () => request("GET", "/evals/scorers");

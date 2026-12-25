@@ -1,5 +1,5 @@
 // Knowledge: what the engine knows, the proposals waiting for review, and the drift check.
-import { request } from "../shared/api/http.js";
+import { request } from "../../shared/api/http.js";
 
 export const showKnowledge = (datasourceId) =>
   request("GET", `/knowledge?${new URLSearchParams(datasourceId ? { datasource_id: datasourceId } : {})}`);

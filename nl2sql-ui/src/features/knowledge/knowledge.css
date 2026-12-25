@@ -1,5 +1,6 @@
 /* ---------- knowledge: what the engine knows, proposals, drift ---------- */
 
+.kn { display: grid; gap: var(--sp-5); max-width: 760px; }
 .kn-section { border-top: 1px solid var(--rule); padding: var(--sp-2) 0; }
 .kn-section > summary { font-size: var(--fs-2); font-weight: var(--fw-medium); padding: 4px 0; }
 .kn-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--fs-2); }

@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { listDatasources } from "../shared/api/datasources.js";
-import { getSchema, listProposals, showKnowledge } from "../api/knowledge.js";
-import { mayAdminister } from "../shared/lib/caller.js";
-import Drift from "../knowledge/Drift.jsx";
-import Glossary from "../knowledge/Glossary.jsx";
-import Proposals from "../knowledge/Proposals.jsx";
+import { listDatasources } from "../../shared/api/datasources.js";
+import { getSchema, listProposals, showKnowledge } from "./api.js";
+import { mayAdminister } from "../../shared/lib/caller.js";
+import Drift from "./Drift.jsx";
+import Glossary from "./Glossary.jsx";
+import Proposals from "./Proposals.jsx";
 
 // Knowledge: what the engine knows about a datasource (anyone), the proposals waiting for review and the drift check
 // (admins: /meta says whether the caller is one, so the sections are not asked for otherwise, and a 403 from
