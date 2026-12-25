@@ -10768,7 +10768,7 @@ different <code>storage.path</code> values never share a store.</p>
 <hr />
 <h2 id="features-are-layered-and-self-contained">Features Are Layered and Self-Contained</h2>
 <h3 id="definition_23">Definition</h3>
-<p>Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no allow-lists. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.</p>
+<p>Engine code is laid out by feature, and the web app's code by folder. Neither the engine's rules nor the web app's have allow-lists.</p>
 <p>In the engine (<code>FEATURE_PACKAGES</code> names the feature packages and <code>NON_FEATURE_PACKAGES</code> the rest; a package in neither fails):</p>
 <ul>
 <li>One package per feature: <code>nl2sql/&lt;feature&gt;/</code> owns its models, service, store and facade class. The test checks the facade's location only: it fails on any <code>.py</code> file in an <code>api/</code> folder of the engine.</li>
@@ -10783,7 +10783,7 @@ different <code>storage.path</code> values never share a store.</p>
 <ul>
 <li><code>features/&lt;name&gt;/</code> holds a feature's page, components, API client, state and CSS. Code lives in <code>features/</code>, <code>shared/</code> or the app shell, so a file anywhere else fails. The test reads <code>.js</code> and <code>.jsx</code> only, so CSS is not checked.</li>
 <li><code>shared/</code> holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature. <code>App.jsx</code>, <code>main.jsx</code> and <code>app/</code> are the app shell and may import anything; no feature or <code>shared/</code> file imports from it. <code>App.jsx</code> imports a path under <code>features/</code> only as that feature's <code>index.js</code>. A relative import of a module names a scanned file, extension included.</li>
-<li>Only an API client (<code>src/shared/api/</code>, a feature's <code>api.js</code>) calls the network. A component, which is a <code>.jsx</code> file that is neither imported by <code>App.jsx</code> nor re-exported by a <code>features/&lt;name&gt;/index.js</code> that <code>App.jsx</code> imports, takes data and callbacks (<code>COMPONENTS_CALLING_A_CLIENT</code>).</li>
+<li>Only an API client (<code>src/shared/api/</code>, a feature's <code>api.js</code>) calls the network. A component, which is a <code>.jsx</code> file that is neither imported by <code>App.jsx</code> nor re-exported by a <code>features/&lt;name&gt;/index.js</code> that <code>App.jsx</code> imports, takes data and callbacks.</li>
 </ul>
 <h3 id="enforcement-points_23">Enforcement Points</h3>
 <ul>
@@ -10791,7 +10791,7 @@ different <code>storage.path</code> values never share a store.</p>
 <li><code>nl2sql-ui/src/architecture.test.js</code>, run by <code>npm test</code></li>
 </ul>
 <h3 id="failure-behavior_23">Failure Behavior</h3>
-<p>A failing test that states the rule and names each file or import that broke it; in the web app, also each allow-list entry to remove.</p>
+<p>A failing test that states the rule and names each file or import that broke it.</p>
 <h3 id="why-it-exists_23">Why It Exists</h3>
 <p>A feature spread over folders cannot be changed or removed as one piece. Rules kept in a service can be tested without storage, and a change of storage touches one file per feature. An import of another feature's internals turns an internal rename into a change in two features. A folder named for nothing grows without an owner, test doubles in shipped code blur what runs for users, and a component that fetches cannot be tested without a server.</p>
 <h3 id="example_1">Example</h3>
