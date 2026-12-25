@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from nl2sql.api.evals_api import EvalsAPI
     from nl2sql.api.feedback_api import FeedbackAPI
     from nl2sql.indexing.facade import IndexAPI
-    from nl2sql.api.knowledge_api import KnowledgeAPI
-    from nl2sql.api.proposals_api import ProposalsAPI
+    from nl2sql.knowledge.facade import KnowledgeAPI
+    from nl2sql.review.facade import ProposalsAPI
     from nl2sql.query import QueryResult
     from nl2sql.query.facade import QueryAPI, ResultsAPI
     from nl2sql.api.traces_api import TracesAPI
@@ -191,7 +191,7 @@ class NL2SQL:
     def knowledge(self) -> "KnowledgeAPI":
         """The glossary as the engine uses it: ``sources``, ``show``, ``export``, ``reload``, ``profile``,
         ``save_choice``. Every read takes the caller."""
-        from nl2sql.api.knowledge_api import KnowledgeAPI
+        from nl2sql.knowledge.facade import KnowledgeAPI
 
         return KnowledgeAPI(self._runtime)
 
@@ -207,7 +207,7 @@ class NL2SQL:
     @cached_property
     def proposals(self) -> "ProposalsAPI":
         """The review queue: ``list``, ``get``, ``accept``, ``reject``, ``export``, ``apply``."""
-        from nl2sql.api.proposals_api import ProposalsAPI
+        from nl2sql.review.facade import ProposalsAPI
 
         return ProposalsAPI(self._runtime)
 

@@ -67,7 +67,7 @@ class Knowledge:
 
     def digest(self, datasource_id: str) -> str:
         """The datasource's knowledge digest; a datasource with no knowledge has the digest of none."""
-        return self.digests.get(datasource_id) or digest(DatasourceKnowledge())
+        return self.digests.get(datasource_id) or knowledge_digest(DatasourceKnowledge())
 
     def failed(self, label: str, error: str) -> "Knowledge":
         """This knowledge, still live, with the reload error that left it in place."""
@@ -82,7 +82,7 @@ class KnowledgeLoadError(ValueError):
         super().__init__(message)
 
 
-def digest(knowledge: DatasourceKnowledge) -> str:
+def knowledge_digest(knowledge: DatasourceKnowledge) -> str:
     """SHA-256 of the canonical JSON of one datasource's knowledge."""
     data = knowledge.model_dump(mode="json", by_alias=True)
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"),
@@ -266,4 +266,4 @@ def merge(sources: Sequence[LoadedSource]) -> Knowledge:
         for ds_id, block in merged.items()
     }
     return Knowledge(sources=tuple(sources), datasources=datasources, provenance=provenance,
-                     digests={ds_id: digest(k) for ds_id, k in datasources.items()})
+                     digests={ds_id: knowledge_digest(k) for ds_id, k in datasources.items()})

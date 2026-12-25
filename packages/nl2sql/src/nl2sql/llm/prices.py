@@ -30,6 +30,10 @@ from typing import Any, Dict, Mapping, NamedTuple, Optional
 PRICES_CHECKED_ON = "2026-09-21"
 
 
+class UnknownPriceError(ValueError):
+    """A config names a model the price table has no row for."""
+
+
 class ModelPrice(NamedTuple):
     """USD per 1M tokens, and where the numbers came from (``source``: the table's citation, or ``config``)."""
 

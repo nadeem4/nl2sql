@@ -10,7 +10,7 @@ matches too, scoring that similarity.
 
 A rule is sent when its ``tables`` is empty or names one of the tables sent
 with the sub-query. Both take knowledge already filtered to the caller's
-scope (``nl2sql.knowledge.scope.visible``).
+scope (``nl2sql.knowledge.scope.visible_knowledge``).
 """
 from __future__ import annotations
 

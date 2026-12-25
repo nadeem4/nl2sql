@@ -4,14 +4,16 @@ Reading the queue takes the caller: a caller sees a proposal only when
 their scope reaches its datasource and every table it names, and ``get`` of one
 they cannot see is "not found". Deciding needs ``by`` with an admin role
 (``policies.admin_roles``; under ``allow_all``, any caller); accept is the only
-code that writes a person's file. ``nl2sql.review`` is imported inside
-each method, so answering a question never loads it.
+code that writes a person's file. The queue's other modules are imported
+inside each method.
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Union
+
+from nl2sql.review.store import ProposalStore
 
 if TYPE_CHECKING:
     from nl2sql.policies import UserContext
@@ -38,11 +40,11 @@ class ProposalsAPI:
         Raises:
             TypeError: ``user_context`` is not a ``UserContext``.
         """
-        from nl2sql.review.queue import caller, visible
+        from nl2sql.review.queue import proposal_visible, require_proposal_caller
 
-        who = caller(user_context)
-        rows = self._ctx.state.list_proposals(kind=kind, status=status, datasource_id=datasource_id)
-        seen = [p for p in rows if visible(self._ctx, who, p)]
+        who = require_proposal_caller(user_context)
+        rows = ProposalStore(self._ctx.state).list(kind=kind, status=status, datasource_id=datasource_id)
+        seen = [p for p in rows if proposal_visible(self._ctx, who, p)]
         return seen[:limit] if limit is not None else seen
 
     def propose_examples(self, datasource_id: str, questions: Sequence[str], *,
@@ -70,11 +72,11 @@ class ProposalsAPI:
     def get(self, id: str, *, user_context: "UserContext") -> "Proposal":
         """One proposal. One the caller's scope cannot see is not found (``ReviewError``, ``NOT_FOUND``)."""
         from nl2sql.review.models import ReviewError, ReviewErrorCode
-        from nl2sql.review.queue import caller, visible
+        from nl2sql.review.queue import proposal_visible, require_proposal_caller
 
-        who = caller(user_context)
-        proposal = self._ctx.state.get_proposal(id)
-        if proposal is None or not visible(self._ctx, who, proposal):
+        who = require_proposal_caller(user_context)
+        proposal = ProposalStore(self._ctx.state).get(id)
+        if proposal is None or not proposal_visible(self._ctx, who, proposal):
             raise ReviewError(ReviewErrorCode.NOT_FOUND, f"No proposal with the id {id!r}.",
                               fix="List the queue (engine.proposals.list) for the ids you can see.")
         return proposal
@@ -88,9 +90,9 @@ class ProposalsAPI:
             TypeError: ``user_context`` is not a ``UserContext``.
             ReviewError: ``NOT_FOUND``, as ``get``.
         """
-        from nl2sql.review.queue import caller, current_value
+        from nl2sql.review.queue import current_value, require_proposal_caller
 
-        who = caller(user_context)
+        who = require_proposal_caller(user_context)
         return current_value(self._ctx, who, self.get(id, user_context=who))
 
     def accept(self, ids: Union[str, Sequence[str]], *, by: "UserContext",
@@ -165,12 +167,12 @@ class ProposalsAPI:
 
         by = require_admin(self._ctx, by)
         document = read(Path(path))
-        state = self._ctx.state
+        store = ProposalStore(self._ctx.state)
         to_accept, edits, reasons, refused = [], {}, {}, {}
         for item in document.proposals:
             if item.decision is None:
                 continue
-            stored = state.get_proposal(item.id)
+            stored = store.get(item.id)
             if stored is None:
                 refused[item.id] = "No such proposal."
             elif stored.status != "proposed":

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from nl2sql.clarify import ClarificationChoice
     from nl2sql.knowledge.models import DatasourceKnowledgeView, KnowledgeSourceInfo
     from nl2sql.policies import UserContext
-    from nl2sql.profiler.models import ProfileReport
+    from nl2sql.profiler import ProfileReport
     from nl2sql_sdk.stores import Proposal
 
 
@@ -44,7 +44,7 @@ class KnowledgeAPI:
         """
         from nl2sql.knowledge.merge import counts
         from nl2sql.knowledge.models import KnowledgeSourceInfo
-        from nl2sql.knowledge.scope import deny_names, visible
+        from nl2sql.knowledge.scope import deny_names, visible_knowledge
 
         caller = require_caller(user_context)
         knowledge = self._ctx.knowledge
@@ -58,7 +58,7 @@ class KnowledgeAPI:
                     reached[ds_id] = self._reach(ds_id, caller)
                 if reached[ds_id] is not None:
                     scope, snapshot = reached[ds_id]
-                    per_datasource[ds_id] = counts(visible(block, snapshot, scope.allows, deny_names(scope)))
+                    per_datasource[ds_id] = counts(visible_knowledge(block, snapshot, scope.allows, deny_names(scope)))
             error = knowledge.errors.get(source.type)
             if error is not None and not may_reload:
                 # The error quotes the file: its path, its lines and any table it names.
@@ -106,7 +106,7 @@ class KnowledgeAPI:
             ValueError: a datasource is not configured, or ``path`` is a config
                 file or a knowledge source's own file, which export never overwrites.
         """
-        from nl2sql.knowledge.scope import deny_names, visible
+        from nl2sql.knowledge.scope import deny_names, visible_knowledge
         from nl2sql.knowledge.yaml_source import canonical_yaml
         from nl2sql_sdk.knowledge import Glossary
 
@@ -117,7 +117,7 @@ class KnowledgeAPI:
             reach = self._reach(ds_id, caller) if ds_id in knowledge.datasources else None
             if reach is not None:
                 scope, snapshot = reach
-                datasources[ds_id] = visible(knowledge.get(ds_id), snapshot, scope.allows, deny_names(scope))
+                datasources[ds_id] = visible_knowledge(knowledge.get(ds_id), snapshot, scope.allows, deny_names(scope))
         # Each item was checked against the cap when its source loaded.
         text = canonical_yaml(Glossary.model_validate({"version": 1, "datasources": datasources},
                                                       context={"item_max_chars": 1 << 30}))
@@ -179,7 +179,7 @@ class KnowledgeAPI:
             InvalidArgument: ``max_cost_usd`` is not positive (a ``ValueError``).
             UnknownPriceError: ``draft`` is set and the ``profiler`` model has no price in ``llm.prices``.
         """
-        from nl2sql.profiler.run import profile
+        from nl2sql.profiler import profile
 
         caller = require_caller(user_context)
         return profile(self._ctx, self._ids(datasource_ids), caller, draft=draft, max_cost_usd=max_cost_usd,
@@ -201,12 +201,11 @@ class KnowledgeAPI:
             ReviewError: ``NOT_FOUND``, the caller's scope does not reach the option's datasource and tables.
         """
         from nl2sql.clarify import choice_proposal
-        from nl2sql.review.models import ReviewError, ReviewErrorCode
-        from nl2sql.review.queue import propose, visible
+        from nl2sql.review import ReviewError, ReviewErrorCode, proposal_visible, propose
 
         caller = require_caller(user_context)
         proposal = choice_proposal(self._ctx, choice, caller, term)
-        if not visible(self._ctx, caller, proposal):
+        if not proposal_visible(self._ctx, caller, proposal):
             raise ReviewError(ReviewErrorCode.NOT_FOUND, "That clarification is not one this caller's scope reaches.")
         return propose(self._ctx, proposal)
 
@@ -237,7 +236,7 @@ class KnowledgeAPI:
     def _view(self, datasource_id: str, caller: "UserContext") -> Optional["DatasourceKnowledgeView"]:
         from nl2sql.knowledge.models import DatasourceKnowledgeView
         from nl2sql.knowledge.resolve import problems
-        from nl2sql.knowledge.scope import deny_names, visible, with_schema_facts
+        from nl2sql.knowledge.scope import deny_names, visible_knowledge, with_schema_facts
 
         scope = self._ctx.policy_engine.scope(caller, datasource_id)
         if not scope.reaches_datasource():
@@ -254,7 +253,7 @@ class KnowledgeAPI:
         except ValueError:  # unavailable: join types are not compared
             dialect = None
         denied = deny_names(scope)
-        shown = visible(knowledge.get(datasource_id), snapshot, scope.allows, denied)
+        shown = visible_knowledge(knowledge.get(datasource_id), snapshot, scope.allows, denied)
         full, origins, sources = with_schema_facts(shown, knowledge.provenance.get(datasource_id, {}), snapshot,
                                                    scope.allows, dialect=dialect, also_denied=denied)
         return DatasourceKnowledgeView(datasource_id=datasource_id, digest=digest, knowledge=full, origins=origins,

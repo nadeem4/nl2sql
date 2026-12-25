@@ -365,9 +365,9 @@ def correct(ctx: Any, trace_id: str, *, sql: Optional[str], plan: Any, question:
     """
     from nl2sql_sdk.stores import Proposal
 
-    from nl2sql.review.queue import caller, propose, table_names
+    from nl2sql.review import propose, require_proposal_caller, table_names
 
-    user = caller(user_context)
+    user = require_proposal_caller(user_context)
     if (sql is None) == (plan is None):
         raise ValueError("Give exactly one fix: sql or plan.")
     run = _find_run(ctx, trace_id, user, as_operator)

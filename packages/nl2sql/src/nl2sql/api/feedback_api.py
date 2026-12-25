@@ -206,7 +206,7 @@ class FeedbackAPI:
         Returns the proposal as stored, or None and why none was filed."""
         from nl2sql.config.curated import CuratedSqlError, inspect_verified_sql
         from nl2sql.feedback import skip_reason, verified_query
-        from nl2sql.review.queue import propose, table_names
+        from nl2sql.review import propose, table_names
         from nl2sql_sdk.stores import Proposal
 
         reason = skip_reason(row)

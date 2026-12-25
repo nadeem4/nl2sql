@@ -34,10 +34,11 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from nl2sql_sdk.stores import Proposal
 
-from nl2sql.knowledge.yaml_source import write_glossary
+from nl2sql.knowledge import write_glossary
 from nl2sql.review.curated_file import curated_path, file_sha256, write_curated
 from nl2sql.review.models import AcceptReport, ReviewError, ReviewErrorCode
 from nl2sql.review.queue import who
+from nl2sql.review.store import ProposalStore
 
 GLOSSARY = "glossary"
 CURATED = "curated"
@@ -60,7 +61,7 @@ def accept(ctx: Any, ids: Sequence[str], by: Any, edits: Optional[Mapping[str, M
     edits = dict(edits or {})
     groups: Dict[str, List[Proposal]] = {}
     for proposal_id in dict.fromkeys(ids):
-        proposal = ctx.state.get_proposal(proposal_id)
+        proposal = ProposalStore(ctx.state).get(proposal_id)
         if proposal is None:
             report.refused[proposal_id] = "No such proposal."
         elif proposal.status != "proposed":
@@ -101,8 +102,8 @@ def _decide_written(ctx: Any, report: AcceptReport, by: Any, label: str, applied
     """Record one written file's items as accepted, under its lock."""
     report.files_written.append(label)
     for proposal in applied:
-        ctx.state.put_proposal(proposal)  # the change as accepted, edits included
-        decided = ctx.state.decide_proposal(proposal.id, "accepted", by=who(by), wrote=label)
+        ProposalStore(ctx.state).put(proposal)  # the change as accepted, edits included
+        decided = ProposalStore(ctx.state).decide(proposal.id, "accepted", by=who(by), wrote=label)
         report.accepted.append(decided)
         _published(ctx, decided, "accepted")
 
@@ -116,7 +117,8 @@ def reject(ctx: Any, reasons: Mapping[str, Optional[str]], by: Any) -> List[Prop
     Raises:
         ReviewError: ``NOT_FOUND``, naming the ids that are missing or no longer proposed.
     """
-    kinds = {_kind(row) for row in (ctx.state.get_proposal(i) for i in reasons) if row is not None}
+    store = ProposalStore(ctx.state)
+    kinds = {_kind(row) for row in (store.get(i) for i in reasons) if row is not None}
     targets = []
     for kind in kinds:
         try:
@@ -125,14 +127,14 @@ def reject(ctx: Any, reasons: Mapping[str, Optional[str]], by: Any) -> List[Prop
             pass  # a file nothing can be accepted into: no accept to wait for
     with ExitStack() as held:
         _lock_all(ctx, held, targets)
-        rows = {proposal_id: ctx.state.get_proposal(proposal_id) for proposal_id in reasons}
+        rows = {proposal_id: store.get(proposal_id) for proposal_id in reasons}
         missing = [i for i, row in rows.items() if row is None or row.status != "proposed"]
         if missing:
             raise ReviewError(ReviewErrorCode.NOT_FOUND, f"No proposed item with the id(s) {', '.join(missing)}.",
                               fix="List the queue (engine.proposals.list) for the open ids.")
         rejected = []
         for proposal_id, reason in reasons.items():
-            decided = ctx.state.decide_proposal(proposal_id, "rejected", by=who(by), reason=reason)
+            decided = store.decide(proposal_id, "rejected", by=who(by), reason=reason)
             rejected.append(decided)
             _published(ctx, decided, "rejected")
     return rejected
@@ -182,7 +184,7 @@ def _locked(ctx: Any, name: str) -> Iterator[None]:
     deadline = time.monotonic() + LOCK_WAIT_S
     while True:
         try:
-            lock = ctx.state.lock(name, ttl_s=LOCK_TTL_S)
+            lock = ProposalStore(ctx.state).locked(name, LOCK_TTL_S)
             lock.__enter__()
             break
         except Exception:
@@ -196,7 +198,7 @@ def _locked(ctx: Any, name: str) -> Iterator[None]:
 
 
 def _still_proposed(ctx: Any, proposal: Proposal, report: AcceptReport) -> bool:
-    row = ctx.state.get_proposal(proposal.id)
+    row = ProposalStore(ctx.state).get(proposal.id)
     if row is not None and row.status == "proposed":
         return True
     report.refused[proposal.id] = f"It is {row.status if row else 'gone'}, not proposed."
@@ -226,7 +228,7 @@ def _label(ctx: Any, path: Path) -> str:
 
 
 def _plan_glossary(ctx: Any, proposals: List[Proposal], report: AcceptReport):
-    from nl2sql.knowledge.apply import apply_proposal
+    from nl2sql.knowledge import apply_proposal
 
     source = _glossary_source(ctx)
     limit = ctx.settings.knowledge.item_max_chars
@@ -249,7 +251,7 @@ def _write_glossary(ctx: Any, source, applied: List[Proposal], glossary) -> Tupl
 
 def _shadowed(ctx: Any, applied: List[Proposal]) -> List[str]:
     """A warning for each accepted item an earlier knowledge source also sets: the earlier one wins."""
-    from nl2sql.knowledge.apply import GLOSSARY_KINDS
+    from nl2sql.knowledge import GLOSSARY_KINDS
 
     warnings = []
     for proposal in applied:
@@ -330,7 +332,7 @@ def _write_curated(ctx: Any, curated, applied: List[Proposal], report: AcceptRep
 
 def _refreshed(ctx: Any, datasource_ids: List[str]) -> List[str]:
     """Refresh each datasource's curated index entries; a warning for each that could not be."""
-    from nl2sql.indexing.rebuild import rebuild_index
+    from nl2sql.indexing import rebuild_index
 
     try:
         result = rebuild_index(ctx, datasource_ids=datasource_ids, refresh=True)

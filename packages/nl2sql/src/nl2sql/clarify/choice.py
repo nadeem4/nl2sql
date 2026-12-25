@@ -113,7 +113,7 @@ def choice_proposal(ctx: Any, choice: ClarificationChoice, user: UserContext, te
     Raises:
         ValueError: the request was changed, or has no such option.
     """
-    from nl2sql.review.queue import table_names
+    from nl2sql.review import table_names
 
     request = choice.request
     option = next((o for o in request.options if o.id == choice.option_id), None)

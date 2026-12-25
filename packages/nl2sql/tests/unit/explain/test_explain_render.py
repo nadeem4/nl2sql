@@ -383,12 +383,12 @@ def test_explanation_makes_no_model_call():
     """The renderer imports no model client and takes none: it cannot call a model."""
     package = Path(phrases.__file__).parent
     allowed = ("__future__", "json", "re", "typing", "pydantic", "nl2sql_sdk.knowledge", "nl2sql.explain",
-               "nl2sql.knowledge.models", "nl2sql.pipeline.nodes.ast_planner")
+               "nl2sql.knowledge.KnowledgeUsed", "nl2sql.pipeline.nodes.ast_planner")
     for path in package.glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
-                names = [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
-                for name in names:
+                prefix = f"{node.module or ''}." if isinstance(node, ast.ImportFrom) else ""
+                for name in (prefix + alias.name for alias in node.names):
                     assert name.startswith(allowed), f"{path.name} imports {name}"
     # Assembly needs no runtime at all: there is nothing to call a model with.
     assert result_from_state({"subgraph_outputs": {"sg1": _output()}}).explanation is not None

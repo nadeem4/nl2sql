@@ -23,7 +23,7 @@ from nl2sql.dashboards.roles import Source, column_roles
 from nl2sql.dashboards.templates import _cap, _slug
 from nl2sql.errors import InvalidArgument, NL2SQLError, NoTiles, WorkspaceNotEmpty
 from nl2sql.events.catalog import DashboardGenerated
-from nl2sql.knowledge.resolve import resolve_column
+from nl2sql.knowledge import resolve_column
 from nl2sql.llm.override import LLMOverride
 from nl2sql.llm.request_key import MissingProviderKey, current_request_llms, use_llm_override
 from nl2sql.names import words

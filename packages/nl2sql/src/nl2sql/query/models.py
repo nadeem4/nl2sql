@@ -16,7 +16,7 @@ from nl2sql.pipeline.nodes.validator.schemas import ValidationCheck
 from nl2sql.llm.usage import QuestionUsage
 from nl2sql.clarify import ClarificationRequest
 from nl2sql.explain import Explanation
-from nl2sql.knowledge.models import KnowledgeUsed
+from nl2sql.knowledge import KnowledgeUsed
 from nl2sql_sdk.models import Estimate
 
 

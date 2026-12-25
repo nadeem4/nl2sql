@@ -7,7 +7,7 @@ import pytest
 from nl2sql.llm.models import AgentConfig, LLMFileConfig
 from nl2sql.evaluation import gate, report, run
 from nl2sql.evaluation.suite import EvalCase
-from nl2sql.llm.prices import PRICES, ModelPrice, call_cost
+from nl2sql.llm.prices import PRICES, ModelPrice, UnknownPriceError, call_cost
 from nl2sql.llm.usage import LLMCallUsage, QuestionUsage
 
 
@@ -61,7 +61,7 @@ def test_question_cost_prices_each_call_by_the_model_its_node_is_configured_with
 # --- pre-flight -----------------------------------------------------------------
 
 def test_a_model_missing_from_the_price_table_is_an_error_naming_config_node_and_model():
-    with pytest.raises(run.UnknownPriceError) as err:
+    with pytest.raises(UnknownPriceError) as err:
         run.check_prices({"ok": _cfg(), "bad": _cfg(refiner="gpt-9-turbo")})
     assert "bad" in str(err.value) and "refiner" in str(err.value) and "gpt-9-turbo" in str(err.value)
 

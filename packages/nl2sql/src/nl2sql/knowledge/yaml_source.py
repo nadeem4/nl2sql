@@ -159,7 +159,7 @@ def write_glossary(path: Path, glossary: Glossary, expected_sha256: Optional[str
             when the file cannot be replaced (on Windows, while another program
             holds it open). Nothing is written either way.
     """
-    from nl2sql.review.models import ReviewError, ReviewErrorCode
+    from nl2sql.review import ReviewError, ReviewErrorCode
 
     real = Path(os.path.realpath(path))
     if file_sha256(real) != expected_sha256:

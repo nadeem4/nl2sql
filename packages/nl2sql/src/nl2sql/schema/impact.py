@@ -137,11 +137,11 @@ def _glossary_items(ctx: Any, diff: SchemaDiff, tables: List[TableRef], impact: 
         return
     # The caller's view of the glossary: only items on tables it may read (``tables`` and the dropped
     # tables it sees) whose text mentions no other table of the stored snapshot. No snapshot: none (fails closed).
-    from nl2sql.knowledge.scope import visible
+    from nl2sql.knowledge import visible_knowledge
 
     readable = [*tables, *diff.tables_dropped]
-    block = visible(block, ctx.vector_store.snapshot(diff.datasource_id),
-                    lambda schema, name: any(_same_table(ref, schema or "", name) for ref in readable))
+    block = visible_knowledge(block, ctx.vector_store.snapshot(diff.datasource_id),
+                              lambda schema, name: any(_same_table(ref, schema or "", name) for ref in readable))
 
     def table_dropped(name: str) -> bool:
         schema, _, table = name.rpartition(".")

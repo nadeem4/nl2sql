@@ -15,9 +15,10 @@ import pytest
 from nl2sql.cancellation import CancellationToken
 from nl2sql.config import LLM
 from nl2sql.evaluation import run as run_module
-from nl2sql.evaluation.run import UnknownPriceError, run_evals
+from nl2sql.evaluation.run import run_evals
 from nl2sql.evaluation.suite import EvalSuite
 from nl2sql.llm.models import AgentConfig, LLMFileConfig
+from nl2sql.llm.prices import UnknownPriceError
 from nl2sql.query import AnswerSource, QueryResult, RowSample, SubQueryResult
 from nl2sql.registry import Registry
 from nl2sql.testing.runtime import fake_runtime

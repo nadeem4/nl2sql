@@ -5,6 +5,7 @@ import importlib
 _EXPORTS = {
     "nl2sql.indexing.facade": ("IndexAPI",),
     "nl2sql.indexing.orchestrator": ("IndexingOrchestrator",),
+    "nl2sql.indexing.rebuild": ("rebuild_index",),
     "nl2sql.indexing.retrieval": ("Retriever",),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}

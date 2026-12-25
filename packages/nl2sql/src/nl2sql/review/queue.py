@@ -20,13 +20,14 @@ from nl2sql_sdk.stores import Proposal
 
 from nl2sql.names import words
 from nl2sql.review.models import ReviewError, ReviewErrorCode
+from nl2sql.review.store import ProposalStore
 from nl2sql.schema import SnapshotStore
 
 if TYPE_CHECKING:
     from nl2sql.policies import UserContext
 
 
-def caller(user_context: Any, name: str = "user_context") -> "UserContext":
+def require_proposal_caller(user_context: Any, name: str = "user_context") -> "UserContext":
     """The caller, required: there is no default view and no default decider."""
     from nl2sql.policies import UserContext
 
@@ -48,7 +49,7 @@ def require_admin(ctx: Any, by: Any) -> "UserContext":
         TypeError: ``by`` is not a ``UserContext``.
         ReviewError: ``NOT_AUTHORIZED``.
     """
-    by = caller(by, "by")
+    by = require_proposal_caller(by, "by")
     policies = ctx.config.policies
     if not (policies.allow_all or set(by.roles) & set(policies.admin_roles)):
         raise ReviewError(ReviewErrorCode.NOT_AUTHORIZED,
@@ -65,7 +66,7 @@ def split_table(name: str) -> Tuple[str, Optional[str], str]:
     return datasource, schema or None, table
 
 
-def visible(ctx: Any, user: "UserContext", proposal: Proposal) -> bool:
+def proposal_visible(ctx: Any, user: "UserContext", proposal: Proposal) -> bool:
     """Whether ``user``'s scope reaches the proposal's datasource and every table it names."""
     if proposal.datasource_id not in ctx.ds_registry.list_ids():
         return False
@@ -163,20 +164,20 @@ def propose(ctx: Any, proposal: Proposal) -> Proposal:
     missing = [t for t in named_tables(ctx, proposal) if t.lower() not in given]
     if missing:
         proposal = proposal.model_copy(update={"tables": sorted([*proposal.tables, *missing])})
-    state = ctx.state
-    existing = state.get_proposal(proposal.id)
+    store = ProposalStore(ctx.state)
+    existing = store.get(proposal.id)
     if existing is not None and existing.status in ("accepted", "rejected"):
         return existing
     if existing is not None and existing.status == "proposed":
         # The new evidence may name other tables (a correction's original SQL): the row keeps both sets.
         row = existing.model_copy(update={"evidence": proposal.evidence,
                                           "tables": sorted({*existing.tables, *proposal.tables})})
-        state.put_proposal(row)
+        store.put(row)
         return row
-    state.put_proposal(proposal)
-    for other in state.list_proposals(kind=proposal.kind, status="proposed", datasource_id=proposal.datasource_id):
+    store.put(proposal)
+    for other in store.list(kind=proposal.kind, status="proposed", datasource_id=proposal.datasource_id):
         if other.id != proposal.id and other.target.casefold() == proposal.target.casefold():
-            state.decide_proposal(other.id, "superseded", by=None)
+            store.decide(other.id, "superseded", by=None)
     ctx.bus.publish("proposal.created", {"id": proposal.id, "kind": proposal.kind,
                                          "datasource_id": proposal.datasource_id, "origin": proposal.origin},
                     tenant_id=ctx.tenant_id)
@@ -203,8 +204,8 @@ def current_value(ctx: Any, user: "UserContext", proposal: Proposal) -> Optional
         probe = Proposal.build(kind="verified_query", datasource_id=proposal.datasource_id, target=proposal.target,
                                change=value, origin=proposal.origin)
         probe = probe.model_copy(update={"tables": named_tables(ctx, probe)})
-        return value if probe.tables and visible(ctx, user, probe) else None
-    from nl2sql.api.knowledge_api import KnowledgeAPI
+        return value if probe.tables and proposal_visible(ctx, user, probe) else None
+    from nl2sql.knowledge import KnowledgeAPI
 
     views = KnowledgeAPI(ctx).show(proposal.datasource_id, user_context=user)
     if not views:

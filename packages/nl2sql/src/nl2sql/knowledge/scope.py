@@ -100,8 +100,8 @@ def _names(value) -> List[str]:
     return [value] if isinstance(value, str) else list(value)
 
 
-def visible(knowledge: DatasourceKnowledge, snapshot: Optional[SchemaSnapshot], allows: Allows,
-            also_denied: Iterable[str] = ()) -> DatasourceKnowledge:
+def visible_knowledge(knowledge: DatasourceKnowledge, snapshot: Optional[SchemaSnapshot], allows: Allows,
+                      also_denied: Iterable[str] = ()) -> DatasourceKnowledge:
     """What of ``knowledge`` a caller whose scope ``allows`` may see; nothing without a snapshot.
 
     ``also_denied``: more table names no text may mention (``deny_names(scope)``).
@@ -158,7 +158,7 @@ def mentions_denied(text: Optional[str], snapshot: SchemaSnapshot, allows: Allow
 def caller_knowledge(ctx: Any, state: Mapping[str, Any]) -> Dict[str, DatasourceKnowledge]:
     """The knowledge a finished run's caller may see, per datasource the run planned on, for its explanation.
 
-    Each datasource's knowledge is filtered with ``visible`` by the caller's
+    Each datasource's knowledge is filtered with ``visible_knowledge`` by the caller's
     scope (``state["user_context"]``) and the datasource's live snapshot, so a
     denied table's description, joins and terms never reach
     ``QueryResult.explanation``. A datasource the caller cannot reach, or
@@ -188,7 +188,7 @@ def caller_knowledge(ctx: Any, state: Mapping[str, Any]) -> Dict[str, Datasource
             scope = ctx.policy_engine.scope(user, ds)
             snapshot = ctx.vector_store.snapshot(ds) if scope.reaches_datasource() else None
             if snapshot is not None:
-                shown[ds] = visible(knowledge.get(ds), snapshot, scope.allows, deny_names(scope))
+                shown[ds] = visible_knowledge(knowledge.get(ds), snapshot, scope.allows, deny_names(scope))
         return shown
     except Exception:  # the explanation is still worth having without the glossary
         logger.exception("Could not filter the knowledge for the explanation")

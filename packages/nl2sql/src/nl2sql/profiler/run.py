@@ -22,13 +22,13 @@ from nl2sql_sdk.schema import ColumnRef, SchemaSnapshot
 from nl2sql_sdk.stores import Proposal
 
 from nl2sql.errors import InvalidArgument
-from nl2sql.knowledge.resolve import resolve_column, resolve_join, resolve_table, table_label
+from nl2sql.knowledge import resolve_column, resolve_join, resolve_table, table_label
 from nl2sql.limits import Budget
 from nl2sql.profiler.drafts import ENRICHMENT_LLM_NAME, Drafted, draft_descriptions
 from nl2sql.profiler.joins import JoinCandidate, find_candidates
 from nl2sql.profiler.models import ProfileReport
 from nl2sql.profiler.roles import find_roles
-from nl2sql.review.queue import propose, table_names
+from nl2sql.review import ProposalStore, propose, table_names
 
 if TYPE_CHECKING:
     from nl2sql.cancellation import CancellationToken
@@ -54,8 +54,7 @@ def _drafter(ctx: Any, max_cost_usd: Optional[float]) -> Drafter:
     Raises:
         UnknownPriceError: the model has no price, so its cost could not be capped.
     """
-    from nl2sql.evaluation.run import UnknownPriceError
-    from nl2sql.llm.prices import price_for
+    from nl2sql.llm.prices import UnknownPriceError, price_for
     from nl2sql.llm.usage import TokenUsageCallback
 
     try:
@@ -140,7 +139,7 @@ def _profile_datasource(ctx: Any, datasource_id: str, scope: Any, snapshot: Sche
 
     knowledge = ctx.knowledge.get(datasource_id)
     known, said, said_tables = _glossary_facts(knowledge, snapshot, dialect)
-    open_columns = {row.target.casefold(): row for row in ctx.state.list_proposals(
+    open_columns = {row.target.casefold(): row for row in ProposalStore(ctx.state).list(
         kind="column", status="proposed", datasource_id=datasource_id)}
     waiting_tables, waiting_columns = _waiting_drafts(ctx, datasource_id, snapshot)
 
@@ -230,7 +229,7 @@ def _waiting_drafts(ctx: Any, datasource_id: str, snapshot: SchemaSnapshot) -> T
     tables: Set[str] = set()
     columns: Set[Tuple[str, str]] = set()
     for kind in ("table", "column"):
-        for row in ctx.state.list_proposals(kind=kind, status="proposed", datasource_id=datasource_id):
+        for row in ProposalStore(ctx.state).list(kind=kind, status="proposed", datasource_id=datasource_id):
             if row.origin != "draft" or not row.change.get("description"):
                 continue
             if kind == "table":
@@ -264,9 +263,10 @@ def _withdraw(ctx: Any, proposal: Proposal) -> None:
     An earlier run may have proposed it with ``overlap: null`` (a bound stopped the probes). The id hashes the
     change, not the evidence, so that row would otherwise stay open for a reviewer to accept.
     """
-    row = ctx.state.get_proposal(proposal.id)
+    store = ProposalStore(ctx.state)
+    row = store.get(proposal.id)
     if row is not None and row.status == "proposed" and row.origin == "profiler":
-        ctx.state.decide_proposal(row.id, "superseded", by=None)
+        store.decide(row.id, "superseded", by=None)
 
 
 def _evidence(candidate: JoinCandidate) -> Dict[str, Any]:

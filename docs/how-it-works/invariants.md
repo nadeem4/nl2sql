@@ -193,7 +193,7 @@ glossary join only adds a relationship between two tables the caller may
 read, which the validator's existing join check matches.
 
 ### Enforcement Points
-- `visible()` and `caller_knowledge()` in `nl2sql.knowledge.scope`; `schema_knowledge()` in `nl2sql.pipeline.nodes.schema_retriever.node`
+- `visible_knowledge()` and `caller_knowledge()` in `nl2sql.knowledge.scope`; `schema_knowledge()` in `nl2sql.pipeline.nodes.schema_retriever.node`
 - `render_business_context()` and `fit_business_context()` in `nl2sql.knowledge.render`
 - Planner instruction 15 (`ast_planner/prompts.py`) and refiner instruction 5 (`refiner/prompts.py`)
 - `LogicalValidatorNode` with the caller's `Scope`, as for every plan

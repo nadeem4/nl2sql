@@ -56,11 +56,11 @@ def schema_knowledge(knowledge: Any, datasource_id: str, snapshot: SchemaSnapsho
     """
     from nl2sql.knowledge.merge import Knowledge
     from nl2sql.knowledge.resolve import derived_roles, resolve_column, resolve_join, resolve_table
-    from nl2sql.knowledge.scope import denied_pattern, deny_names, mentions, visible
+    from nl2sql.knowledge.scope import denied_pattern, deny_names, mentions, visible_knowledge
 
     knowledge = knowledge if knowledge is not None else Knowledge()
     also_denied = deny_names(scope)
-    shown = visible(knowledge.get(datasource_id), snapshot, scope.allows, also_denied)
+    shown = visible_knowledge(knowledge.get(datasource_id), snapshot, scope.allows, also_denied)
     out = SchemaKnowledge(shown=shown, digest=knowledge.digest(datasource_id),
                           provenance=dict(knowledge.provenance.get(datasource_id) or {}))
     key_of = {contract.table.full_name: key for key, contract in snapshot.contract.tables.items()}
