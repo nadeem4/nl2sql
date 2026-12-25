@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.11.1](https://github.com/nadeem4/nl2sql/compare/v0.11.0...v0.11.1) (2026-12-25)
+
+
+### Documentation
+
+* **engine:** pages match the package-per-feature layout ([#490](https://github.com/nadeem4/nl2sql/issues/490)) ([020b6c5](https://github.com/nadeem4/nl2sql/commit/020b6c54e26afe2d930f51aec08b5355be593d74))
+* **ui:** how to add a feature, and pages match the folders ([#495](https://github.com/nadeem4/nl2sql/issues/495)) ([0d5bc3b](https://github.com/nadeem4/nl2sql/commit/0d5bc3b0532827eab377255738a14ccd4be36cb3))
+
+
+### Code Refactoring
+
+* **curated:** curated answers and datasources as modules (E6) ([#487](https://github.com/nadeem4/nl2sql/issues/487)) ([c2e9d42](https://github.com/nadeem4/nl2sql/commit/c2e9d42a248ee48e22a7fed0a96c8d4be303984f))
+* **engine:** access and settings own their facades (E3) ([#484](https://github.com/nadeem4/nl2sql/issues/484)) ([4db91eb](https://github.com/nadeem4/nl2sql/commit/4db91eb2d4e6c0008399eb3cb6e85b5c89957989))
+* **engine:** shared code in named modules (E1) ([#481](https://github.com/nadeem4/nl2sql/issues/481)) ([3075d6c](https://github.com/nadeem4/nl2sql/commit/3075d6c949a558deaac5c06a6bbd10a274db69c2))
+* **engine:** the whole engine uses feature surfaces (E8) ([#489](https://github.com/nadeem4/nl2sql/issues/489)) ([2281d91](https://github.com/nadeem4/nl2sql/commit/2281d91322a5a8e7c341697129d9ce561da030d3))
+* **engine:** traces, feedback and evals own facades, api gone (E7) ([#488](https://github.com/nadeem4/nl2sql/issues/488)) ([8eabf18](https://github.com/nadeem4/nl2sql/commit/8eabf1856bc5d743c4ab71958599496019381f79))
+* **query:** questions and results in one package (E2) ([#483](https://github.com/nadeem4/nl2sql/issues/483)) ([9d29745](https://github.com/nadeem4/nl2sql/commit/9d29745c61a376501ab9cb872348aebc17413057))
+* **review:** knowledge and review own facades and store (E5) ([#486](https://github.com/nadeem4/nl2sql/issues/486)) ([ffabd55](https://github.com/nadeem4/nl2sql/commit/ffabd55dc76dc794861f8b76de67c126320bd313))
+* **schema:** one store for snapshots, used by index and drift (E4) ([#485](https://github.com/nadeem4/nl2sql/issues/485)) ([8261d5c](https://github.com/nadeem4/nl2sql/commit/8261d5c96361118438ce9870c559ce039bb9483b))
+* **ui:** components take callbacks, only pages call clients (U4) ([#494](https://github.com/nadeem4/nl2sql/issues/494)) ([3dc78b8](https://github.com/nadeem4/nl2sql/commit/3dc78b8d7de98296430ba707cb63f950ceb575f6))
+* **ui:** connect, knowledge and evals in their own folders (U2) ([#492](https://github.com/nadeem4/nl2sql/issues/492)) ([e9b2777](https://github.com/nadeem4/nl2sql/commit/e9b2777ab74233eeb4e42e7610e23bf396323b5a))
+* **ui:** home, settings, pipeline and retrieval in folders (U3) ([#493](https://github.com/nadeem4/nl2sql/issues/493)) ([b3269f2](https://github.com/nadeem4/nl2sql/commit/b3269f26e35ce9d2117720212d4a8b7e16a92bb4))
+* **ui:** shared pieces, app shell and approvals in place (U1) ([#491](https://github.com/nadeem4/nl2sql/issues/491)) ([650e148](https://github.com/nadeem4/nl2sql/commit/650e1483b56840f93ea5f2d379dcaa35aaa98af8))
+
 ## [0.11.0](https://github.com/nadeem4/nl2sql/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 
