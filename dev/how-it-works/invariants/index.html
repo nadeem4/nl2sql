@@ -10781,9 +10781,9 @@ different <code>storage.path</code> values never share a store.</p>
 </ul>
 <p>In the web app (<code>nl2sql-ui/src/</code>):</p>
 <ul>
-<li><code>features/&lt;name&gt;/</code> holds a feature's page, components, API client, state and CSS. Code outside <code>features/</code>, <code>shared/</code> and the app shell has its feature named in <code>LEGACY_FOLDERS</code>, so a file in no named place fails. The test reads <code>.js</code> and <code>.jsx</code> only, so CSS is not checked.</li>
+<li><code>features/&lt;name&gt;/</code> holds a feature's page, components, API client, state and CSS. Code lives in <code>features/</code>, <code>shared/</code> or the app shell, so a file anywhere else fails. The test reads <code>.js</code> and <code>.jsx</code> only, so CSS is not checked.</li>
 <li><code>shared/</code> holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature. <code>App.jsx</code>, <code>main.jsx</code> and <code>app/</code> are the app shell and may import anything; no feature or <code>shared/</code> file imports from it. <code>App.jsx</code> imports a path under <code>features/</code> only as that feature's <code>index.js</code>. A relative import of a module names a scanned file, extension included.</li>
-<li>Only an API client (<code>src/api/</code>, <code>src/shared/api/</code>, a feature's <code>api.js</code>) calls the network. A component, which is a <code>.jsx</code> file that is neither imported by <code>App.jsx</code> nor re-exported by a <code>features/&lt;name&gt;/index.js</code> that <code>App.jsx</code> imports, takes data and callbacks (<code>COMPONENTS_CALLING_A_CLIENT</code>).</li>
+<li>Only an API client (<code>src/shared/api/</code>, a feature's <code>api.js</code>) calls the network. A component, which is a <code>.jsx</code> file that is neither imported by <code>App.jsx</code> nor re-exported by a <code>features/&lt;name&gt;/index.js</code> that <code>App.jsx</code> imports, takes data and callbacks (<code>COMPONENTS_CALLING_A_CLIENT</code>).</li>
 </ul>
 <h3 id="enforcement-points_23">Enforcement Points</h3>
 <ul>
