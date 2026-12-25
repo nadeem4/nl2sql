@@ -10768,14 +10768,14 @@ different <code>storage.path</code> values never share a store.</p>
 <hr />
 <h2 id="features-are-layered-and-self-contained">Features Are Layered and Self-Contained</h2>
 <h3 id="definition_23">Definition</h3>
-<p>Engine code is laid out by feature, and the web app's code by folder. Where the code does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.</p>
+<p>Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no exceptions. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.</p>
 <p>In the engine (<code>FEATURE_PACKAGES</code> names the feature packages and <code>NON_FEATURE_PACKAGES</code> the rest; a package in neither fails):</p>
 <ul>
-<li>One package per feature: <code>nl2sql/&lt;feature&gt;/</code> owns its models, service, store and facade class. The test checks the facade's location only: a module in <code>nl2sql/api/</code> that defines a class is listed in <code>FACADES_OUTSIDE_THEIR_FEATURE</code>.</li>
-<li>A feature that keeps state has a <code>store.py</code>, and calls run facade, service, store. Only a store calls the state layer (<code>.state.&lt;method&gt;</code>); <code>nl2sql/storage/</code>, which is the state layer, is exempt, apart from <code>storage/facade.py</code>. The rest are in <code>STATE_CALLS_OUTSIDE_STORES</code>. <code>pipeline/plan_cache.py</code> is the pipeline's store: it holds the state store as <code>_store</code> and is not listed. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by <code>schema/store.py</code> (<code>SnapshotStore</code>), which other features take from <code>nl2sql.schema</code>; the index build lock is <code>indexing/store.py</code>.</li>
-<li>A feature imports another feature only through that feature's <code>__init__</code>. The deep imports that remain are in <code>DEEP_FEATURE_IMPORTS</code>; <code>nl2sql/api/</code>, which holds facades that are not in their feature, is checked the same way.</li>
+<li>One package per feature: <code>nl2sql/&lt;feature&gt;/</code> owns its models, service, store and facade class. The test checks the facade's location only: it fails on any <code>.py</code> file in an <code>api/</code> folder of the engine.</li>
+<li>A feature that keeps state has a <code>store.py</code>, and calls run facade, service, store. Only a store calls the state layer (<code>.state.&lt;method&gt;</code>); <code>nl2sql/storage/</code>, which is the state layer, is exempt, apart from <code>storage/facade.py</code>. <code>pipeline/plan_cache.py</code> is the pipeline's store: it holds the state store as <code>_store</code>. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by <code>schema/store.py</code> (<code>SnapshotStore</code>), which other features take from <code>nl2sql.schema</code>; the index build lock is <code>indexing/store.py</code> and the answer ratings are <code>feedback/store.py</code>.</li>
+<li>A feature imports another feature only through that feature's <code>__init__</code>.</li>
 <li>Shared code lives in a module named for what it is, never <code>util</code>, <code>utils</code>, <code>helper</code>, <code>helpers</code> or <code>misc</code>, and only once a second feature uses it. There is no <code>common/</code> or <code>services/</code> folder. The names and the two folders are tested; the second-feature condition is left to review.</li>
-<li>Production code never imports <code>nl2sql.testing</code> (<code>TESTING_IMPORTS_IN_PRODUCTION</code>).</li>
+<li>Production code never imports <code>nl2sql.testing</code>.</li>
 <li>REST routes, CLI commands and MCP tools import only the top-level <code>nl2sql</code> (see <a href="#package-boundaries-are-one-way">Package boundaries</a>) and hold no logic: parse, one facade call, shape the answer. Only the import half is tested; review holds the rest.</li>
 </ul>
 <p>In the web app (<code>nl2sql-ui/src/</code>):</p>
@@ -10790,11 +10790,11 @@ different <code>storage.path</code> values never share a store.</p>
 <li><code>nl2sql-ui/src/architecture.test.js</code>, run by <code>npm test</code></li>
 </ul>
 <h3 id="failure-behavior_23">Failure Behavior</h3>
-<p>A failing test that states the rule and names each file or import that broke it, or each allow-list entry to remove.</p>
+<p>A failing test that states the rule and names each file or import that broke it; in the web app, also each allow-list entry to remove.</p>
 <h3 id="why-it-exists_23">Why It Exists</h3>
 <p>A feature spread over folders cannot be changed or removed as one piece. Rules kept in a service can be tested without storage, and a change of storage touches one file per feature. An import of another feature's internals turns an internal rename into a change in two features. A folder named for nothing grows without an owner, test doubles in shipped code blur what runs for users, and a component that fetches cannot be tested without a server.</p>
 <h3 id="example_1">Example</h3>
-<p><code>from nl2sql.dashboards import X</code> in another feature passes; <code>from nl2sql.dashboards.store import DashboardStore</code> fails unless that pair is already listed. A <code>ctx.state.get_proposal(...)</code> in a module that is not already listed fails: the call belongs in the feature's <code>store.py</code>.</p>
+<p><code>from nl2sql.dashboards import X</code> in another feature passes; <code>from nl2sql.dashboards.store import DashboardStore</code> fails. A <code>ctx.state.get_proposal(...)</code> outside a store fails: the call belongs in the feature's <code>store.py</code>.</p>
 <hr />
 <h2 id="importing-nl2sql-is-light">Importing nl2sql Is Light</h2>
 <h3 id="definition_24">Definition</h3>
@@ -10942,7 +10942,7 @@ different <code>storage.path</code> values never share a store.</p>
 <ul>
 <li><code>ResultOwner.of</code> in <code>nl2sql.execution.artifacts.results</code>: the one rule for who an owner is, used by the manifest writer, the results reader, the trace writer (<code>write_run_trace</code>) and <code>TracesAPI.get</code></li>
 <li><code>ResultReader</code> (manifest check on every read) and <code>TracesAPI.get</code> (owner check) behind <code>engine.results</code> and <code>engine.traces</code></li>
-<li><code>FeedbackAPI.record</code> and <code>feedback.corrections._find_run</code>: read the run through <code>TracesAPI.get</code> with the caller</li>
+<li><code>feedback.record_rating</code> and <code>feedback.corrections._find_run</code>: read the run through <code>TracesAPI.get</code> with the caller</li>
 <li><code>test_trace_records_the_asker</code>, <code>test_another_users_trace_is_not_found</code>, <code>test_cli_trace_reads_any_run</code>, <code>test_ownerless_trace_is_read_only_by_the_operator</code>, <code>test_record_of_another_users_run_is_not_found</code> and <code>test_record_requires_a_caller</code> in <code>packages/nl2sql/tests/unit/test_trace_owner.py</code>; <code>test_another_users_run_cannot_be_corrected_or_rated_down</code> in <code>packages/nl2sql/tests/unit/test_corrections.py</code>; <code>test_another_callers_trace_id_is_not_found</code> and <code>test_a_manifest_with_no_asker_recorded_is_refused</code> in <code>packages/nl2sql/tests/unit/test_results_owner.py</code></li>
 </ul>
 <h3 id="failure-behavior_32">Failure Behavior</h3>
