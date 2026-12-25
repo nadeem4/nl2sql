@@ -424,10 +424,10 @@ def test_seed_refuses_a_role_that_cannot_read_the_datasource(env, tmp_path, role
 
 def test_the_drafts_target_guard_lives_with_the_suites():
     import nl2sql.evaluation.seed as seed_module
-    import nl2sql.feedback.facade as feedback_api
+    import nl2sql.feedback.facade as feedback_facade
 
     assert seed_module.check_target is check_target
-    assert "holds_approved_cases" not in open(feedback_api.__file__, encoding="utf-8").read()
+    assert "holds_approved_cases" not in open(feedback_facade.__file__, encoding="utf-8").read()
 
 
 def test_seed_never_writes_into_reviewed_cases(env, tmp_path):
