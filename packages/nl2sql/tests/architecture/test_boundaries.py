@@ -1523,13 +1523,15 @@ def test_a_feature_is_imported_only_through_its_surface():
     found = set()
     for path in python_files(ENGINE):
         importer = _module_name(path, ENGINE).removeprefix("nl2sql.")
-        for _, name, _ in imports(path):
+        for _, imported, _ in imports(path):
+            name = imported
             while name not in modules and "." in name:
                 name = name.rpartition(".")[0]
             parts = name.split(".")
+            a_class_or_the_module = imported == name or imported.rpartition(".")[2][0].isupper()
             if (len(parts) > 2 and parts[0] == "nl2sql" and parts[1] in FEATURE_PACKAGES
                     and parts[1] != importer.partition(".")[0]
-                    and not (importer == "public_api" and parts[2:] == ["facade"])):
+                    and not (importer == "public_api" and parts[2:] == ["facade"] and a_class_or_the_module)):
                 found.add(f"{importer} -> {name.removeprefix('nl2sql.')}")
     assert not found, _broke(
         "A feature is imported only through its __init__; public_api.py also takes classes from <feature>.facade.",

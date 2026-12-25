@@ -448,7 +448,7 @@ The schema view, the retrieval inspector, index health, feedback, traces, the pi
 ## Features Are Layered and Self-Contained
 
 ### Definition
-Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no exceptions. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
+Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no allow-lists. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.
 
 In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PACKAGES` the rest; a package in neither fails):
 

@@ -73,7 +73,7 @@ name the rule.
 ## Architecture
 
 How code is laid out. Each rule is enforced by `packages/nl2sql/tests/architecture/test_boundaries.py` (engine)
-or `nl2sql-ui/src/architecture.test.js` (UI). The engine's rules have no exceptions. Where the web app still breaks a rule,
+or `nl2sql-ui/src/architecture.test.js` (UI). The engine's rules have no allow-lists. Where the web app still breaks a rule,
 its test holds a named allow-list that may only shrink; fix the entry when you touch the code, never add one.
 [`docs/how-it-works/invariants.md`](docs/how-it-works/invariants.md) says which part of each rule is tested.
 
