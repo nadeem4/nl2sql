@@ -10768,12 +10768,13 @@ different <code>storage.path</code> values never share a store.</p>
 <hr />
 <h2 id="features-are-layered-and-self-contained">Features Are Layered and Self-Contained</h2>
 <h3 id="definition_23">Definition</h3>
-<p>Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no exceptions. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.</p>
+<p>Engine code is laid out by feature, and the web app's code by folder. The engine's rules have no allow-lists. Where the web app does not yet follow a rule, its test holds a named allow-list that may only shrink: a new break fails, and so does an entry that no longer matches anything.</p>
 <p>In the engine (<code>FEATURE_PACKAGES</code> names the feature packages and <code>NON_FEATURE_PACKAGES</code> the rest; a package in neither fails):</p>
 <ul>
 <li>One package per feature: <code>nl2sql/&lt;feature&gt;/</code> owns its models, service, store and facade class. The test checks the facade's location only: it fails on any <code>.py</code> file in an <code>api/</code> folder of the engine.</li>
 <li>A feature that keeps state has a <code>store.py</code>, and calls run facade, service, store. Only a store calls the state layer (<code>.state.&lt;method&gt;</code>); <code>nl2sql/storage/</code>, which is the state layer, is exempt, apart from <code>storage/facade.py</code>. <code>pipeline/plan_cache.py</code> is the pipeline's store: it holds the state store as <code>_store</code>. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by <code>schema/store.py</code> (<code>SnapshotStore</code>), which other features take from <code>nl2sql.schema</code>; the index build lock is <code>indexing/store.py</code> and the answer ratings are <code>feedback/store.py</code>.</li>
-<li>A feature imports another feature only through that feature's <code>__init__</code>.</li>
+<li>A feature is imported only through its <code>__init__</code>, by other features and by every other engine module (the pipeline, the runtime, <code>config/</code>, <code>events/</code>, <code>execution/</code>, <code>storage/</code>). The one exception is <code>public_api.py</code>, which takes the public API classes from <code>&lt;feature&gt;.facade</code>.</li>
+<li>No engine module imports an underscore name from another package. A package here is a feature, another folder of the engine, a module at its root, or the SDK.</li>
 <li>Shared code lives in a module named for what it is, never <code>util</code>, <code>utils</code>, <code>helper</code>, <code>helpers</code> or <code>misc</code>, and only once a second feature uses it. There is no <code>common/</code> or <code>services/</code> folder. The names and the two folders are tested; the second-feature condition is left to review.</li>
 <li>Production code never imports <code>nl2sql.testing</code>.</li>
 <li>REST routes, CLI commands and MCP tools import only the top-level <code>nl2sql</code> (see <a href="#package-boundaries-are-one-way">Package boundaries</a>) and hold no logic: parse, one facade call, shape the answer. Only the import half is tested; review holds the rest.</li>
@@ -10786,7 +10787,7 @@ different <code>storage.path</code> values never share a store.</p>
 </ul>
 <h3 id="enforcement-points_23">Enforcement Points</h3>
 <ul>
-<li><code>test_a_facade_lives_in_its_feature_package</code>, <code>test_only_a_store_calls_the_state_layer</code>, <code>test_a_feature_imports_another_only_through_its_surface</code>, <code>test_shared_code_is_named_for_what_it_is</code> and <code>test_production_code_does_not_import_the_test_doubles</code> in <code>packages/nl2sql/tests/architecture/test_boundaries.py</code></li>
+<li><code>test_a_facade_lives_in_its_feature_package</code>, <code>test_only_a_store_calls_the_state_layer</code>, <code>test_a_feature_is_imported_only_through_its_surface</code>, <code>test_no_underscore_name_crosses_a_package</code>, <code>test_shared_code_is_named_for_what_it_is</code> and <code>test_production_code_does_not_import_the_test_doubles</code> in <code>packages/nl2sql/tests/architecture/test_boundaries.py</code></li>
 <li><code>nl2sql-ui/src/architecture.test.js</code>, run by <code>npm test</code></li>
 </ul>
 <h3 id="failure-behavior_23">Failure Behavior</h3>
