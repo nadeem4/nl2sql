@@ -5,11 +5,12 @@
 
 import { recordedQuestions } from "../shared/lib/firstRun.js";
 import { guidedGroups } from "../shared/lib/questions.js";
-import { DOCS, REPO } from "../shared/lib/links.js";
+import { DOCS } from "../shared/lib/links.js";
 
 // Clips are served by the playground itself (`/clips/<name>`, routes/web.py), not
 // inlined into the page, so the bundle stays the size it was.
 export const CLIP_ROOT = "/clips/";
+export const REPO = "https://github.com/nadeem4/nl2sql";
 
 export const HERO = {
   eyebrow: "Questions in, rows out",
