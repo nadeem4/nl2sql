@@ -5,8 +5,6 @@
    Similarity gets the ledger's trackless bar, so the gap between neighbours is
    visible at a glance. */
 
-.inspector-result[aria-busy="true"] .pool-wrap { opacity: .6; transition: opacity var(--dur-state) ease; }
-
 .search { display: grid; gap: 6px; min-width: 0; }
 .search-line { font-size: var(--fs-2); color: var(--ink-2); max-width: 96ch; }
 .search-line code { color: var(--ink); font-size: var(--fs-1); }
