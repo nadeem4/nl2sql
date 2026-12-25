@@ -109,8 +109,9 @@ place and keeps its rows.
 
 `StateStore` version 4 adds these methods. Each takes and returns a plain JSON
 document (`dict`), because the SDK holds none of the engine's models; the
-document carries the fields the store filters on. The engine methods that use
-them are in the conversations, workspaces and dashboards services.
+document carries the fields the store filters on. Only a feature's
+store calls them: `nl2sql/chat/store.py`, `nl2sql/dashboards/store.py` (workspaces
+too) and `nl2sql/policies/store.py` (API keys).
 
 | Table (migration 6) | Methods | Filtered on | Notes |
 | --- | --- | --- | --- |

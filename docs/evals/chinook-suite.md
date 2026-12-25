@@ -559,7 +559,7 @@ The unit tests cover the rest:
 | `tests/unit/test_answer_faithfulness.py` | The faithfulness rules |
 | `tests/unit/test_eval_records.py` | The records |
 | `tests/unit/test_eval_gate.py` | The gate: same suite and mode, execution accuracy, both accuracies, baselines from records |
-| `tests/cli/test_eval_command.py` | `nl2sql eval run`, `regenerate` and `publish`, with their exit codes |
+| `nl2sql-cli/tests/test_eval_command.py` | `nl2sql eval run`, `regenerate` and `publish`, with their exit codes |
 
 ## Retrieval recall
 
