@@ -76,7 +76,7 @@ def _verified_queries(ctx: Any, diff: SchemaDiff, tables: List[TableRef], impact
     section = curated.datasources.get(diff.datasource_id) if curated is not None else None
     if section is None or not section.verified_queries:
         return
-    from nl2sql.config.curated import CuratedSqlError, inspect_verified_sql
+    from nl2sql.curated import CuratedSqlError, inspect_verified_sql
 
     try:
         dialect = ctx.ds_registry.get_dialect(diff.datasource_id)
@@ -118,7 +118,7 @@ def _policy_rules(ctx: Any, diff: SchemaDiff, tables: List[TableRef], impact: Dr
 
 
 def _preferred_tables(ctx: Any, diff: SchemaDiff, tables: List[TableRef], impact: DriftImpact) -> None:
-    from nl2sql.datasources.models import matches_table
+    from nl2sql.datasources import matches_table
 
     preferred = ctx.ds_registry.get_preferred_tables(diff.datasource_id)
     impact.preferred_tables = [name for name in preferred

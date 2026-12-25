@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from nl2sql.config import Curated
-from nl2sql.config.curated import (
+from nl2sql.curated.models import (
     CuratedSqlError,
     check_curated,
     inspect_verified_sql,

@@ -12,10 +12,10 @@ from typing import Any, Callable, Dict, List, Optional, Union
 import yaml
 from pydantic import BaseModel, SecretStr
 
-from nl2sql.api.types import Candidate, DatasourceInfo, DatasourceType
 from nl2sql.check import DatasourceStatus
 from nl2sql.config import Datasource
 from nl2sql.config.models import is_secret_key
+from nl2sql.datasources.models import Candidate, DatasourceInfo, DatasourceType
 from nl2sql.datasources.registry import mask_connection_args
 from nl2sql.errors import DatasourceNotFound, NotAuthorized
 from nl2sql.policies import UserContext
@@ -126,8 +126,7 @@ class DatasourcesAPI:
         """
         from nl2sql.indexing import IndexAPI
         from nl2sql.config import Curated, KnowledgeSourceConfig, demo_config
-        from nl2sql.datasets import DEMO_GLOSSARY_PATH
-        from nl2sql.datasets.demo import DEMO_CURATED
+        from nl2sql.datasets import DEMO_CURATED, DEMO_GLOSSARY_PATH
         from nl2sql.errors import DatasourceExists, NotAuthorized
 
         policies = self._ctx.config.policies
@@ -160,7 +159,7 @@ class DatasourcesAPI:
 
     def _add_demo_curated(self, Curated: Any, demo_curated: Dict[str, Any]) -> None:
         """Merge the demo's verified queries into ``curated``: written to the section's file when the engine has one."""
-        from nl2sql.review import curated_path, write_curated
+        from nl2sql.curated import curated_path, write_curated
 
         config = self._ctx.config
         curated = config.curated or Curated()
@@ -295,7 +294,7 @@ class DatasourcesAPI:
         view, so a caller that forgot it fails rather than seeing everything.
         Pass an admin's ``UserContext`` for the whole schema.
         """
-        from nl2sql.schema.view import schema_view
+        from nl2sql.schema import schema_view
 
         scope = self._ctx.policy_engine.scope(user_context, datasource_id)
         return schema_view(datasource_id, self._ctx.vector_store.snapshot(datasource_id), allows=scope.allows)

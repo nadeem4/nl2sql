@@ -12,7 +12,7 @@ REAL = {
     "results": ("nl2sql.query.facade", "ResultsAPI"),
     "approvals": ("nl2sql.approvals.facade", "Approvals"),
     "knowledge": ("nl2sql.knowledge.facade", "KnowledgeAPI"),
-    "datasources": ("nl2sql.api.datasource_api", "DatasourcesAPI"),
+    "datasources": ("nl2sql.datasources.facade", "DatasourcesAPI"),
 }
 
 

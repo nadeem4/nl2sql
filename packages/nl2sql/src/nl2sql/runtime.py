@@ -136,8 +136,8 @@ class Runtime:
         # since the config was loaded.
         self.curated_sha256 = None
         if config.curated is not None:
-            from nl2sql.config.curated import check_curated
-            from nl2sql.review.curated_file import loaded_sha256
+            from nl2sql.curated.file import loaded_sha256
+            from nl2sql.curated.models import check_curated
 
             self.curated_sha256 = loaded_sha256(config)
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from index_helpers import Chunk, TestIndex  # same directory
 from langchain_core.embeddings import FakeEmbeddings
 
-from nl2sql.config.curated import CuratedDatasource
+from nl2sql.curated.models import CuratedDatasource
 from nl2sql.indexing.curated import CuratedChunkBuilder, curated_hash
 from nl2sql.indexing.health import index_health
 

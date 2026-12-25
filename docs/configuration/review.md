@@ -172,7 +172,7 @@ A refusal (`ReviewError`) prints its message and fix and exits 1.
 
 - The queue (identity, supersede, visibility, the admin check): `packages/nl2sql/src/nl2sql/review/queue.py`
 - Accept and reject: `packages/nl2sql/src/nl2sql/review/accept.py`
-- The curated file's canonical writer: `packages/nl2sql/src/nl2sql/review/curated_file.py`
+- The curated file's canonical writer: `packages/nl2sql/src/nl2sql/curated/file.py`
 - The review file: `packages/nl2sql/src/nl2sql/review/review_file.py`
 - The facade: `packages/nl2sql/src/nl2sql/review/facade.py`
 - The proposals in the state store: `packages/nl2sql/src/nl2sql/review/store.py`

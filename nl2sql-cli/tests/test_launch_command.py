@@ -178,7 +178,7 @@ def test_a_failed_test_never_prints_the_password(folder, index, llm_server, monk
     candidate = Candidate(type="postgres", title="PostgreSQL", found=Found(kind="url", value="postgresql://u:***@h/x"),
                           connection={"host": "h", "database": "x", "user": "u", "password": PASSWORD},
                           missing=[], installed=True, install_hint="")
-    monkeypatch.setattr("nl2sql.api.datasource_api.DatasourcesAPI.scan", lambda self, *a, **k: [candidate])
+    monkeypatch.setattr("nl2sql.datasources.facade.DatasourcesAPI.scan", lambda self, *a, **k: [candidate])
     monkeypatch.setattr("nl2sql.runtime.Runtime.try_datasource", lambda self, datasource: DatasourceStatus(
         id=datasource.id, status="failed", stage="auth", reason=f"FATAL: password {PASSWORD} rejected for user u",
         fix=f"Check the password {PASSWORD}."))
@@ -212,7 +212,7 @@ def test_missing_driver_prints_the_pip_and_uvx_fixes(folder, index, llm_server, 
     candidate = Candidate(type="postgres", title="PostgreSQL", found=Found(kind="port", value="127.0.0.1:5432"),
                           connection={"host": "127.0.0.1", "port": 5432}, missing=["database", "username"],
                           installed=False, install_hint='pip install "nl2sql-engine[postgres]"')
-    monkeypatch.setattr("nl2sql.api.datasource_api.DatasourcesAPI.scan", lambda self, *a, **k: [candidate])
+    monkeypatch.setattr("nl2sql.datasources.facade.DatasourcesAPI.scan", lambda self, *a, **k: [candidate])
 
     result = _launch(folder, input="1\n")
 

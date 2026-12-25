@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, Optional, Seque
 if TYPE_CHECKING:
     from nl2sql.approvals.facade import Approvals
     from nl2sql.chat.facade import ChatToolsAPI, ConversationsAPI
-    from nl2sql.api.curated_api import CuratedAPI
+    from nl2sql.curated.facade import CuratedAPI
     from nl2sql.dashboards.facade import AnswersAPI, DashboardsAPI, WorkspacesAPI
-    from nl2sql.api.datasource_api import DatasourcesAPI
+    from nl2sql.datasources.facade import DatasourcesAPI
     from nl2sql.api.evals_api import EvalsAPI
     from nl2sql.api.feedback_api import FeedbackAPI
     from nl2sql.indexing.facade import IndexAPI
@@ -113,7 +113,7 @@ class NL2SQL:
     def datasources(self) -> "DatasourcesAPI":
         """The datasources: ``list``, ``get``, ``add``, ``remove``, ``schema``, ``types``, ``test``, ``scan``,
         ``diagram``, ``save``."""
-        from nl2sql.api.datasource_api import DatasourcesAPI
+        from nl2sql.datasources.facade import DatasourcesAPI
 
         return DatasourcesAPI(self._runtime)
 
@@ -141,7 +141,7 @@ class NL2SQL:
     @cached_property
     def curated(self) -> "CuratedAPI":
         """The curated answers: ``validate``, ``test``."""
-        from nl2sql.api.curated_api import CuratedAPI
+        from nl2sql.curated.facade import CuratedAPI
 
         return CuratedAPI(self._runtime)
 

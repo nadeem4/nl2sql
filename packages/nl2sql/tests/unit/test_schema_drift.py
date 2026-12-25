@@ -328,7 +328,7 @@ def test_verified_query_impact_reads_columns_by_their_table():
     """A column qualified by another table is no hit; an unqualified one in a join is a "may read"."""
     from types import SimpleNamespace
 
-    from nl2sql.config.curated import VerifiedQuery
+    from nl2sql.curated.models import VerifiedQuery
     from nl2sql.schema.impact import drift_impact
     from nl2sql_sdk.schema import ColumnRef, SchemaDiff, TableRef
 

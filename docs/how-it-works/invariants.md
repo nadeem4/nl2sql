@@ -578,7 +578,7 @@ The validator resolves columns against a throw-away query in which every table i
 A verified query's SQL is written by a person in `curated.yaml`, or proposed (from a thumbs-up or a correction) and reviewed and accepted by a person through the review queue. The model picks a verified query by id and supplies parameter values; it never writes or edits the SQL. The SQL must be exactly one read-only query whose `:name` placeholders are exactly its declared params. Values are typed and checked by code (type, `min`/`max`, `choices`, required) and bound by the adapter's driver, never interpolated into the SQL text. A query with params runs only on an adapter that declares `SUPPORTS_BOUND_PARAMETERS`.
 
 ### Enforcement Points
-- `VerifiedQuery` and `ParamSpec` in `nl2sql.config.curated`, and `inspect_verified_sql()` and `check_curated_queries()` in `nl2sql.configs.curated`, at startup, in `nl2sql curated validate`, and in `nl2sql curated test` (`CuratedAPI.test()`), which runs only queries that pass them, with their values bound
+- `VerifiedQuery`, `ParamSpec`, `inspect_verified_sql()` and `check_curated_queries()` in `nl2sql.curated.models`, at startup, in `nl2sql curated validate`, and in `nl2sql curated test` (`CuratedAPI.test()`), which runs only queries that pass them, with their values bound
 - `resolve_params()` in `nl2sql.pipeline.nodes.curated_matcher.params`
 - `CuratedMatcherNode._match()` in `nl2sql.pipeline.nodes.curated_matcher.node`: parses the SQL read-only again before running, and checks the capability
 - `SQLAlchemyAdapter._run()` in `nl2sql_sdk.sqlalchemy.adapter`: `conn.execute(text(sql), parameters)`; without parameters the call is exactly `conn.execute(text(sql))`
@@ -621,8 +621,8 @@ Three more writers exist, none of which rewrites a person's work without the sam
 
 ### Enforcement Points
 - `accept()` in `nl2sql.review.accept`, through `engine.proposals.accept` and `apply`; the admin check is `require_admin()` in `nl2sql.review.queue`
-- `write_glossary()` in `nl2sql.knowledge.yaml_source` and `write_curated()` in `nl2sql.review.curated_file`: the hash check, the atomic rewrite
-- `test_only_accept_writes_a_persons_file` in `packages/nl2sql/tests/architecture/test_boundaries.py`: an AST scan allowing calls of the two writers only in `nl2sql/review/accept.py` (`write_curated` is also called by `add_demo` in `api/datasource_api.py`, which adds the demo's verified queries the file lacks, under the same hash check). The amended list (`PERSONS_FILE_WRITERS`) also names `write_project` (only `config/project.py`, that is `init_project`, and `nl2sql launch`) and `write_env_values` (only `config/project.py`, `api/datasource_api.py`, that is `datasources.save`, and `nl2sql launch`); `test_the_writers_of_a_persons_file_are_still_called_where_the_list_says` keeps the list from going stale. `datasources.save` is a method name too common to scan for, so its guards are its `by` (`test_owned_and_privileged_methods_require_a_caller`) and its hash check (`test_datasources_save.py`)
+- `write_glossary()` in `nl2sql.knowledge.yaml_source` and `write_curated()` in `nl2sql.curated.file`: the hash check, the atomic rewrite
+- `test_only_accept_writes_a_persons_file` in `packages/nl2sql/tests/architecture/test_boundaries.py`: an AST scan allowing calls of the two writers only in `nl2sql/review/accept.py` (`write_curated` is also called by `add_demo` in `datasources/facade.py`, which adds the demo's verified queries the file lacks, under the same hash check). The amended list (`PERSONS_FILE_WRITERS`) also names `write_project` (only `config/project.py`, that is `init_project`, and `nl2sql launch`) and `write_env_values` (only `config/project.py`, `datasources/facade.py`, that is `datasources.save`, and `nl2sql launch`); `test_the_writers_of_a_persons_file_are_still_called_where_the_list_says` keeps the list from going stale. `datasources.save` is a method name too common to scan for, so its guards are its `by` (`test_owned_and_privileged_methods_require_a_caller`) and its hash check (`test_datasources_save.py`)
 - `write_project`, `write_env_values` and `datasource_data` in `nl2sql.config.writer` and `config/project.py`: the secret written as a reference, the name `NL2SQL_<PATH>` and its collision check, the refusal of a literal (`SecretValueInConfig`) without an env file. `packages/nl2sql/tests/unit/test_config_writer.py` and `test_datasources_save.py`: every secret literal (connection, LLM, agent and embeddings keys, a secret provider) goes to `.env` as a reference and never to YAML, the other `.env` lines are kept, a changed file is refused
 - `packages/nl2sql/tests/unit/test_review_queue.py`: the admin role, the hash check, the lock, an inline section, the curated checks
 
@@ -701,7 +701,8 @@ Anyone who saw a trace id (it is in every event, log line and audit row) could o
 - `packages/nl2sql/src/nl2sql/pipeline/nodes/validator/node.py`
 - `packages/nl2sql/src/nl2sql/pipeline/nodes/datasource_resolver/node.py`
 - `packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/node.py`
-- `packages/nl2sql/src/nl2sql/config/curated.py`
+- `packages/nl2sql/src/nl2sql/curated/models.py`
+- `packages/nl2sql/src/nl2sql/curated/file.py`
 - `packages/nl2sql/src/nl2sql/review/`
 - `packages/nl2sql/src/nl2sql/hooks/`
 - `packages/nl2sql/src/nl2sql/observers/`

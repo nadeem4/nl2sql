@@ -76,7 +76,7 @@ def preferred_table_warnings(
     ``snapshot_of`` returns the snapshot or None; a datasource with no
     snapshot is skipped, since not being indexed is reported on its own.
     """
-    from nl2sql.datasources.models import matches_table
+    from nl2sql.datasources import matches_table
 
     warnings: List[str] = []
     for ds_id, names in (preferred_tables or {}).items():

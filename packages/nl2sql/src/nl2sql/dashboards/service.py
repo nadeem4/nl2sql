@@ -14,7 +14,7 @@ import secrets
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from nl2sql.config.curated import fill_question
+from nl2sql.curated import fill_question
 from nl2sql.cancellation import CancellationToken
 from nl2sql.errors import InvalidArgument, NoTiles, NotPinnable, UnknownTile, WorkspaceNotEmpty
 from nl2sql.chat import Conversation, ConversationStore
@@ -175,7 +175,7 @@ class Dashboards:
         """The question and plan of a verified query, by id: the reviewed query itself, never SQL from anywhere else.
         Only a query ``curated.list`` shows this caller is found; any other id is 'no verified query', so the edit
         cannot be used to learn what exists or what it reads."""
-        from nl2sql.api.curated_api import CuratedAPI
+        from nl2sql.curated import CuratedAPI
 
         listed = {q.id for q in CuratedAPI(self._ctx).list(user_context=user, datasource_id=datasource_id)}
         curated = self._ctx.config.curated

@@ -21,7 +21,7 @@ from nl2sql.indexing.models import VerifiedQueryChunk
 
 if TYPE_CHECKING:
     from nl2sql.config import Curated
-    from nl2sql.config.curated import CuratedDatasource, ParamSpec
+    from nl2sql.curated import CuratedDatasource, ParamSpec
 
 CURATED_HASH_KEY = "curated_hash:"
 

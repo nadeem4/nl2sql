@@ -14,6 +14,7 @@ roles, sample questions and verified queries are in ``chinook``, ``support``,
 (Chinook's descriptions, roles, terms and a rule), in the canonical form the
 engine writes; ``nl2sql init --demo`` copies it next to ``nl2sql.yaml``.
 """
+import importlib
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -23,4 +24,11 @@ SUPPORT_DB_PATH = _HERE / "support.sqlite"
 WEBANALYTICS_DB_PATH = _HERE / "webanalytics.sqlite"
 DEMO_GLOSSARY_PATH = _HERE / "glossary.yaml"
 
-__all__ = ["CHINOOK_DB_PATH", "SUPPORT_DB_PATH", "WEBANALYTICS_DB_PATH", "DEMO_GLOSSARY_PATH"]
+
+def __getattr__(name):
+    if name == "DEMO_CURATED":
+        return importlib.import_module("nl2sql.datasets.demo").DEMO_CURATED
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__all__ = ["CHINOOK_DB_PATH", "SUPPORT_DB_PATH", "WEBANALYTICS_DB_PATH", "DEMO_GLOSSARY_PATH", "DEMO_CURATED"]

@@ -40,7 +40,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from uuid import uuid4
 
-from nl2sql.datasources.protocols import DatasourceAdapter
+from nl2sql.datasources import DatasourceAdapter
 from nl2sql.indexing.chunk_builder import SchemaChunkBuilder
 from nl2sql.indexing.curated import CuratedChunkBuilder, curated_hash, curated_section
 from nl2sql.indexing.models import BaseChunk
@@ -52,7 +52,7 @@ from nl2sql_sdk.schema import IndexIssue, SchemaContract
 from nl2sql_sdk.stores import BuildPointer, Entry, Filter
 
 if TYPE_CHECKING:
-    from nl2sql.config.curated import CuratedDatasource
+    from nl2sql.curated import CuratedDatasource
     from nl2sql.runtime import Runtime
 
 logger = get_logger("indexing_orchestrator")

@@ -135,7 +135,7 @@ def named_tables(ctx: Any, proposal: Proposal) -> List[str]:
     elif proposal.kind == "term":
         names = _sides(change.get("tables")) + [_table_of(n) for n in _sides(change.get("columns"))]
     elif proposal.kind == "verified_query" and isinstance(change.get("sql"), str):
-        from nl2sql.config.curated import inspect_verified_sql
+        from nl2sql.curated import inspect_verified_sql
 
         try:
             dialect = ctx.ds_registry.get_dialect(proposal.datasource_id)

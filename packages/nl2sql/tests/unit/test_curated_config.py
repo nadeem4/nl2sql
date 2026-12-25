@@ -14,7 +14,7 @@ import yaml
 from pydantic import ValidationError
 
 from nl2sql.config import Curated
-from nl2sql.config.curated import ParamSpec
+from nl2sql.curated.models import ParamSpec
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[4]
 

@@ -15,8 +15,8 @@ forms, and a test of a datasource before it is added.
 - Return the indexed schema as the planner is given it, as one caller may see it.
 
 ## Key Modules
-- `packages/nl2sql/src/nl2sql/api/datasource_api.py` (`DatasourcesAPI`, internal)
-- `packages/nl2sql/src/nl2sql/api/types.py` (`DatasourceInfo`, `DatasourceType`, `Candidate`)
+- `packages/nl2sql/src/nl2sql/datasources/facade.py` (`DatasourcesAPI`, internal)
+- `packages/nl2sql/src/nl2sql/datasources/models.py` (`DatasourceInfo`, `DatasourceType`, `Candidate`)
 - `packages/nl2sql/src/nl2sql/datasources/discovery.py` (`scan`)
 - `packages/nl2sql/src/nl2sql/datasources/registry.py`
 - `packages/nl2sql/src/nl2sql/config/models.py` (`Datasource`)

@@ -114,7 +114,7 @@ def write_curated(path: Path, curated: "Curated", expected_sha256: Optional[str]
             ``NOT_WRITABLE`` when the file cannot be replaced. Nothing is
             written either way.
     """
-    from nl2sql.review.models import ReviewError, ReviewErrorCode
+    from nl2sql.review import ReviewError, ReviewErrorCode
 
     real = Path(os.path.realpath(path))
     if file_sha256(real) != expected_sha256:

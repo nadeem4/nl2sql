@@ -401,14 +401,15 @@ written: export the proposals and edit by hand. See
 
 ## Source references
 
-- Models and SQL checks: `packages/nl2sql/src/nl2sql/config/curated.py`
+- Models and SQL checks: `packages/nl2sql/src/nl2sql/curated/models.py`
+- The file's path and canonical writer: `packages/nl2sql/src/nl2sql/curated/file.py`
 - The section in the config: `Curated` in `packages/nl2sql/src/nl2sql/config/models.py`
 - Index entries and the change hash: `packages/nl2sql/src/nl2sql/indexing/curated.py`
 - Startup check: `packages/nl2sql/src/nl2sql/runtime.py`
-- Facade: `packages/nl2sql/src/nl2sql/api/curated_api.py`
+- Facade: `packages/nl2sql/src/nl2sql/curated/facade.py`
 - Command: `nl2sql-cli/src/nl2sql_cli/commands/curated.py`
 - The demo's verified queries: `DEMO_CURATED` in `packages/nl2sql/src/nl2sql/datasets/demo.py`, from the module of each database
 - The web app badge: `verifiedSource()` in `nl2sql-ui/src/shared/ui/outputs/results.js`
 - Matching and running: `packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/`
-- Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue and the
-  canonical writer: `packages/nl2sql/src/nl2sql/review/`
+- Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue:
+  `packages/nl2sql/src/nl2sql/review/`

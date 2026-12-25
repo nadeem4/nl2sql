@@ -17,7 +17,7 @@ from nl2sql_sdk.capabilities import DatasourceCapability
 from nl2sql_sdk.contracts import AdapterRequest
 
 from nl2sql.config import Curated
-from nl2sql.config.curated import CuratedSqlError, VerifiedQuery, check_curated_queries, fill_question, inspect_verified_sql
+from nl2sql.curated.models import CuratedSqlError, VerifiedQuery, check_curated_queries, fill_question, inspect_verified_sql
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 from nl2sql.datasources import DatasourceRegistry

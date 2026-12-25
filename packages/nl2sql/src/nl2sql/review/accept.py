@@ -34,8 +34,8 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from nl2sql_sdk.stores import Proposal
 
+from nl2sql.curated import curated_path, file_sha256, write_curated
 from nl2sql.knowledge import write_glossary
-from nl2sql.review.curated_file import curated_path, file_sha256, write_curated
 from nl2sql.review.models import AcceptReport, ReviewError, ReviewErrorCode
 from nl2sql.review.queue import who
 from nl2sql.review.store import ProposalStore
@@ -295,7 +295,7 @@ def _plan_curated(ctx: Any, proposals: List[Proposal], report: AcceptReport):
     from pydantic import ValidationError
 
     from nl2sql.config import Curated
-    from nl2sql.config.curated import CuratedDatasource, VerifiedQuery, check_curated_queries
+    from nl2sql.curated import CuratedDatasource, VerifiedQuery, check_curated_queries
 
     dialects = {ds_id: ctx.ds_registry.get_dialect(ds_id) for ds_id in ctx.ds_registry.list_ids()}
     curated: Curated = ctx.curated

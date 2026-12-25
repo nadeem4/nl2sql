@@ -431,7 +431,7 @@ def test_retrieval_k_values_come_from_settings(judge):
 
 def test_resolver_routes_only_over_the_tables_and_verified_queries_the_scope_allows(judge):
     """A denied table, and a verified query that reads one, never vote."""
-    from nl2sql.config.curated import CuratedDatasource
+    from nl2sql.curated.models import CuratedDatasource
     from nl2sql.config.models import Curated
 
     store = RouteStore(["a", "b"])

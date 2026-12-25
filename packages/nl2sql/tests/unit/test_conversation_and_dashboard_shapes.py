@@ -174,7 +174,7 @@ def test_api_key_events_say_whose_key_it_was():
 
 
 def test_api_types_candidate_and_api_key():
-    from nl2sql.api.types import Candidate
+    from nl2sql.datasources.models import Candidate
     from nl2sql.policies.keys import ApiKey
     from nl2sql_sdk.discovery import Found
 
