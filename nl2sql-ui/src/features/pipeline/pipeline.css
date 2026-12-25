@@ -1,0 +1,89 @@
+/* -- Pipeline -- */
+.pipeline { max-width: 1040px; }
+.pipeline > .sk-line { margin-top: var(--sp-2); }
+
+/* One mark vocabulary: round asks a model, square is code. Filled ran, a
+   faint outline did not run, dashed was skipped. Before a run each mark is an
+   outline in its kind's colour. */
+.pmark {
+  flex: none; position: relative; width: 18px; height: 18px; border-radius: 4px;
+  border: 2px solid var(--rule-strong); background: var(--paper);
+}
+.pmark[data-kind="model"] { border-radius: 50%; border-color: var(--accent); }
+.pmark[data-state="done"] { background: var(--ink-2); border-color: var(--ink-2); }
+.pmark[data-kind="model"][data-state="done"] { background: var(--accent); border-color: var(--accent); }
+.pmark[data-state="done"]::after {
+  content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+  border: solid var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.pmark[data-state="not-run"] { border-color: var(--rule); background: transparent; }
+.pmark[data-state="skipped"] { border-style: dashed; border-color: var(--ink-3); background: transparent; }
+
+.mark-legend {
+  list-style: none; margin: var(--sp-5) 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); font-size: var(--fs-2); color: var(--ink-2);
+}
+.mark-legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.mark-legend .pmark { width: 14px; height: 14px; }
+.mark-legend .pmark::after { display: none; }
+
+.phase { margin-top: var(--sp-6); }
+.phase-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin-bottom: var(--sp-3); }
+.phase-k { font-family: var(--mono); font-size: var(--fs-2); color: var(--accent); }
+.phase-head h2 { font-size: var(--fs-4); letter-spacing: -0.012em; }
+.phase-note { font-size: var(--fs-2); color: var(--ink-3); }
+
+.psteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.pbracket { display: flex; flex-direction: column; gap: var(--sp-2); }
+.psteps.bracket { border-left: 2px dashed var(--rule); margin-left: 26px; padding-left: var(--sp-5); }
+
+.pstep {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--sp-4); align-items: center;
+  padding: var(--sp-2) 18px; border-radius: 10px; border: 1px solid transparent;
+}
+.pipeline[data-ran] .pstep { grid-template-columns: 18px minmax(0, 1fr) minmax(200px, 280px); }
+.pstep[data-kind="model"] { padding-block: 14px; background: var(--raised); border-color: var(--hair); box-shadow: var(--shadow); }
+.pstep-text { display: grid; gap: 2px; min-width: 0; }
+.pstep h3 { font-size: var(--fs-3); font-weight: var(--fw-bold); display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-2); }
+.pstep[data-kind="code"] h3 { font-weight: var(--fw-medium); }
+.pstep p { font-size: var(--fs-2); color: var(--ink-2); max-width: 74ch; text-wrap: pretty; }
+.pstep .pstep-meta { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-1); color: var(--ink-3); }
+.pstep-meta code { font-size: var(--fs-1); }
+.pstep-tokens { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.pstep[data-state="not-run"] h3, .pstep[data-state="skipped"] h3 { color: var(--ink-2); }
+
+.pchip {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 var(--sp-2); border-radius: 999px;
+  font-family: var(--mono); font-size: var(--fs-1); font-weight: var(--fw-regular); white-space: nowrap;
+  background: var(--accent-soft); color: var(--accent);
+}
+.pchip.is-warn { background: var(--warn-soft); color: var(--warn); }
+/* A recorded run's model: said in words, not only in colour. */
+.pchip-tag {
+  margin-left: var(--sp-2); padding-left: var(--sp-2); border-left: 1px solid currentColor;
+  font-family: var(--sans); letter-spacing: 0.02em; opacity: 0.8;
+}
+
+/* The waterfall: each step's share of the run, laid end to end. */
+.wf {
+  display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: var(--sp-3); align-items: center;
+  font-family: var(--mono); font-size: var(--fs-1); color: var(--ink-2); font-variant-numeric: tabular-nums;
+}
+.wf-time { text-align: right; white-space: nowrap; }
+.pstep:not([data-state="done"]) .wf-time { font-family: var(--sans); color: var(--ink-3); }
+.track { position: relative; height: 8px; border-radius: 99px; background: var(--well); }
+.track i { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 99px; background: var(--accent); }
+.pstep[data-kind="code"] .track i { background: var(--ink-3); opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .track i { transform-origin: left; animation: grow var(--dur-data) var(--ease-out) both; }
+}
+
+.pstep .sk-mark { width: 18px; height: 18px; border-radius: 4px; }
+.pstep[data-kind="model"] .sk-mark { border-radius: 50%; }
+.pstep .pstep-text .sk { margin: 3px 0; }
+
+@media (max-width: 640px) {
+  .pstep, .pipeline[data-ran] .pstep { grid-template-columns: 18px minmax(0, 1fr); padding-inline: 14px; }
+  .pstep .wf { grid-column: 2; margin-top: var(--sp-2); }
+  .psteps.bracket { margin-left: 8px; padding-left: var(--sp-3); }
+}

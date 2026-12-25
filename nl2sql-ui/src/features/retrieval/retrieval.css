@@ -1,0 +1,25 @@
+.inspector-form .settings-row { max-width: 820px; }
+.inspector-form .settings-row input { font-family: var(--sans); font-size: var(--fs-3); padding: var(--sp-2) var(--sp-3); }
+.knobs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-4) var(--sp-6); margin-top: var(--sp-4); }
+.knob { display: grid; gap: var(--sp-1); align-content: start; }
+.knob label, .knob legend { font-size: var(--fs-2); color: var(--ink-2); }
+.knob output { margin-left: 6px; font-family: var(--mono); font-size: var(--fs-2); color: var(--ink); font-variant-numeric: tabular-nums; }
+.knob input[type="number"] {
+  width: 5.5em; padding: var(--sp-1) var(--sp-2); font-family: var(--mono); font-size: var(--fs-2);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--r-control);
+}
+.knob input[type="number"]:focus-visible { outline-offset: 0; border-color: var(--focus); }
+.knob input[type="range"] { width: 220px; margin: 6px 0 2px; accent-color: var(--accent); }
+.knob-help { font-size: var(--fs-1); color: var(--ink-3); max-width: 34ch; }
+.knob-lambda .knob-help { max-width: 30ch; }
+.knob.types { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px var(--sp-4); max-width: 420px; }
+.knob.types legend { padding: 0; margin-bottom: var(--sp-1); float: left; width: 100%; }
+.knob.types .check { font-size: var(--fs-2); color: var(--ink); }
+
+.inspector-result { margin-top: var(--sp-5); }
+.inspector-result-head { display: flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; max-width: 1120px; }
+
+@media (max-width: 640px) {
+  .knob input[type="range"] { width: 100%; }
+  .knob-lambda { width: 100%; }
+}

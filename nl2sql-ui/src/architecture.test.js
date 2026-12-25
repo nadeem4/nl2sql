@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,26 +9,10 @@ const RULES = "docs/how-it-works/invariants.md";
 const SHELL = ["App.jsx", "main.jsx"];
 const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
-// Which feature the code outside features/, shared/ and app/ belongs to; a file entry wins over its folder.
-const LEGACY_FOLDERS = {
-  "api/settings.js": "settings",
-  "pages/Settings.jsx": "settings",
-  "pages/Clip.jsx": "home",
-  "pages/Home.jsx": "home",
-  "pages/StartScreen.jsx": "home",
-  "pages/home.js": "home",
-  "pages/startScreen.js": "home",
-  "pages/Pipeline.jsx": "pipeline",
-  "pages/pipeline.js": "pipeline",
-  "pages/pipelinePhases.js": "pipeline",
-  "pages/Retrieval.jsx": "retrieval",
-  "pages/retrieval.js": "retrieval",
-};
-
 const COMPONENTS_CALLING_A_CLIENT = [
+  "features/home/StartScreen.jsx",
   "features/knowledge/Drift.jsx",
   "features/knowledge/Proposals.jsx",
-  "pages/StartScreen.jsx",
   "shared/ui/outputs/Chart.jsx",
   "shared/ui/outputs/Report.jsx",
   "shared/ui/outputs/RowsTable.jsx",
@@ -52,10 +36,10 @@ function homeOf(file) {
   if (top === "features") return name;
   if (top === "shared") return "shared";
   if (top === "app" || SHELL.includes(file)) return "app";
-  return LEGACY_FOLDERS[file] ?? LEGACY_FOLDERS[top];
+  return undefined;
 }
 
-const isClient = (file) => /^(api\/|shared\/api\/|features\/[^/]+\/api\.js$)/.test(file);
+const isClient = (file) => /^(shared\/api\/|features\/[^/]+\/api\.js$)/.test(file);
 const routed = imports("App.jsx");
 const featureIndexes = routed.filter((file) => /^features\/[^/]+\/index\.js$/.test(file) && source.has(file));
 const pages = new Set([...routed, ...featureIndexes.flatMap(reExports)]);
@@ -71,8 +55,6 @@ test("a feature's code lives in features/<name>/ or shared/", () => {
   const rule = "UI rule 1: a feature's page, components, API client, state and CSS live in features/<name>/.";
   const homeless = files.filter((file) => !homeOf(file));
   assert.deepEqual(homeless, [], `${rule}\nPut new code in features/<name>/ or shared/:\n  ${homeless.join("\n  ")}`);
-  const gone = Object.keys(LEGACY_FOLDERS).filter((entry) => !existsSync(join(SRC, entry)));
-  assert.deepEqual(gone, [], `${rule}\nGone, so remove from LEGACY_FOLDERS:\n  ${gone.join("\n  ")}`);
 });
 
 test("shared/ imports no feature, and a feature imports neither another feature nor the shell", () => {

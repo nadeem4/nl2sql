@@ -88,11 +88,11 @@ its test holds a named allow-list that may only shrink; fix the entry when you t
 
 ### UI
 
-1. **`nl2sql-ui/src/features/<name>/` holds a feature's page, components, API client, state and CSS.** One folder is the whole feature, so it can be read, changed and tested alone. (`LEGACY_FOLDERS` names the feature of the code not yet moved.)
+1. **`nl2sql-ui/src/features/<name>/` holds a feature's page, components, API client, state and CSS.** One folder is the whole feature, so it can be read, changed and tested alone.
 2. **`nl2sql-ui/src/shared/` holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature.** The dependency graph stays a tree, so no feature breaks another by changing.
 3. **Only an API client calls the network (`shared/api` for http and sse); components take data and callbacks.** A component that fetches cannot be tested without a server. (`COMPONENTS_CALLING_A_CLIENT` lists the rest.)
 
-Terms the tests use. A feature package, for engine rules 1 and 3, is one of `chat`, `clarify`, `approvals`, `dashboards`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`, `query`, `curated`; the test holds this list as `FEATURE_PACKAGES`. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/api/`, `src/shared/api/` or a feature's `api.js`.
+Terms the tests use. A feature package, for engine rules 1 and 3, is one of `chat`, `clarify`, `approvals`, `dashboards`, `charts`, `datasources`, `datasets`, `indexing`, `schema`, `knowledge`, `review`, `profiler`, `tracing`, `evaluation`, `policies`, `feedback`, `explain`, `query`, `curated`; the test holds this list as `FEATURE_PACKAGES`. A component, for UI rule 3, is a `.jsx` file that is not a page file (a page file is one `App.jsx`, the router, imports, or one that a `features/<name>/index.js` imported by `App.jsx` re-exports). A client is a module under `src/shared/api/` or a feature's `api.js`.
 
 ## The plan, the adapter, and SQL
 

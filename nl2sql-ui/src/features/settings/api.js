@@ -1,6 +1,6 @@
 // Settings: the server's LLM, the providers it knows, and the API keys it issues. Admin calls answer 403 to
 // anyone else; the page asks /meta first and does not offer them.
-import { request } from "../shared/api/http.js";
+import { request } from "../../shared/api/http.js";
 
 export const getLlm = () => request("GET", "/llm").then((body) => body.llms);
 export const getProviders = () => request("GET", "/llm/providers");

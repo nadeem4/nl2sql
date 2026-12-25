@@ -229,4 +229,7 @@ recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings 
 | `src/shared/api/approvals.js` | The approval calls |
 | `src/features/approvals/ApprovalsPage.jsx` | The approvals queue |
 | `src/features/evals/api.js`, `EvalsPage.jsx`, `report.js` | Run a suite and read the report |
-| `src/api/settings.js`, `src/pages/Settings.jsx`, `src/features/settings/models.js` | The tab's keys and models, the server's model, API keys |
+| `src/features/settings/api.js`, `SettingsPage.jsx`, `models.js` | The tab's keys and models, the server's model, API keys |
+| `src/features/home/HomePage.jsx`, `StartScreen.jsx` | The home page and the start screen |
+| `src/features/pipeline/PipelinePage.jsx`, `pipelinePhases.js` | The steps of a run, in their phases |
+| `src/features/retrieval/RetrievalPage.jsx` | The index search |

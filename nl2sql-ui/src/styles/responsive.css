@@ -36,7 +36,6 @@
     grid-template-rows: auto;
   }
   .rail { position: static; max-height: none; overflow: visible; border-right: 0; margin: var(--sp-5) 0 0; padding: var(--sp-5) 0 0; border-top: 1px solid var(--rule); }
-  .settings-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -56,10 +55,7 @@
   .step-kind { margin-left: 0; }
   .checks { grid-template-columns: max-content minmax(0, 1fr); }
   .check-msg { grid-column: 2; margin-bottom: var(--sp-1); }
-  .model-rows li { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
   .settings-foot { flex-wrap: wrap; }
-  .knob input[type="range"] { width: 100%; }
-  .knob-lambda { width: 100%; }
 }
 
 @media (pointer: coarse) {
@@ -69,4 +65,3 @@
   .check { min-height: 44px; }
   .check input[type="checkbox"] { width: 20px; height: 20px; }
 }
-

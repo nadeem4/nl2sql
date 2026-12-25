@@ -3,9 +3,9 @@
 // is the model's, the checks and the SQL are code, a guided question replays
 // without a key only when the server has a recording for it.
 
-import { recordedQuestions } from "../shared/lib/firstRun.js";
-import { guidedGroups } from "../shared/lib/questions.js";
-import { DOCS } from "../shared/lib/links.js";
+import { recordedQuestions } from "../../shared/lib/firstRun.js";
+import { guidedGroups } from "../../shared/lib/questions.js";
+import { DOCS } from "../../shared/lib/links.js";
 
 // Clips are served by the playground itself (`/clips/<name>`, routes/web.py), not
 // inlined into the page, so the bundle stays the size it was.
