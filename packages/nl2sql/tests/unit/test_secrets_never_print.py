@@ -49,8 +49,8 @@ def test_connection_config_never_prints_a_password():
 
 def test_llm_client_is_built_with_the_real_key(monkeypatch):
     from nl2sql.llm.registry import LLMRegistry
+    from nl2sql.llm.scripted import FakeLLMServer, Rule
     from nl2sql.secrets import SecretManager
-    from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     server = FakeLLMServer([Rule(name="plain", payload="pong")]).start()

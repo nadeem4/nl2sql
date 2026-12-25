@@ -25,7 +25,7 @@ from nl2sql.llm.models import AgentConfig
 from nl2sql.pipeline.nodes.curated_matcher import CuratedMatcherNode
 from nl2sql.pipeline.state import GraphState
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql_sdk.capabilities import DatasourceCapability
 

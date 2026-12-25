@@ -57,10 +57,9 @@ class Answers:
                                          fix="Delete one to save another.")
             proposal, reason = None, ""
             try:
-                from nl2sql.api.feedback_api import FeedbackAPI
+                from nl2sql.feedback import record_rating
 
-                _, proposal, reason = FeedbackAPI(self._ctx)._record(trace_id, "up", user_context=user_context,
-                                                                     note=note)
+                _, proposal, reason = record_rating(self._ctx, trace_id, "up", user_context=user_context, note=note)
             except TraceNotFound:  # the run's trace was not kept (settings.traces.mode): nothing to rate or propose
                 reason = "no_trace"
             if answer is None:

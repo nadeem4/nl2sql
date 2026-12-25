@@ -15,10 +15,10 @@ from nl2sql.llm import LLMRegistry
 from nl2sql.llm.failures import provider_error
 from nl2sql.llm.models import AgentConfig
 from nl2sql.llm.registry import agents_from_config
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.llm.usage import TokenUsageCallback
 from nl2sql.llm.wires import StructuredOutputError, streaming_structured, structured
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 PROMPT = ChatPromptTemplate.from_template("Which table holds {q}?")
 GOOD = {"table": "orders"}

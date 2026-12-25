@@ -31,7 +31,7 @@ from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse
 from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer
+from nl2sql.llm.scripted import FakeLLMServer
 
 ANA = UserContext(user_id="ana", tenant_id="acme", roles=["analyst"])
 BOB = UserContext(user_id="bob", tenant_id="acme", roles=["analyst"])

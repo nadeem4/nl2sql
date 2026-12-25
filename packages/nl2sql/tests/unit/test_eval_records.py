@@ -217,18 +217,18 @@ def _fingerprinted_per_datasource(monkeypatch):
     """Fingerprint each contract by its datasource, Chinook's being the one the committed runs recorded."""
     import hashlib
 
-    import nl2sql.schema.fingerprint as protocol
+    import nl2sql.schema as schema_package
     digests = {"chinook": CHINOOK["schema_fingerprint"].ljust(64, "0")}
-    monkeypatch.setattr(protocol, "generate_schema_fingerprint",
+    monkeypatch.setattr(schema_package, "generate_schema_fingerprint",
                         lambda c: digests.get(c.datasource_id, hashlib.sha256(c.datasource_id.encode()).hexdigest()))
 
 
 def test_database_identity_fingerprints_the_live_schema_snapshot(monkeypatch):
-    import nl2sql.schema.fingerprint as protocol
+    import nl2sql.schema as schema_package
     ctx = SimpleNamespace(ds_registry=SimpleNamespace(list_ids=lambda: ["chinook"]),
                           vector_store=SimpleNamespace(snapshot={
                               "chinook": _snapshot("chinook", 2, 3)}.get))
-    monkeypatch.setattr(protocol, "generate_schema_fingerprint", lambda c: "f" * 64)
+    monkeypatch.setattr(schema_package, "generate_schema_fingerprint", lambda c: "f" * 64)
     assert records.database_identity(ctx) == {"datasource_id": "chinook", "engine": "sqlite",
                                               "schema_fingerprint": "f" * 16, "tables": 2, "columns": 3}
     empty = SimpleNamespace(ds_registry=SimpleNamespace(list_ids=lambda: ["x"]),

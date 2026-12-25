@@ -17,14 +17,14 @@ if TYPE_CHECKING:
     from nl2sql.curated.facade import CuratedAPI
     from nl2sql.dashboards.facade import AnswersAPI, DashboardsAPI, WorkspacesAPI
     from nl2sql.datasources.facade import DatasourcesAPI
-    from nl2sql.api.evals_api import EvalsAPI
-    from nl2sql.api.feedback_api import FeedbackAPI
+    from nl2sql.evaluation.facade import EvalsAPI
+    from nl2sql.feedback.facade import FeedbackAPI
     from nl2sql.indexing.facade import IndexAPI
     from nl2sql.knowledge.facade import KnowledgeAPI
     from nl2sql.review.facade import ProposalsAPI
     from nl2sql.query import QueryResult
     from nl2sql.query.facade import QueryAPI, ResultsAPI
-    from nl2sql.api.traces_api import TracesAPI
+    from nl2sql.tracing.facade import TracesAPI
     from nl2sql.policies import UserContext
     from nl2sql.policies.facade import ApiKeysAPI, PoliciesAPI
     from nl2sql.clarify.models import ClarificationChoice
@@ -155,7 +155,7 @@ class NL2SQL:
     @cached_property
     def traces(self) -> "TracesAPI":
         """Recorded runs: ``get``, ``replay``."""
-        from nl2sql.api.traces_api import TracesAPI
+        from nl2sql.tracing.facade import TracesAPI
 
         return TracesAPI(self._runtime)
 
@@ -169,7 +169,7 @@ class NL2SQL:
     @cached_property
     def feedback(self) -> "FeedbackAPI":
         """Answer ratings and the guardrail rates: ``record``, ``list``, ``stats``, ``export``, ``clear``."""
-        from nl2sql.api.feedback_api import FeedbackAPI
+        from nl2sql.feedback.facade import FeedbackAPI
 
         return FeedbackAPI(self._runtime)
 
@@ -183,7 +183,7 @@ class NL2SQL:
     @cached_property
     def evals(self) -> "EvalsAPI":
         """Evals: load and run suites, regenerate their rows, list the scorers. Builds no evaluation code until used."""
-        from nl2sql.api.evals_api import EvalsAPI
+        from nl2sql.evaluation.facade import EvalsAPI
 
         return EvalsAPI(self._runtime)
 

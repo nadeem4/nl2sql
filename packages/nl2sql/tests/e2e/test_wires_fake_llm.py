@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 
 from .conftest import private_storage, project_config, run_in_process
 from .recordings_chinook import RULES_COUNT_CUSTOMERS

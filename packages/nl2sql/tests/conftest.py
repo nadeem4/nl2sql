@@ -18,7 +18,7 @@ def pytest_collection_modifyitems(config, items):
     embedder -- so it carries the marker too. Whether a test also needs a paid
     API key is a separate axis, carried by the ``llm`` marker that individual
     modules declare for themselves; the end-to-end tests deliberately avoid it
-    by driving the graph through ``nl2sql.testing.fake_llm``.
+    by driving the graph through ``nl2sql.llm.scripted``.
 
     Deliberately matched on the exact engine paths -- the sqlite-backed
     integration tests under ``tests/adapters/`` and ``tests/sqlalchemy_base/``

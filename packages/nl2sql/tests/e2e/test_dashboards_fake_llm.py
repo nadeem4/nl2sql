@@ -283,7 +283,7 @@ def test_tiles_pass_plan_after_and_the_validator(demo_project, fake_llm, monkeyp
 def test_stored_plan_is_never_cached(demo_project, fake_llm, monkeypatch, tmp_path):
     from nl2sql import NL2SQL
     from nl2sql.config import load_config
-    from nl2sql.testing.fake_llm import FakeLLMServer
+    from nl2sql.llm.scripted import FakeLLMServer
 
     server = FakeLLMServer(RULES_COUNT_CUSTOMERS).start()
     try:

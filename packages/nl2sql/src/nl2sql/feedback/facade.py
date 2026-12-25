@@ -2,8 +2,8 @@
 
 The ratings live in the engine's state store (``storage.state``,
 ``<storage.path>/state.db`` by default); the rates also read the run traces
-under ``<storage.path>/traces``. ``nl2sql.feedback`` is imported inside each
-method, so answering a question never loads it.
+under ``<storage.path>/traces``. Nothing imports this module until a run is
+rated or ``engine.feedback`` is read, so answering a question never loads it.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple, Union
 
+from nl2sql.feedback.store import FeedbackStore
 from nl2sql.logger import get_logger
 from nl2sql.runtime import Runtime
 
@@ -56,27 +57,7 @@ class FeedbackAPI:
             TypeError: ``user_context`` is not a ``UserContext``.
             ValueError: ``rating`` is not ``"up"`` or ``"down"``, or ``trace_id`` is not a plain token.
         """
-        return self._record(trace_id, rating, user_context=user_context, note=note)[0]
-
-    def _record(self, trace_id: str, rating: str, *, user_context: "UserContext",
-                note: Optional[str] = None) -> Tuple[Dict[str, Any], Optional["Proposal"], str]:
-        """``record``, with the proposal it filed and, when it filed none, why (``skip_reason``'s word)."""
-        from nl2sql.api.traces_api import TracesAPI
-        from nl2sql.errors import TraceNotFound
-        from nl2sql.feedback import RATINGS
-
-        if user_context is None:
-            raise TypeError("user_context is required: pass the caller's UserContext. Only the caller who asked "
-                            "a run may rate it.")
-        if rating not in RATINGS:
-            raise ValueError(f"A rating is 'up' or 'down', not {rating!r}.")
-        trace = TracesAPI(self._ctx).get(trace_id, user_context=user_context)
-        if trace is None:
-            raise TraceNotFound(f"No run '{trace_id}' for this caller, or its trace was not kept.")
-        request = trace.get("request") or {}
-        return self._rate_proposing({**(trace.get("result") or {}), "trace_id": trace_id},
-                                    question=request.get("question") or "", role=",".join(user_context.roles),
-                                    rating=rating, note=note)
+        return record_rating(self._ctx, trace_id, rating, user_context=user_context, note=note)[0]
 
     def _rate(self, result: Union[Mapping[str, Any], Any], *, question: str, role: str, rating: str,
               note: Optional[str] = None) -> Dict[str, Any]:
@@ -88,8 +69,7 @@ class FeedbackAPI:
         """``_rate``, with the proposal a thumbs-up filed and, when none was, why: ``skip_reason``'s word, or
         ``"truncated"``, ``"unknown_datasource"``, ``"not_one_query"`` or ``"queue_error"``."""
         from nl2sql.feedback import rated_row, run_record, run_signals
-        from nl2sql.tracing.document import TRUNCATED
-        from nl2sql.tracing.trace import engine_info
+        from nl2sql.tracing import TRUNCATED, engine_info
 
         body = result.model_dump(mode="json") if hasattr(result, "model_dump") else dict(result)
         if not body.get("trace_id"):
@@ -103,7 +83,7 @@ class FeedbackAPI:
             row.update(run_signals(trace.get("result") or {}, trace))
             if "SECURITY_VIOLATION" in row["error_codes"]:
                 row["sql"] = []
-        stored = self._ctx.state.add_feedback(rated_row(row, rating, note))
+        stored = FeedbackStore(self._ctx.state).add(rated_row(row, rating, note))
         proposal: Optional["Proposal"] = None
         reason = ""
         try:
@@ -151,7 +131,7 @@ class FeedbackAPI:
 
     def list(self, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         """Every rating, newest first; at most ``limit`` of them."""
-        return self._ctx.state.list_feedback(limit=limit)
+        return FeedbackStore(self._ctx.state).list(limit=limit)
 
     def stats(self, *, traces: Optional[Union[str, Path]] = None) -> Dict[str, Any]:
         """Rates over recorded runs: the ratings plus the run traces in ``traces``.
@@ -184,7 +164,7 @@ class FeedbackAPI:
             ValueError: ``path`` is a suite the package ships, a suite ``evals.yaml``
                 names, or a file holding approved cases.
         """
-        from nl2sql.evaluation.suite import check_target
+        from nl2sql.evaluation import check_target
         from nl2sql.feedback import draft_entries, write_drafts
 
         path = Path(path)
@@ -199,7 +179,7 @@ class FeedbackAPI:
 
     def clear(self) -> int:
         """Delete every rating; returns how many. Schema snapshots and the plan cache stay."""
-        return self._ctx.state.clear_feedback()
+        return FeedbackStore(self._ctx.state).clear()
 
     def _propose(self, row: Dict[str, Any]) -> Tuple[Optional["Proposal"], str]:
         """File a thumbs-up generated answer as a ``verified_query`` proposal; other rows file nothing.
@@ -231,9 +211,30 @@ class FeedbackAPI:
         return registry.list_llms() if registry is not None else {}
 
     def _trace(self, trace_id: str) -> Optional[Dict[str, Any]]:
-        from nl2sql.tracing.document import validate_trace_id
+        from nl2sql.tracing import validate_trace_id
 
         try:
             return self._ctx.traces.get(validate_trace_id(trace_id))
         except (ValueError, OSError):
             return None
+
+
+def record_rating(ctx: Runtime, trace_id: str, rating: str, *, user_context: "UserContext",
+                  note: Optional[str] = None) -> Tuple[Dict[str, Any], Optional["Proposal"], str]:
+    """``FeedbackAPI.record``, with the proposal it filed and, when it filed none, why (``skip_reason``'s word)."""
+    from nl2sql.errors import TraceNotFound
+    from nl2sql.feedback import RATINGS
+    from nl2sql.tracing import TracesAPI
+
+    if user_context is None:
+        raise TypeError("user_context is required: pass the caller's UserContext. Only the caller who asked "
+                        "a run may rate it.")
+    if rating not in RATINGS:
+        raise ValueError(f"A rating is 'up' or 'down', not {rating!r}.")
+    trace = TracesAPI(ctx).get(trace_id, user_context=user_context)
+    if trace is None:
+        raise TraceNotFound(f"No run '{trace_id}' for this caller, or its trace was not kept.")
+    request = trace.get("request") or {}
+    return FeedbackAPI(ctx)._rate_proposing({**(trace.get("result") or {}), "trace_id": trace_id},
+                                            question=request.get("question") or "",
+                                            role=",".join(user_context.roles), rating=rating, note=note)

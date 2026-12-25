@@ -18,11 +18,11 @@ from __future__ import annotations
 import pytest
 from langchain_core.prompts import ChatPromptTemplate
 
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.llm.wires import structured
 from nl2sql.llm.wires.anthropic import unwrap_tool_input
 from nl2sql.pipeline.nodes.datasource_resolver.schemas import AnswerabilityResponse
 from nl2sql.pipeline.nodes.decomposer.schemas import DecomposerResponse
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 DECOMPOSED = {
     "sub_queries": [{

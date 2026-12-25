@@ -14,13 +14,13 @@ import pytest
 from langgraph.graph import END, START, StateGraph
 
 from nl2sql import NL2SQL, ResultNotFound, TraceNotFound, UserContext
-from nl2sql.api.feedback_api import FeedbackAPI
-from nl2sql.api.traces_api import TracesAPI
 from nl2sql.execution.artifacts.results import ResultOwner
+from nl2sql.feedback.facade import FeedbackAPI
 from nl2sql.pipeline import runtime
 from nl2sql.query import QueryAPI
 from nl2sql.storage.sqlite import SqliteState
 from nl2sql.testing.runtime import fake_runtime
+from nl2sql.tracing.facade import TracesAPI
 
 
 ANN = UserContext(user_id="ann", tenant_id="acme", roles=["analyst"])

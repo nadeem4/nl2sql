@@ -31,7 +31,7 @@ from nl2sql.pipeline.nodes.refiner.node import RefinerNode
 from nl2sql.pipeline.state import GraphState, SubgraphExecutionState
 from nl2sql.query import result_from_state
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer
+from nl2sql.llm.scripted import FakeLLMServer
 from nl2sql.testing.runtime import fake_runtime
 
 FAKE_KEY = "-".join(["sk", "proj", "nodes" + "n" * 30 + "0000"])

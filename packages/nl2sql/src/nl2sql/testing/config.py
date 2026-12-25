@@ -24,7 +24,7 @@ def make_config(folder: Path, **sections: Any) -> Config:
     dicts and lists). Without any, the config has no datasources, an OpenAI
     LLM with no key, local embeddings, ``allow_all`` policies and
     ``storage.path`` at ``folder/.nl2sql``. Point ``llm.base_url`` at
-    ``nl2sql.testing.fake_llm`` to run queries without a real model.
+    ``nl2sql.llm.scripted`` to run queries without a real model.
     """
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)

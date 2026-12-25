@@ -24,7 +24,7 @@ from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import ExplainedStep
 from nl2sql.query import QueryAPI, QueryResult, RowSample, SubQueryResult
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql_api import identity, sse
 from nl2sql_api.dependencies import get_engine
 from nl2sql_api.main import app

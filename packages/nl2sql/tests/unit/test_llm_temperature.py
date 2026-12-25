@@ -17,8 +17,8 @@ from pydantic import BaseModel
 
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
 # Built at run time: the fake server never checks it, and a literal key-shaped
 # string would trip secret scanners.

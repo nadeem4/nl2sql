@@ -2,7 +2,7 @@
 
 A :class:`ReplayStore` is a JSON file of model outputs captured once from a real
 provider by :class:`Recorder`. Its :meth:`ReplayStore.rules` feeds
-:class:`nl2sql.testing.fake_llm.FakeLLMServer`, which then answers the pipeline
+:class:`nl2sql.llm.scripted.FakeLLMServer`, which then answers the pipeline
 without an API key.
 
 Recordings are keyed by the structured-output name plus the question text found
@@ -27,7 +27,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import ConfigDict
 
 from nl2sql.errors import ReplayMiss
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 # The markers each real prompt template puts in front of the user question (or,
 # for the planner, the sub-query intent). Each captures the first non-empty line

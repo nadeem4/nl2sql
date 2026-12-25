@@ -1,6 +1,6 @@
 """A question runs on the visitor's key, and the key lands nowhere.
 
-The whole graph runs against ``nl2sql.testing.fake_llm``, an OpenAI-compatible
+The whole graph runs against ``nl2sql.llm.scripted``, an OpenAI-compatible
 stand-in, so a real question is answered with no real key and nothing spent.
 The visitor's key travels in the ``X-NL2SQL-Api-Key-<provider>`` header of
 ``nl2sql-api`` (``api.request_llm: true``). What is checked afterwards is the
@@ -16,7 +16,7 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("nl2sql_api")
 
-from nl2sql.testing.fake_llm import FakeLLMServer  # noqa: E402
+from nl2sql.llm.scripted import FakeLLMServer  # noqa: E402
 
 from .conftest import copy_demo, project_config  # noqa: E402
 from .recordings_chinook import RULES_COUNT_CUSTOMERS  # noqa: E402

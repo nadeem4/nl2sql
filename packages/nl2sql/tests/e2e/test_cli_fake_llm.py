@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 from .conftest import run_cli, run_in_process
 from .recordings_chinook import (

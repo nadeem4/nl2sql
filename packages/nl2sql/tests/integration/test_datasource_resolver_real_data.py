@@ -12,7 +12,7 @@ from nl2sql.runtime import Runtime
 from nl2sql.llm.models import AgentConfig
 from nl2sql.pipeline.nodes.datasource_resolver.node import DatasourceResolverNode
 from nl2sql.pipeline.state import GraphState
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 
 # The resolver's answerability check is an LLM call; a fake model says every
 # question here is about Chinook.

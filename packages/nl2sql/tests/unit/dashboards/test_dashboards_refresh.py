@@ -22,11 +22,11 @@ from nl2sql.errors import DashboardNotFound, RunWarning
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.explain.models import Explanation, ExplainedStep
 from nl2sql.limits import RunStop
+from nl2sql.llm.scripted import FakeLLMServer
 from nl2sql.pipeline.nodes.ast_planner.schemas import PlanModel
 from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput, DecomposerResponse, SubQuery
 from nl2sql.query import QueryAPI, QueryResult, ResultsAPI
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer
 
 ANA = UserContext(user_id="ana", tenant_id="acme", roles=["analyst", "sales"])
 BOB = UserContext(user_id="bob", tenant_id="acme", roles=["analyst"])

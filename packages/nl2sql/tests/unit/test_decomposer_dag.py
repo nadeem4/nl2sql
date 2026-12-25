@@ -271,6 +271,7 @@ def _decompose_with_fake_llm(payload):
 
     from nl2sql.llm import LLMRegistry
     from nl2sql.llm.models import AgentConfig
+    from nl2sql.llm.scripted import FakeLLMServer, Rule
     from nl2sql.pipeline.nodes.datasource_resolver.schemas import (
         DatasourceResolverResponse,
         ResolvedDatasource,
@@ -278,7 +279,6 @@ def _decompose_with_fake_llm(payload):
     from nl2sql.pipeline.nodes.decomposer.node import DecomposerNode
     from nl2sql.pipeline.state import GraphState
     from nl2sql.secrets import SecretManager
-    from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 
     server = FakeLLMServer([Rule("DecomposerResponse", payload)]).start()
     try:

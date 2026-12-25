@@ -12,7 +12,7 @@ from __future__ import annotations
 import pathlib
 from typing import Any, Dict, Iterable, List, Mapping, Tuple
 
-from nl2sql.evaluation.suite import EvalCase, write_suite
+from nl2sql.evaluation import EvalCase, write_suite
 
 HEADER = (
     "# Draft eval cases exported from thumbs-up runs by `nl2sql feedback export --good`.\n"

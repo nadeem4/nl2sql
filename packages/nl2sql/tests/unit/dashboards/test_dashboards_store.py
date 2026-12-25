@@ -23,7 +23,7 @@ from nl2sql.dashboards.models import (
 )
 from nl2sql.dashboards.store import DashboardStore
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer
+from nl2sql.llm.scripted import FakeLLMServer
 
 ANA = UserContext(user_id="ana", tenant_id="acme", roles=["analyst", "sales"])
 BOB = UserContext(user_id="bob", tenant_id="acme", roles=["analyst"])

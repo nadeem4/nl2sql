@@ -173,7 +173,7 @@ class IndexingOrchestrator:
         fixed = _FIXED_MESSAGES.get(issue.stage)
         if fixed is not None:
             return f"{fixed} ({issue.error_type})." if issue.error_type else f"{fixed}."
-        from nl2sql.tracing.trace import redact_for
+        from nl2sql.tracing import redact_for
 
         return redact_for(self._ctx, issue.message)
 

@@ -21,11 +21,11 @@ from nl2sql.indexing.models import RouteCandidate
 from nl2sql.indexing.retrieval import ROUTE_SIGNALS, Retriever, fuse, shortlist
 from nl2sql.llm import LLMRegistry
 from nl2sql.llm.models import AgentConfig
+from nl2sql.llm.scripted import FakeLLMServer, Rule
 from nl2sql.pipeline.nodes.datasource_resolver.node import DatasourceResolverNode
 from nl2sql.pipeline.state import GraphState
 from nl2sql.policies import UserContext
 from nl2sql.secrets import SecretManager
-from nl2sql.testing.fake_llm import FakeLLMServer, Rule
 from nl2sql.testing.runtime import fake_runtime
 from nl2sql_sdk.schema import (
     ColumnContract,

@@ -8,7 +8,7 @@ foreign keys at all, so no end-to-end test ever drove a join through
 """
 import re
 
-from nl2sql.testing.fake_llm import Rule
+from nl2sql.llm.scripted import Rule
 
 # The datasource resolver's answerability check, the first LLM call of every
 # run. Every question below is about Chinook, so each rule set says so.

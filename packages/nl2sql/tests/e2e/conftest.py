@@ -9,8 +9,8 @@ from demo_support import CLI, PROVIDER_KEYS, _base_env, copy_demo, fake_llm_sect
 
 from nl2sql import load_config
 from nl2sql.datasets.demo import DEMO_QUESTIONS_BY_DATASOURCE
+from nl2sql.llm.scripted import FakeLLMServer
 from nl2sql.runtime import Runtime
-from nl2sql.testing.fake_llm import FakeLLMServer
 
 __all__ = ["PROVIDER_KEYS", "_base_env", "copy_demo", "fake_llm_section", "private_storage", "project_config",
            "run_cli", "run_in_process"]

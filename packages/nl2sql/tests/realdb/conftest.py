@@ -12,8 +12,8 @@ from typing import Any, Callable, Optional
 import pytest
 
 from nl2sql import NL2SQL
+from nl2sql.llm.scripted import FakeLLMServer
 from nl2sql.testing.config import make_config
-from nl2sql.testing.fake_llm import FakeLLMServer
 
 from .servers import SERVERS, RealServer, datasource, require
 
