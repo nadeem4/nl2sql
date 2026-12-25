@@ -176,8 +176,8 @@ the index: every table the SQL reads (`exp.Table` nodes, minus CTE names)
 exists in the schema the datasource's live index build was made from
 (the snapshot its build pointer names). It prints a report table
 and exits non-zero on any error, modelled on `nl2sql policy validate`
-(`cli/commands/policy.py`). Like that command it calls a facade class,
-`CuratedAPI` (`nl2sql/curated/facade.py`, exported from `nl2sql`), so the CLI
+(`nl2sql_cli/commands/policy.py`). Like that command it calls a facade class,
+`CuratedAPI` (`nl2sql/curated/facade.py`, reached as `engine.curated`), so the CLI
 holds no logic an SDK or REST caller would also need.
 
 **`nl2sql curated test`** runs each verified query once against its database,
@@ -483,7 +483,7 @@ from.
 
 Every answer says where it came from:
 
-- `QueryResult` (`nl2sql/query/models.py`) gains
+- `QueryResult` (`nl2sql/query/models.py`) has
   `source: AnswerSource`, `{type: "verified", id, datasource_id, params}` or
   `{type: "generated"}`. The REST API's response model, `QueryResult`,
   subclasses `QueryResult`, so `POST /query` and the final event of `POST /query/stream` carry it with
