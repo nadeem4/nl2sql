@@ -7015,17 +7015,18 @@ overwritten: accept refuses with <code>FILE_CHANGED</code>.</p>
 </div>
 <h2 id="source-references">Source references</h2>
 <ul>
-<li>Models and SQL checks: <code>packages/nl2sql/src/nl2sql/config/curated.py</code></li>
+<li>Models and SQL checks: <code>packages/nl2sql/src/nl2sql/curated/models.py</code></li>
+<li>The file's path and canonical writer: <code>packages/nl2sql/src/nl2sql/curated/file.py</code></li>
 <li>The section in the config: <code>Curated</code> in <code>packages/nl2sql/src/nl2sql/config/models.py</code></li>
 <li>Index entries and the change hash: <code>packages/nl2sql/src/nl2sql/indexing/curated.py</code></li>
 <li>Startup check: <code>packages/nl2sql/src/nl2sql/runtime.py</code></li>
-<li>Facade: <code>packages/nl2sql/src/nl2sql/api/curated_api.py</code></li>
+<li>Facade: <code>packages/nl2sql/src/nl2sql/curated/facade.py</code></li>
 <li>Command: <code>nl2sql-cli/src/nl2sql_cli/commands/curated.py</code></li>
 <li>The demo's verified queries: <code>DEMO_CURATED</code> in <code>packages/nl2sql/src/nl2sql/datasets/demo.py</code>, from the module of each database</li>
 <li>The web app badge: <code>verifiedSource()</code> in <code>nl2sql-ui/src/shared/ui/outputs/results.js</code></li>
 <li>Matching and running: <code>packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/</code></li>
-<li>Proposals from feedback: <code>packages/nl2sql/src/nl2sql/feedback/proposals.py</code>; the review queue and the
-  canonical writer: <code>packages/nl2sql/src/nl2sql/review/</code></li>
+<li>Proposals from feedback: <code>packages/nl2sql/src/nl2sql/feedback/proposals.py</code>; the review queue:
+  <code>packages/nl2sql/src/nl2sql/review/</code></li>
 </ul>
 
 
