@@ -9,15 +9,6 @@ const RULES = "docs/how-it-works/invariants.md";
 const SHELL = ["App.jsx", "main.jsx"];
 const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?)(\?.*)?$/;
 
-const COMPONENTS_CALLING_A_CLIENT = [
-  "features/home/StartScreen.jsx",
-  "features/knowledge/Drift.jsx",
-  "features/knowledge/Proposals.jsx",
-  "shared/ui/outputs/Chart.jsx",
-  "shared/ui/outputs/Report.jsx",
-  "shared/ui/outputs/RowsTable.jsx",
-];
-
 const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && /\.jsx?$/.test(entry.name) && !entry.name.endsWith(".test.js"))
   .map((entry) => relative(SRC, join(entry.parentPath, entry.name)).replaceAll("\\", "/"));
@@ -43,13 +34,6 @@ const isClient = (file) => /^(shared\/api\/|features\/[^/]+\/api\.js$)/.test(fil
 const routed = imports("App.jsx");
 const featureIndexes = routed.filter((file) => /^features\/[^/]+\/index\.js$/.test(file) && source.has(file));
 const pages = new Set([...routed, ...featureIndexes.flatMap(reExports)]);
-
-function onlyShrinks(rule, found, allowed) {
-  const broke = found.filter((item) => !allowed.includes(item));
-  assert.deepEqual(broke, [], `${rule}\nThe rule is written down in ${RULES}.\nBroken by:\n  ${broke.join("\n  ")}`);
-  const fixed = allowed.filter((item) => !found.includes(item));
-  assert.deepEqual(fixed, [], `${rule}\nNo longer broken, so remove from the list:\n  ${fixed.join("\n  ")}`);
-}
 
 test("a feature's code lives in features/<name>/ or shared/", () => {
   const rule = "UI rule 1: a feature's page, components, API client, state and CSS live in features/<name>/.";
@@ -84,6 +68,6 @@ test("only an API client calls the network", () => {
     /\bfetch\s*\(/.test(source.get(file))
     || (file.endsWith(".jsx") && !SHELL.includes(file) && !pages.has(file) && imports(file).some(isClient))
   ));
-  onlyShrinks("UI rule 3: only an API client calls the network; components take data and callbacks.",
-    found, COMPONENTS_CALLING_A_CLIENT);
+  assert.deepEqual(found, [], "UI rule 3: only an API client calls the network; components take data and callbacks."
+    + `\nThe rule is written down in ${RULES}.\nBroken by:\n  ${found.join("\n  ")}`);
 });

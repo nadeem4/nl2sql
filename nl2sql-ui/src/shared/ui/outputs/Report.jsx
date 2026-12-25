@@ -1,5 +1,5 @@
 import React from "react";
-import { saveFile } from "../../api/results.js";
+import { saveFile } from "../../lib/saveFile.js";
 import { inline, parseMarkdown } from "./markdown.js";
 
 // A report: the Markdown the report tool wrote, drawn as React elements (markdown.js parses the subset it uses, so

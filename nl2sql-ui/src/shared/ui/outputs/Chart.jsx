@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { downloadVegaLite, getChart, saveFile } from "../../api/results.js";
+import { saveFile } from "../../lib/saveFile.js";
 import { chartModel, truncatedNote } from "./chart.js";
 import { compactTakeaway, hasCompactActions, mergeFetched, needsRows } from "./output.js";
 import { SampleRows } from "./RowsTable.jsx";
@@ -96,7 +96,7 @@ function Bars({ model }) {
 // actions share one foot line with `foot`.
 const cardClass = (compact) => (compact ? "art art-chart is-compact" : "art art-chart");
 
-export default function Chart({ spec: given, compact = false, foot }) {
+export default function Chart({ spec: given, results, compact = false, foot }) {
   const [fetched, setFetched] = useState(null);
   const [failure, setFailure] = useState(null);
   const refetch = needsRows(given);
@@ -105,7 +105,7 @@ export default function Chart({ spec: given, compact = false, foot }) {
     let cancelled = false;
     setFetched(null);
     setFailure(null);
-    getChart(given.data.trace_id, given.data.result_id, given.kind)
+    results.getChart(given.data.trace_id, given.data.result_id, given.kind)
       .then((fresh) => !cancelled && setFetched(mergeFetched(given, fresh)))
       .catch((e) => !cancelled && setFailure(e.message));
     return () => {
@@ -125,10 +125,10 @@ export default function Chart({ spec: given, compact = false, foot }) {
       </div>
     );
   }
-  return <ChartCard spec={refetch ? fetched : given} compact={compact} foot={foot} />;
+  return <ChartCard spec={refetch ? fetched : given} results={results} compact={compact} foot={foot} />;
 }
 
-function ChartCard({ spec, compact, foot }) {
+function ChartCard({ spec, results, compact, foot }) {
   const [box, width] = useWidth();
   const [asTable, setAsTable] = useState(spec.kind === "table");
   const [error, setError] = useState(null);
@@ -137,7 +137,7 @@ function ChartCard({ spec, compact, foot }) {
   const { trace_id: traceId, result_id: resultId } = spec.data;
   const label = [spec.title, spec.takeaway].filter(Boolean).join(". ");
 
-  const exportVega = () => downloadVegaLite(traceId, resultId, spec.kind).then(saveFile).catch((e) => setError(e.message));
+  const exportVega = () => results.downloadVegaLite(traceId, resultId, spec.kind).then(saveFile).catch((e) => setError(e.message));
 
   const actions = (compact ? hasCompactActions(spec.kind) : spec.kind !== "table") && (
     <>

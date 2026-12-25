@@ -5,10 +5,10 @@ import RowsTable from "../../shared/ui/outputs/RowsTable.jsx";
 
 // The answers a person kept with "Yes" in chat. Run answers the saved plan again as the viewer, so what they may read
 // and any approval apply; no model is called. Delete forgets one. A list of one's own: nobody else sees it.
-function Shown({ shown }) {
+function Shown({ shown, results }) {
   if (!shown) return null;
   const view = runView(shown);
-  if (view.kind === "rows") return <RowsTable result={shown} />;
+  if (view.kind === "rows") return <RowsTable result={shown} results={results} />;
   return (
     <div className="dash-note" data-kind={view.kind} role={view.kind === "error" ? "alert" : undefined}>
       <p>{view.kind === "approval" ? "This answer is waiting for an approval." : view.message}</p>
@@ -19,7 +19,7 @@ function Shown({ shown }) {
   );
 }
 
-export default function MyAnswers({ onList, onRun, onDelete }) {
+export default function MyAnswers({ results, onList, onRun, onDelete }) {
   const [answers, setAnswers] = useState(null);
   const [shown, setShown] = useState({});
   const [busy, setBusy] = useState(() => new Set());
@@ -75,7 +75,7 @@ export default function MyAnswers({ onList, onRun, onDelete }) {
                 </button>
                 <button type="button" className="index-rebuild dash-danger" disabled={busy.has(a.id)} onClick={() => remove(a)}>Delete</button>
               </div>
-              <Shown shown={shown[a.id]} />
+              <Shown shown={shown[a.id]} results={results} />
             </li>
           ))}
         </ul>

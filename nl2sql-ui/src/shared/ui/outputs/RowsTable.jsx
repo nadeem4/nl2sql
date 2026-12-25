@@ -1,6 +1,6 @@
 import React, { useEffect, useReducer, useRef, useState } from "react";
 import { barColumn, barShares, numericColumns } from "../../lib/artifacts.js";
-import { downloadCsv, getResultPage, saveFile } from "../../api/results.js";
+import { saveFile } from "../../lib/saveFile.js";
 import {
   PAGE_SIZE, firstPage, initialView, pageNav, pageRange, resultTabs, rowCount, rowsView, truncatedNotice,
 } from "./results.js";
@@ -65,7 +65,7 @@ function Grid({ columns, rows, busy = false }) {
 // loads, so Next never blanks the card.
 // `view` (results.js, `rowsView`) says which result and which offset; a new
 // result remounts this, so no page of the last one is shown under its tab.
-function PagedResult({ requestId, summary, subQueries, view, onPage }) {
+function PagedResult({ results, requestId, summary, subQueries, view, onPage }) {
   const empty = firstPage(summary);
   const [page, setPage] = useState(empty);
   const [loading, setLoading] = useState(!empty);
@@ -80,7 +80,7 @@ function PagedResult({ requestId, summary, subQueries, view, onPage }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getResultPage(requestId, resultId, offset, PAGE_SIZE)
+    results.getResultPage(requestId, resultId, offset, PAGE_SIZE)
       .then((next) => {
         if (cancelled) return;
         setPage(next);
@@ -105,7 +105,7 @@ function PagedResult({ requestId, summary, subQueries, view, onPage }) {
         <span className="art-meta" id="rows-total">{rowCount(summary)}</span>
         {summary.row_count > 0 && (
           <button type="button" className="inspect-close art-download" id="rows-csv"
-            onClick={() => downloadCsv(requestId, resultId).then(saveFile).catch((e) => setCsvError(e.message))}>
+            onClick={() => results.downloadCsv(requestId, resultId).then(saveFile).catch((e) => setCsvError(e.message))}>
             Download CSV
           </button>
         )}
@@ -163,7 +163,7 @@ export function SampleRows({ rows }) {
 
 // The rows a run saved, read from `result_manifest`. A tab per result only
 // when there is more than one; a tab opens on its result's first page.
-export default function RowsTable({ result }) {
+export default function RowsTable({ result, results }) {
   const manifest = result.result_manifest || [];
   const tabs = resultTabs(manifest);
   const [view, dispatch] = useReducer(rowsView, manifest, initialView);
@@ -200,7 +200,7 @@ export default function RowsTable({ result }) {
       )}
       <div id="rows-panel" role={tabs.length ? "tabpanel" : undefined}
         aria-labelledby={tabs.length ? `rows-tab-${tabs.findIndex((t) => t.id === summary.node_id)}` : undefined}>
-        <PagedResult key={summary.node_id} requestId={result.trace_id} summary={summary}
+        <PagedResult key={summary.node_id} results={results} requestId={result.trace_id} summary={summary}
           subQueries={result.sub_queries} view={{ ...view, active: summary.node_id }}
           onPage={(offset) => dispatch({ type: "page", offset })} />
       </div>

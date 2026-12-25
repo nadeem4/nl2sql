@@ -1,6 +1,8 @@
 import React from "react";
 import Clip from "./Clip.jsx";
 import StartScreen from "./StartScreen.jsx";
+import { cancelJob, followJob } from "../../shared/api/jobs.js";
+import { startDemo } from "../../shared/api/meta.js";
 import { startView } from "./startScreen.js";
 import { FEATURES, HERO, MORE, REPO, STEPS, clipFor, facts } from "./home.js";
 
@@ -12,6 +14,8 @@ import { FEATURES, HERO, MORE, REPO, STEPS, clipFor, facts } from "./home.js";
 // answer when the server has some, so it works without a key on the hosted
 // demo. Links are routes; "See how it works" moves focus rather than linking
 // to a bare fragment, because the hash belongs to the router.
+
+const api = { startDemo, follow: followJob, cancel: cancelJob };
 
 function jumpTo(id) {
   const target = document.getElementById(id);
@@ -49,7 +53,7 @@ export default function Home({ meta, caller = null, replaying = false, onTry, on
         </ul>
       </section>
 
-      {start && <StartScreen view={start} onTry={onTry} onDemoAdded={onDemoAdded} />}
+      {start && <StartScreen view={start} api={api} onTry={onTry} onDemoAdded={onDemoAdded} />}
 
       <section className="home-path" id="how" tabIndex={-1} aria-labelledby="home-path-title">
         <h2 id="home-path-title" className="visually-hidden">How a question travels</h2>

@@ -8,6 +8,7 @@ import {
 import { listDatasources } from "../../shared/api/datasources.js";
 import { cancelJob, followJob, listJobs } from "../../shared/api/jobs.js";
 import { getMeta } from "../../shared/api/meta.js";
+import { downloadCsv, downloadVegaLite, getChart, getResultPage } from "../../shared/api/results.js";
 import { hashFor } from "../../shared/lib/router.js";
 import MyAnswers from "./MyAnswers.jsx";
 import Grid from "./Grid.jsx";
@@ -33,6 +34,7 @@ function Notice({ error }) {
 }
 
 const api = { openDashboard, refreshDashboard };
+const results = { getChart, getResultPage, downloadCsv, downloadVegaLite };
 const builderApi = {
   datasources: listDatasources, meta: getMeta, options: builderOptions, propose: proposeTiles,
   startJob: startBuildJob, follow: followJob, cancel: cancelJob,
@@ -278,7 +280,7 @@ export default function Dashboards({ param }) {
         <div className="dash-tools" hidden={Boolean(param)}>
           <Generate api={generateApi} workspaces={workspaces} selected={selected} onDone={jobDone} onFail={jobFailed} />
           <Builder api={builderApi} workspaces={workspaces} selected={selected} onDone={jobDone} onFail={jobFailed} onOpen={open} />
-          <MyAnswers onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
+          <MyAnswers results={results} onList={listAnswers} onRun={runAnswer} onDelete={deleteAnswer} />
         </div>
         <Notice error={error} />
         {!param && <p className="page-note">Pick a dashboard, or ask the chat to build one and pin it to a workspace.</p>}
@@ -307,7 +309,7 @@ export default function Dashboards({ param }) {
             <Filters dashboard={dashboard} selection={selection} filtered={filtered} busy={busy} editing={editing}
               onSelect={setSelection} onValues={(filterId) => filterValues(dashboard.id, filterId)} onError={fail} onApply={apply} onClear={clear} onRemove={dropFilter} />
 
-            <Grid dashboard={dashboard} runs={runs} refreshing={refreshing} editing={editing} now={now} filtered={filtered} actions={actions} />
+            <Grid dashboard={dashboard} runs={runs} results={results} refreshing={refreshing} editing={editing} now={now} filtered={filtered} actions={actions} />
 
             {editing && (
               <div className="dash-manage">

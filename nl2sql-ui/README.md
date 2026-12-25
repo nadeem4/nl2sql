@@ -36,7 +36,7 @@ The dev server serves the page only. To exercise the real API, run `npm run buil
 | `src/features/pipeline/` | Pipeline: its page, the step rows and phases, and CSS. Other code imports only `index.js`. |
 | `src/features/retrieval/` | Retrieval: its page, the search it sends and CSS. Other code imports only `index.js`. |
 | `src/app/` | The app shell's own pieces: the header status line, the Trace route and its placeholder. No feature or shared file imports them. |
-| `src/shared/` | What two or more places use: `api/` (`http.js`, Server-Sent Events, approvals, datasources, results, jobs, `/meta`, sample responses), `lib/` (pure helpers: hosted keys and models, the caller, provider names, guided questions, links) and `ui/` (the SQL card, the retrieval record, job progress, `outputs/` for tables, charts, reports and diagrams, and the CSS for forms, cards, notes and skeletons). |
+| `src/shared/` | What two or more places use: `api/` (`http.js`, Server-Sent Events, approvals, datasources, results, jobs, `/meta`, sample responses), `lib/` (pure helpers: hosted keys and models, the caller, provider names, guided questions, links, saving a file) and `ui/` (the SQL card, the retrieval record, job progress, `outputs/` for tables, charts, reports and diagrams, and the CSS for forms, cards, notes and skeletons). |
 | `src/styles/` | The stylesheets of everything not in `features/` or `shared/`, and `index.css`, which lists every sheet in cascade order. |
 
 Logic lives in plain `.js` files next to the `.jsx` that uses it, and most have a `*.test.js` beside them, so tests run under Node without a browser.

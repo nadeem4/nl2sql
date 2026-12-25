@@ -62,7 +62,7 @@ function HowMade({ result, fetchTrace }) {
 
 // One answered question: its rows, the warnings, how it was made, and the rating. `children` goes between the rows
 // and how they were made.
-function Answer({ step, many, turn, conversationId, meta, calls, children }) {
+function Answer({ step, many, turn, conversationId, meta, calls, results, children }) {
   const result = step.result;
   // A replayed answer says so: the recording's model on every call and no token count (firstRun.js).
   const badge = recordedBadge(result, meta && meta.recorded_with);
@@ -70,7 +70,7 @@ function Answer({ step, many, turn, conversationId, meta, calls, children }) {
     <div className="chat-step">
       {many && step.question && <p className="chat-step-q">{step.question}</p>}
       {badge && <p className="chat-recorded" title={badge.title}>{badge.label}</p>}
-      {(result.result_manifest || []).length > 0 && <RowsTable result={result} />}
+      {(result.result_manifest || []).length > 0 && <RowsTable result={result} results={results} />}
       <Warnings result={result} />
       {children}
       <HowMade result={result} fetchTrace={calls.fetchTrace} />
@@ -80,7 +80,7 @@ function Answer({ step, many, turn, conversationId, meta, calls, children }) {
   );
 }
 
-export default function Turn({ turn, conversation, tools, busy, pending = null, meta = null, calls, onPick, onRetry, onResend, onTool }) {
+export default function Turn({ turn, conversation, tools, busy, pending = null, meta = null, calls, results, onPick, onRetry, onResend, onTool }) {
   const { clarification, approvals } = waitsOf(turn, conversation);
   const open = Boolean(clarification) || approvals.length > 0;
   const steps = askSteps(turn).filter((s) => s.result);
@@ -94,7 +94,7 @@ export default function Turn({ turn, conversation, tools, busy, pending = null, 
   ];
   const extras = (
     <>
-      {outputs.map(({ index, output }) => <Output key={index} output={output} />)}
+      {outputs.map(({ index, output }) => <Output key={index} output={output} results={results} />)}
       {clarification && <Clarify clarification={clarification} disabled={busy} onPick={onPick} onSaveChoice={calls.onSaveChoice} />}
       {approvals.length > 0 && (
         <Approval needed={approvals} disabled={busy} onRetry={onRetry} listApprovals={calls.listApprovals} />
@@ -124,7 +124,7 @@ export default function Turn({ turn, conversation, tools, busy, pending = null, 
           </button>
         )}
         {steps.map((step, i) => (
-          <Answer key={i} step={step} many={steps.length > 1} turn={turn} conversationId={conversation.id} meta={meta} calls={calls}>
+          <Answer key={i} step={step} many={steps.length > 1} turn={turn} conversationId={conversation.id} meta={meta} calls={calls} results={results}>
             {i === steps.length - 1 && extras}
           </Answer>
         ))}

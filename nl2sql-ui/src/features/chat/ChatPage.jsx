@@ -5,6 +5,7 @@ import {
 } from "./api.js";
 import { listApprovals } from "../../shared/api/approvals.js";
 import { listDatasources } from "../../shared/api/datasources.js";
+import { downloadCsv, downloadVegaLite, getChart, getResultPage } from "../../shared/api/results.js";
 import Composer from "./Composer.jsx";
 import ConversationList from "./ConversationList.jsx";
 import Fault from "./Fault.jsx";
@@ -31,6 +32,7 @@ const calls = {
   listApprovals, onSaveChoice: saveChoice, onRate: rate, onCorrect: correct, onSaveAnswer: saveAnswer,
   fetchTrace: getTrace,
 };
+const results = { getChart, getResultPage, downloadCsv, downloadVegaLite };
 
 // The turn that stays on the page after a send that stored none.
 const leftOver = ({ id, spine, unfinished }, label) =>
@@ -270,7 +272,7 @@ export default function Chat({ param, starter, onStarter, meta = null }) {
         <p className="visually-hidden" role="status">{statusText(here && !here.ended ? { running: true } : liveFor(done, shownId))}</p>
         <div ref={transcriptRef} className="chat-transcript">
           {conv && conv.turns.map((turn) => (
-            <Turn key={turn.index} turn={turn} conversation={conv} tools={tools} busy={busy} meta={meta} calls={calls}
+            <Turn key={turn.index} turn={turn} conversation={conv} tools={tools} busy={busy} meta={meta} calls={calls} results={results}
               pending={here && here.pending && here.pending.turn === turn.index ? here.pending.key : null}
               onPick={(option) => send({ choice: option.id, execute: true }, option.label)}
               onRetry={(ids) => act({ turn: turn.index, key: "retry" }, (id) => retryTurn(id, ids))}

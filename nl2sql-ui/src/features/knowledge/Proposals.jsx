@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import { acceptProposals, rejectProposals } from "./api.js";
 import {
   acceptBody, acceptOutcome, changeLines, editableFields, evidenceLines, groupByKind, rejectBody, summaryOf,
 } from "./proposals.js";
 
 // The review list: proposals by kind, each with its evidence. Accept (optionally with edited text) and Reject act on
 // the ticked ones, or on one row. Counts and checks are shown, never rows of the data.
-export default function Proposals({ proposals, onChanged }) {
+export default function Proposals({ proposals, onAccept, onReject, onChanged }) {
   const [ticked, setTicked] = useState({});
   const [drafts, setDrafts] = useState({});
   const [open, setOpen] = useState(null);
@@ -29,8 +28,8 @@ export default function Proposals({ proposals, onChanged }) {
     } finally { setBusy(false); }
   };
   const chosen = Object.keys(ticked).filter((id) => ticked[id]);
-  const accept = (ids) => run(ids, acceptProposals, acceptBody(ids, drafts, byId));
-  const reject = (ids) => run(ids, rejectProposals, rejectBody(ids, reason));
+  const accept = (ids) => run(ids, onAccept, acceptBody(ids, drafts, byId));
+  const reject = (ids) => run(ids, onReject, rejectBody(ids, reason));
 
   if (!proposals.length && !note) return <p className="quiet">Nothing is waiting for review.</p>;
   return (
