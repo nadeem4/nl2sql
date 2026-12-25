@@ -10567,7 +10567,7 @@ glossary join only adds a relationship between two tables the caller may
 read, which the validator's existing join check matches.</p>
 <h3 id="enforcement-points_10">Enforcement Points</h3>
 <ul>
-<li><code>visible()</code> and <code>caller_knowledge()</code> in <code>nl2sql.knowledge.scope</code>; <code>schema_knowledge()</code> in <code>nl2sql.pipeline.nodes.schema_retriever.node</code></li>
+<li><code>visible_knowledge()</code> and <code>caller_knowledge()</code> in <code>nl2sql.knowledge.scope</code>; <code>schema_knowledge()</code> in <code>nl2sql.pipeline.nodes.schema_retriever.node</code></li>
 <li><code>render_business_context()</code> and <code>fit_business_context()</code> in <code>nl2sql.knowledge.render</code></li>
 <li>Planner instruction 15 (<code>ast_planner/prompts.py</code>) and refiner instruction 5 (<code>refiner/prompts.py</code>)</li>
 <li><code>LogicalValidatorNode</code> with the caller's <code>Scope</code>, as for every plan</li>

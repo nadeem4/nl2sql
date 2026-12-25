@@ -3236,7 +3236,7 @@ matched against snapshot tables by bare name or <code>schema.table</code>, case 
 <h3 id="knowledge">Knowledge</h3>
 <p>The
 datasource's merged knowledge is first filtered to the caller's scope with
-<code>nl2sql.knowledge.scope.visible</code> (an item naming a table the caller cannot
+<code>nl2sql.knowledge.scope.visible_knowledge</code> (an item naming a table the caller cannot
 read, or whose text mentions one, is left out), then resolved against the
 snapshot by <code>schema_knowledge()</code>:</p>
 <table>
