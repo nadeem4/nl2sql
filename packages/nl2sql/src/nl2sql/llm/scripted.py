@@ -3,8 +3,8 @@
 Dispatches on the structured-output name the client asks for (the function name
 under ``tools`` in function_calling mode, ``response_format.json_schema.name`` in
 json_schema mode, or ``plain`` for a free-text call) plus an optional substring
-that must appear in the prompt text. The first matching rule wins. Used by the
-end-to-end tests and by ``nl2sql demo`` replay mode.
+that must appear in the prompt text. The first matching rule wins. Used by
+``nl2sql demo`` replay mode, trace replay, the gold eval run and the tests.
 
 A POST to a path ending in ``/messages`` is answered the way Anthropic answers
 ``/v1/messages``: a ``tool_use`` block for a tool call, a ``text`` block
