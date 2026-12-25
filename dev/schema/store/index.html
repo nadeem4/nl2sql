@@ -6609,8 +6609,9 @@ place and keeps its rows.</p>
 <h3 id="conversations-dashboards-and-api-keys">Conversations, dashboards and API keys</h3>
 <p><code>StateStore</code> version 4 adds these methods. Each takes and returns a plain JSON
 document (<code>dict</code>), because the SDK holds none of the engine's models; the
-document carries the fields the store filters on. The engine methods that use
-them are in the conversations, workspaces and dashboards services.</p>
+document carries the fields the store filters on. Only a feature's
+store calls them: <code>nl2sql/chat/store.py</code>, <code>nl2sql/dashboards/store.py</code> (workspaces
+too) and <code>nl2sql/policies/store.py</code> (API keys).</p>
 <table>
 <thead>
 <tr>

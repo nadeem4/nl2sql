@@ -1865,15 +1865,6 @@
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#in-brief_1">
-<span class="md-ellipsis">
-      
-        In brief
-      
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
 <a class="md-nav__link" href="#key-runtime-components">
 <span class="md-ellipsis">
       
@@ -2754,15 +2745,6 @@
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#in-brief_1">
-<span class="md-ellipsis">
-      
-        In brief
-      
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
 <a class="md-nav__link" href="#key-runtime-components">
 <span class="md-ellipsis">
       
@@ -2835,46 +2817,6 @@
 <h1 id="architecture-overview">Architecture Overview</h1>
 <p>The parts of NL2SQL and how a question moves through them, for anyone new to the code. NL2SQL is a <strong>multi-stage orchestration pipeline</strong> built on LangGraph. A single request flows through control-plane nodes (resolution, decomposition, planning), capability-driven subgraphs (SQL agents), and an aggregation layer. The system is wired by <code>Runtime</code>, which instantiates registries, stores, and policy enforcement.</p>
 <h2 id="in-brief">In brief</h2>
-<ul>
-<li>The question is checked for answerability and routed to one of the registered
-  databases, then split into sub-queries; the decomposer also builds the
-  execution DAG that says which sub-queries can run together and how their
-  results combine.</li>
-<li>Each sub-query gets the part of the schema it needs (vector search over an
-  index of tables, columns and relationships, or the whole schema when it is
-  small).</li>
-<li>The model returns a <strong>typed plan</strong> (a Pydantic <code>PlanModel</code>: tables, joins,
-  select items, filters), never a SQL string. It may only name a function from
-  an allow-list, and it writes date work portably, which each adapter renders
-  in its own dialect.</li>
-<li>The <strong>logical validator</strong> resolves every table and column against the schema,
-  checks joins against the declared foreign keys, checks every table against
-  the caller's role, and builds the query tree the generator would build, so a
-  plan whose tables cannot be joined is caught here, where the planner can still
-  be asked to fix it. A refused plan never becomes SQL.</li>
-<li>Only a plan that passes reaches the <strong>generator</strong>, which renders SQL
-  deterministically with <code>sqlglot</code>. The executor runs it and the answer writer
-  summarises the rows.</li>
-<li>A retryable validation failure goes back to the planner through a refiner, up
-  to <code>settings.pipeline.retries.max</code> (default 3). A security refusal is final
-  and is never retried.</li>
-</ul>
-<pre class="mermaid"><code>flowchart LR
-    Q([Question]) --&gt; R[Resolve datasource&lt;br/&gt;and decompose]
-    R --&gt; S[Schema retrieval]
-    S --&gt; P[LLM planner&lt;br/&gt;typed plan, no SQL]
-    P --&gt; V{Validator&lt;br/&gt;schema, joins, RBAC}
-    V --&gt;|retryable| F[Refiner] --&gt; P
-    V --&gt;|refused| X([Refusal with reason])
-    V --&gt;|passed| G[SQL generator&lt;br/&gt;sqlglot]
-    G --&gt; E[Executor] --&gt; A([Answer])</code></pre>
-<p>The full pipeline lists 17 steps (<code>PIPELINE_STEPS</code>), seven of them decided by a
-model; the web app's Pipeline page shows them all. The first, the curated
-matcher, which matches the question to a verified query a data team wrote
-(<a href="../../configuration/curated/">curated answers</a>), runs only when curated answers
-are configured and hold a verified query. The second, the pinned entry, runs
-only when a run is given its plan.</p>
-<h2 id="in-brief_1">In brief</h2>
 <ul>
 <li>The question is checked for answerability and routed to one of the registered
   databases, then split into sub-queries; the decomposer also builds the

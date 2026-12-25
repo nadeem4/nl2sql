@@ -3222,8 +3222,8 @@ the index: every table the SQL reads (<code>exp.Table</code> nodes, minus CTE na
 exists in the schema the datasource's live index build was made from
 (the snapshot its build pointer names). It prints a report table
 and exits non-zero on any error, modelled on <code>nl2sql policy validate</code>
-(<code>cli/commands/policy.py</code>). Like that command it calls a facade class,
-<code>CuratedAPI</code> (<code>nl2sql/curated/facade.py</code>, exported from <code>nl2sql</code>), so the CLI
+(<code>nl2sql_cli/commands/policy.py</code>). Like that command it calls a facade class,
+<code>CuratedAPI</code> (<code>nl2sql/curated/facade.py</code>, reached as <code>engine.curated</code>), so the CLI
 holds no logic an SDK or REST caller would also need.</p>
 <p><strong><code>nl2sql curated test</code></strong> runs each verified query once against its database,
 with every param at its default or example value, through the same guarded
@@ -3498,7 +3498,7 @@ from.</p>
 <h2 id="provenance">Provenance</h2>
 <p>Every answer says where it came from:</p>
 <ul>
-<li><code>QueryResult</code> (<code>nl2sql/query/models.py</code>) gains
+<li><code>QueryResult</code> (<code>nl2sql/query/models.py</code>) has
   <code>source: AnswerSource</code>, <code>{type: "verified", id, datasource_id, params}</code> or
   <code>{type: "generated"}</code>. The REST API's response model, <code>QueryResult</code>,
   subclasses <code>QueryResult</code>, so <code>POST /query</code> and the final event of <code>POST /query/stream</code> carry it with
