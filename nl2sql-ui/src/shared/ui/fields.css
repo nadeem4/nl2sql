@@ -19,4 +19,3 @@
 .conn-group { display: grid; gap: var(--sp-3); margin: 0; padding: var(--sp-3); border: 1px solid var(--rule); border-radius: var(--r-control); }
 .conn-group legend { padding: 0 var(--sp-1); font-size: var(--fs-2); color: var(--ink-2); }
 .conn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
-
