@@ -12,7 +12,7 @@ from nl2sql.llm.failures import provider_error
 from nl2sql.pipeline.nodes.refiner.schemas import RefinerResponse
 from nl2sql.pipeline.retry_feedback import as_refiner_errors
 from nl2sql.pipeline.nodes.schema_retriever.schema import render_schema_for_prompt
-from nl2sql.knowledge.render import business_context_of
+from nl2sql.knowledge import business_context_of
 
 from nl2sql.logger import get_logger
 

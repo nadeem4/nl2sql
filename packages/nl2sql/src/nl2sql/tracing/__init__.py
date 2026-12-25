@@ -10,9 +10,10 @@
 import importlib
 
 _EXPORTS = {
-    "nl2sql.tracing.document": ("TRUNCATED", "load_trace", "validate_trace_id"),
+    "nl2sql.tracing.document": ("TRUNCATED", "find_trace", "load_trace", "validate_trace_id", "write_trace"),
     "nl2sql.tracing.facade": ("TracesAPI",),
-    "nl2sql.tracing.trace": ("collect_secrets", "engine_info", "redact_for"),
+    "nl2sql.tracing.recorder": ("TraceRecorder", "sub_query_from"),
+    "nl2sql.tracing.trace": ("collect_secrets", "engine_info", "redact_for", "write_run_trace"),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}
 

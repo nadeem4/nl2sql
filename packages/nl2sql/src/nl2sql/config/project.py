@@ -110,8 +110,8 @@ def demo_config(
     trace, which the playground's Debug drill-down reads; and a refusal names
     the table, since showing one is the demo's point.
     """
-    from nl2sql.datasets import CHINOOK_DB_PATH, DEMO_GLOSSARY_PATH
-    from nl2sql.datasets.demo import DEMO_CURATED, DEMO_DATASOURCES, DEMO_POLICIES, DEMO_QUESTIONS_BY_DATASOURCE
+    from nl2sql.datasets import (CHINOOK_DB_PATH, DEMO_CURATED, DEMO_DATASOURCES, DEMO_GLOSSARY_PATH, DEMO_POLICIES,
+                                 DEMO_QUESTIONS_BY_DATASOURCE)
 
     folder = Path(data_dir) if data_dir is not None else CHINOOK_DB_PATH.parent
     datasources = [
@@ -471,7 +471,7 @@ def _llm_header(llm: LLM) -> str:
 
 def _empty_glossary(datasource_ids: List[str]) -> str:
     """A glossary with one empty block per datasource, in the canonical form the engine writes."""
-    from nl2sql.knowledge.yaml_source import canonical_yaml
+    from nl2sql.knowledge import canonical_yaml
     from nl2sql_sdk.knowledge import Glossary
 
     return canonical_yaml(Glossary(version=1, datasources={ds_id: {} for ds_id in datasource_ids}))

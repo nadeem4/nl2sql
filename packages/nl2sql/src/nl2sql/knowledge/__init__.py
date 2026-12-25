@@ -24,12 +24,14 @@ import importlib
 _EXPORTS = {
     "nl2sql.knowledge.apply": ("GLOSSARY_KINDS", "apply_proposal"),
     "nl2sql.knowledge.facade": ("KnowledgeAPI",),
-    "nl2sql.knowledge.merge": ("Knowledge", "knowledge_digest"),
-    "nl2sql.knowledge.models": ("KnowledgeUsed",),
+    "nl2sql.knowledge.merge": ("Knowledge", "KnowledgeLoadError", "knowledge_digest", "load_knowledge", "loaded_event"),
+    "nl2sql.knowledge.match": ("match_terms", "rules_for"),
+    "nl2sql.knowledge.models": ("KnowledgeUsed", "TermMatch"),
+    "nl2sql.knowledge.render": ("business_context_of", "fit_business_context", "one_line", "render_business_context"),
     "nl2sql.knowledge.resolve": ("derived_roles", "resolve_column", "resolve_join", "resolve_table", "table_label"),
     "nl2sql.knowledge.scope": ("caller_knowledge", "denied_pattern", "deny_names", "mentions", "require_caller",
                                "visible_knowledge"),
-    "nl2sql.knowledge.yaml_source": ("write_glossary",),
+    "nl2sql.knowledge.yaml_source": ("canonical_yaml", "write_glossary"),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}
 

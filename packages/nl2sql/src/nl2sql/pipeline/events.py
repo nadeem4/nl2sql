@@ -31,7 +31,7 @@ from uuid import UUID
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.utils.json import parse_partial_json
 
-from nl2sql.tracing.recorder import sub_query_from
+from nl2sql.tracing import sub_query_from
 
 # The graph node whose model call writes the answer, and the answer fields a
 # reader sees grow.

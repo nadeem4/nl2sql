@@ -23,7 +23,7 @@ from nl2sql.pipeline.nodes.refiner.schemas import RefinerResponse
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
 from nl2sql.pipeline.nodes.schema_retriever.schema import Table
 from nl2sql.pipeline.pinned import PinnedRun, PinnedSource
-from nl2sql.knowledge.models import KnowledgeUsed
+from nl2sql.knowledge import KnowledgeUsed
 from nl2sql_sdk.models import Estimate
 
 

@@ -1513,7 +1513,7 @@ def test_only_a_store_calls_the_state_layer():
         sorted(found))
 
 
-def test_a_feature_imports_another_only_through_its_surface():
+def test_a_feature_is_imported_only_through_its_surface():
     modules = {_module_name(path, ENGINE) for path in python_files(ENGINE)}
     packages = {path.relative_to(ENGINE).parts[0] for path in python_files(ENGINE) if path.parent != ENGINE}
     named = {*FEATURE_PACKAGES, *NON_FEATURE_PACKAGES}
@@ -1521,17 +1521,34 @@ def test_a_feature_imports_another_only_through_its_surface():
         "Every engine package is in FEATURE_PACKAGES or NON_FEATURE_PACKAGES, so no feature goes unchecked.\n"
         f"In neither: {sorted(packages - named)}. Named but gone: {sorted(named - packages)}.")
     found = set()
-    for path in python_files(*(ENGINE / name for name in FEATURE_PACKAGES)):
+    for path in python_files(ENGINE):
         importer = _module_name(path, ENGINE).removeprefix("nl2sql.")
-        for _, name, _ in imports(path):
+        for _, imported, _ in imports(path):
+            name = imported
             while name not in modules and "." in name:
                 name = name.rpartition(".")[0]
             parts = name.split(".")
+            a_class_or_the_module = imported == name or imported.rpartition(".")[2][0].isupper()
             if (len(parts) > 2 and parts[0] == "nl2sql" and parts[1] in FEATURE_PACKAGES
-                    and parts[1] != importer.partition(".")[0]):
+                    and parts[1] != importer.partition(".")[0]
+                    and not (importer == "public_api" and parts[2:] == ["facade"] and a_class_or_the_module)):
                 found.add(f"{importer} -> {name.removeprefix('nl2sql.')}")
-    assert not found, _broke("A feature imports another feature only through that feature's __init__.",
-                             sorted(found))
+    assert not found, _broke(
+        "A feature is imported only through its __init__; public_api.py also takes classes from <feature>.facade.",
+        sorted(found))
+
+
+def test_no_underscore_name_crosses_a_package():
+    found = set()
+    for path in python_files(ENGINE):
+        importer = _module_name(path, ENGINE).removeprefix("nl2sql.")
+        for _, name, _ in imports(path):
+            parts = name.split(".")
+            if (parts[0] in ("nl2sql", "nl2sql_sdk")
+                    and any(part.startswith("_") and not part.startswith("__") for part in parts[1:])
+                    and parts[:2] != ["nl2sql", importer.partition(".")[0]]):
+                found.add(f"{importer} -> {name}")
+    assert not found, _broke("No engine file imports an underscore name from another package.", sorted(found))
 
 
 def test_shared_code_is_named_for_what_it_is():

@@ -7,7 +7,7 @@ from langchain_core.runnables import Runnable
 from .prompts import PLANNER_PROMPT, PLANNER_EXAMPLES
 from .schemas import PlanAlternative, PlannerAnswer, PlanModel, ASTPlannerResponse
 from nl2sql.events import publish
-from nl2sql.knowledge.render import business_context_of
+from nl2sql.knowledge import business_context_of
 from nl2sql.pipeline.nodes.schema_retriever.schema import render_schema_for_prompt
 from nl2sql.pipeline.nodes.validator.join_hints import allowed_joins, normalize_name
 from nl2sql.cancellation import RunCancelled

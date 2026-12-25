@@ -22,7 +22,7 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from nl2sql.charts.spec import ColumnKind
+from nl2sql.charts import ColumnKind
 from nl2sql.errors import NL2SQLError
 
 # The most rows one page returns; a larger page size is cut to this.

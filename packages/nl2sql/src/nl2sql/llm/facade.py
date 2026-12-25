@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Union
 
-from nl2sql.runtime import Runtime, _config_agent_names
+from nl2sql.runtime import Runtime, config_agent_names
 
 if TYPE_CHECKING:
     from nl2sql.policies import UserContext
@@ -29,7 +29,7 @@ class LLMAPI:
         listed = self._ctx.llm_registry.list_llms()
         default = _entry(listed.get("default") or {})
         out = {"default": {**default, "inherited": False}}
-        for wire_name, name in _config_agent_names().items():
+        for wire_name, name in config_agent_names().items():
             if name == "default":
                 continue
             own = listed.get(wire_name)

@@ -17,8 +17,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
-from nl2sql.knowledge.models import TermMatch
-from nl2sql.knowledge.render import one_line, render_business_context
+from nl2sql.knowledge import TermMatch, one_line, render_business_context
 from nl2sql.llm.wires import structured
 
 # The agent's name in the LLM registry (LLM_AGENTS["table_selector"]).

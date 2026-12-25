@@ -17,7 +17,7 @@ logger = get_logger("sql_executor")
 class _StreamFailed(Exception):
     """Raised into the artifact writer when the adapter reports a failure mid-result."""
 
-def _frames(adapter: Any, request: AdapterRequest, batch_size: int) -> Iterator[ResultFrame]:
+def adapter_frames(adapter: Any, request: AdapterRequest, batch_size: int) -> Iterator[ResultFrame]:
     """The adapter's result, a batch at a time when it streams, else in one frame.
 
     ``execute_batches`` is the SDK's optional ``StreamingAdapterProtocol``; an
@@ -144,7 +144,7 @@ class SqlExecutorService:
             "dag_node_id": request.node_id,
             "subgraph_name": request.subgraph_name,
         }
-        stream = _Stream(_frames(adapter, adapter_request, self.fetch_batch_size), request.max_rows)
+        stream = _Stream(adapter_frames(adapter, adapter_request, self.fetch_batch_size), request.max_rows)
         try:
             artifact_ref = self.artifact_store.write_batches(stream, metadata)
         except _StreamFailed:

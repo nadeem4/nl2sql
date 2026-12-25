@@ -136,8 +136,7 @@ class Runtime:
         # since the config was loaded.
         self.curated_sha256 = None
         if config.curated is not None:
-            from nl2sql.curated.file import loaded_sha256
-            from nl2sql.curated.models import check_curated
+            from nl2sql.curated import check_curated, loaded_sha256
 
             self.curated_sha256 = loaded_sha256(config)
 
@@ -148,7 +147,7 @@ class Runtime:
         stores = self._resolve_stores(config, problem)
         self.policy_check = None
         if isinstance(config.policies.check, PolicyCheckConfig):
-            from nl2sql.policies.check import build_check
+            from nl2sql.policies import build_check
 
             try:
                 self.policy_check = build_check(config.policies.check, registry=self.registry,
@@ -157,7 +156,7 @@ class Runtime:
                 problem("policies.check", str(e))
         self.hooks = self._build_hooks(config, problem)
         self.knowledge = self._load_knowledge(config, problem)
-        from nl2sql.chat.runner import build_chat_tools
+        from nl2sql.chat import build_chat_tools
 
         self.chat_tools = build_chat_tools(config.chat_tools, self.registry, problem)
         from nl2sql.observers import build_observers
@@ -194,7 +193,7 @@ class Runtime:
         """
         from nl2sql.hooks import HookRunner, build_hook
         from nl2sql.hooks.runner import COST_HOOK
-        from nl2sql.policies.cost import build_cost_guard
+        from nl2sql.policies import build_cost_guard
 
         guard = build_cost_guard(config.policies, self.ds_registry)
         bindings = [guard.binding()] if guard is not None else []
@@ -211,7 +210,7 @@ class Runtime:
 
     def _load_knowledge(self, config: Config, problem):
         """The ``knowledge`` section's sources, loaded and merged; a source that fails is a problem (fails closed)."""
-        from nl2sql.knowledge.merge import Knowledge, KnowledgeLoadError, load_knowledge
+        from nl2sql.knowledge import Knowledge, KnowledgeLoadError, load_knowledge
 
         try:
             return load_knowledge(config, registry=self.registry, secrets=self.secret_manager)
@@ -220,7 +219,7 @@ class Runtime:
             return Knowledge()
 
     def _publish_knowledge(self, error: Optional[str]) -> None:
-        from nl2sql.knowledge.merge import loaded_event
+        from nl2sql.knowledge import loaded_event
 
         self.bus.publish("knowledge.loaded", loaded_event(self.knowledge, error), tenant_id=self.tenant_id)
 
@@ -295,7 +294,7 @@ class Runtime:
     @property
     def namespace(self) -> str:
         """The index namespace of the configured embedding model: ``nl2sql__<model slug>__<dimension>``."""
-        from nl2sql.indexing.retrieval import namespace_for
+        from nl2sql.indexing import namespace_for
 
         return namespace_for(self.embedding_info)
 
@@ -306,7 +305,7 @@ class Runtime:
         return pinned if pinned is not None else self._retriever()
 
     def _retriever(self):
-        from nl2sql.indexing.retrieval import Retriever
+        from nl2sql.indexing import Retriever
 
         namespace = self.namespace
         return Retriever(self.index, namespace, self.embedder, self.index.pointers(namespace),
@@ -357,7 +356,7 @@ class Runtime:
             ValueError: its id is taken, its ``index`` is not a valid
                 ``IndexScope``, or its adapter cannot be built.
         """
-        from nl2sql.datasources.registry import with_index_scope
+        from nl2sql.datasources import with_index_scope
 
         datasource = with_index_scope(datasource)
         with self._lock:
@@ -430,7 +429,7 @@ class Runtime:
         Runs in flight keep the knowledge they pinned. On a failure the
         previous knowledge stays live, carrying the error, which is returned.
         """
-        from nl2sql.knowledge.merge import KnowledgeLoadError, load_knowledge
+        from nl2sql.knowledge import KnowledgeLoadError, load_knowledge
 
         error = None
         try:
@@ -529,7 +528,7 @@ class Runtime:
         The driver's words are redacted: a plugin adapter may echo its DSN.
         """
         if status.status == "failed":
-            from nl2sql.tracing.trace import redact_for
+            from nl2sql.tracing import redact_for
 
             self.bus.publish("datasource.failed", {
                 "datasource_id": status.id, "stage": status.stage, "message": redact_for(self, status.reason or ""),
@@ -551,7 +550,7 @@ class Runtime:
         ``test_connection`` names. An ``adapter`` object is tested as given
         and not closed: the caller owns it.
         """
-        from nl2sql.datasources.registry import close_adapter
+        from nl2sql.datasources import close_adapter
         from nl2sql.registry import missing_modules
 
         def failed(stage: str, reason: str, fix: Optional[str]) -> DatasourceStatus:
@@ -688,7 +687,7 @@ def _llm_models(llm: "LLM"):
             yield f"llm.agents.{agent}.model", override.model
 
 
-def _config_agent_names() -> Dict[str, str]:
+def config_agent_names() -> Dict[str, str]:
     """The ``llm`` section's agent names, by the name the nodes ask ``get_llm`` for."""
     from typing import get_args
 
@@ -702,7 +701,7 @@ def _config_agent_names() -> Dict[str, str]:
 
 def _llm_key_path(agent: str) -> str:
     """Where in the ``llm`` section agent ``agent``'s key is set."""
-    name = _config_agent_names().get(agent, agent)
+    name = config_agent_names().get(agent, agent)
     return "llm.api_key" if name == "default" else f"llm.agents.{name}.api_key"
 
 
@@ -715,7 +714,7 @@ def _llm_changes(old, new) -> Dict[str, Dict[str, str]]:
             return None
 
     changes = {}
-    for key, name in _config_agent_names().items():
+    for key, name in config_agent_names().items():
         before, after = describe(old, key), describe(new, key)
         if before != after:
             changes[name] = {"old": before, "new": after}
