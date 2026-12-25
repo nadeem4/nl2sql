@@ -411,5 +411,5 @@ written: export the proposals and edit by hand. See
 - The demo's verified queries: `DEMO_CURATED` in `packages/nl2sql/src/nl2sql/datasets/demo.py`, from the module of each database
 - The web app badge: `verifiedSource()` in `nl2sql-ui/src/shared/ui/outputs/results.js`
 - Matching and running: `packages/nl2sql/src/nl2sql/pipeline/nodes/curated_matcher/`
-- Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue and the
-  canonical writer: `packages/nl2sql/src/nl2sql/review/`
+- Proposals from feedback: `packages/nl2sql/src/nl2sql/feedback/proposals.py`; the review queue:
+  `packages/nl2sql/src/nl2sql/review/`
