@@ -1,7 +1,7 @@
 /* The stylesheet, in cascade order. styles.test.js reads this list, so a file
    added here is held to the same rules. base.css holds the tokens and the
    base pieces, a sheet in shared/ serves several pages, and a feature's sheet
-   is its own. */
+   is its own, except that chat.css also styles the Approvals list. */
 @import "./base.css";
 @import "./ask-run.css";
 @import "../shared/ui/skeleton.css";

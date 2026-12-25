@@ -639,9 +639,6 @@ The wordmark's icon on the card is the web app's favicon, the plan spine: a
 root bar and stem with two indented steps, the typed plan the model writes, in
 outline. Its one copy is `docs/assets/favicon.svg`; the web app inlines it,
 this site uses it as its favicon, and the card redraws it in the light colours.
-See [the web app README][web-readme] for where each copy lives.
-
-[web-readme]: https://github.com/nadeem4/nl2sql/blob/main/nl2sql-ui/README.md#the-mark
 
 ## Running it locally instead
 
