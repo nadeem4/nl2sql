@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { modeStatus, replayNote } from "./status.js";
 
-const META = JSON.parse(readFileSync(new URL("../api/fixtures/Meta.json", import.meta.url), "utf8"));
+const META = JSON.parse(readFileSync(new URL("../shared/api/fixtures/Meta.json", import.meta.url), "utf8"));
 
 // Built here rather than written out, so no scanner mistakes it for a real key.
 const KEY = ["sk", "proj", `status${"r".repeat(24)}91ad`].join("-");

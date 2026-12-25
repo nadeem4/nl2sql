@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { createApiKey, getLlm, getProviders, listApiKeys, revokeApiKey, setModels } from "../api/settings.js";
-import { PROVIDER_NAMES, modelChanges, modelGroups, parseRoles, serverRows, stepRows } from "../lib/settings.js";
+import { modelChanges, modelGroups, parseRoles, serverRows, stepRows } from "../features/settings/models.js";
+import { PROVIDER_NAMES } from "../shared/lib/providers.js";
 import { keyMismatch, keyTail, looksLikeKey, providerCards, providerForKey } from "../shared/lib/hostedKey.js";
-import { providersNeeded } from "../lib/hostedModels.js";
-import { isAdmin } from "../lib/caller.js";
+import { providersNeeded } from "../shared/lib/hostedModels.js";
+import { isAdmin } from "../shared/lib/caller.js";
 
 // Settings. Two kinds of thing live here. When the server lets a request bring its own model (api.request_llm)
 // the page keeps the visitor's keys and the model for each step in this tab and sends them with each question. For an

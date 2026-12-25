@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { getSchema, listDatasources } from "../api/connect.js";
-import { listProposals, showKnowledge } from "../api/knowledge.js";
-import { mayAdminister } from "../lib/caller.js";
+import { listDatasources } from "../shared/api/datasources.js";
+import { getSchema, listProposals, showKnowledge } from "../api/knowledge.js";
+import { mayAdminister } from "../shared/lib/caller.js";
 import Drift from "../knowledge/Drift.jsx";
 import Glossary from "../knowledge/Glossary.jsx";
 import Proposals from "../knowledge/Proposals.jsx";

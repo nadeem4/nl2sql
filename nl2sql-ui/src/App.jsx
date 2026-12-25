@@ -9,27 +9,26 @@ import { onReplay } from "./pages/pipeline.js";
 import { retrievalOptions } from "./pages/retrieval.js";
 import { listApprovals } from "./shared/api/approvals.js";
 import { getAbout, getInspectDefaults, getMeta } from "./shared/api/meta.js";
-import { callerOf, isAdmin } from "./lib/caller.js";
+import { callerOf, isAdmin } from "./shared/lib/caller.js";
 import { toDecide } from "./shared/lib/approval.js";
 import { needsKey } from "./shared/lib/firstRun.js";
-import { modeStatus } from "./pages/status.js";
+import { modeStatus } from "./app/status.js";
 import { readKeys, writeKeyFor } from "./shared/lib/hostedKey.js";
-import { readModels, writeModel } from "./lib/hostedModels.js";
+import { readModels, writeModel } from "./shared/lib/hostedModels.js";
 import {
   createRouter, hashFor, headingHidden, indicatorTransform, navItems, pageFor, routeFromHash, swapView,
 } from "./shared/lib/router.js";
 
-// pages, each its own chunk. Chat and Approvals are real; the others are stubs until their rows fill them
-//.
+// Pages loaded on demand, each its own chunk.
 const Chat = lazy(() => import("./features/chat/index.js"));
-const Approvals = lazy(() => import("./pages/Approvals.jsx"));
+const Approvals = lazy(() => import("./features/approvals/index.js"));
 
-const STUB_PAGES = {
+const LAZY_PAGES = {
   dashboards: lazy(() => import("./features/dashboards/index.js")),
   connect: lazy(() => import("./pages/Connect.jsx")),
   knowledge: lazy(() => import("./pages/Knowledge.jsx")),
   evals: lazy(() => import("./pages/Evals.jsx")),
-  trace: lazy(() => import("./pages/Trace.jsx")),
+  trace: lazy(() => import("./app/Trace.jsx")),
 };
 
 const DEBUG_KEY = "nl2sql.playground.debug";
@@ -278,9 +277,9 @@ export default function App() {
           </div>
         )}
 
-        {STUB_PAGES[page] && (
+        {LAZY_PAGES[page] && (
           <Suspense fallback={null}>
-            {React.createElement(STUB_PAGES[page], { param, caller })}
+            {React.createElement(LAZY_PAGES[page], { param, caller })}
           </Suspense>
         )}
       </main>

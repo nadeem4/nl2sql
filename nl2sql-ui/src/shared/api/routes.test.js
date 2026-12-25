@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const src = new URL("../", import.meta.url);
-const contract = JSON.parse(readFileSync(new URL("../../../packages/api/openapi.json", import.meta.url), "utf8"));
+const src = new URL("../../", import.meta.url);
+const contract = JSON.parse(readFileSync(new URL("../../../../packages/api/openapi.json", import.meta.url), "utf8"));
 const BASE = "/api/v1";
 
 // [method, path] for each request("METHOD", "/path") and stream("/path", ...) in a source text. A stream is a GET with

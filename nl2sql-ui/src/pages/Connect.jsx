@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  addDatasource, fileExamples, listDatasources, listTypes, removeDatasource, startIndex, startProfile,
+  addDatasource, fileExamples, listTypes, removeDatasource, startIndex, startProfile,
   starterQuestions, testConnection,
 } from "../api/connect.js";
+import { listDatasources } from "../shared/api/datasources.js";
 import { followJob, cancelJob } from "../shared/api/jobs.js";
 import JobProgress from "../shared/ui/JobProgress.jsx";
 import SchemaForm from "../connect/SchemaForm.jsx";
 import Steps from "../connect/Steps.jsx";
 import { buildConfig, describeAdd, describeTest, fieldErrors } from "../connect/flow.js";
-import { mayAdminister } from "../lib/caller.js";
+import { mayAdminister } from "../shared/lib/caller.js";
 import { buildConnection, clearSecrets, fieldsOf, initialValues, validate } from "../connect/schemaForm.js";
 
 // Connect: add a datasource, test it, index it, profile it and file its starter questions for review. Everything

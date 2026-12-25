@@ -1,14 +1,6 @@
 // Pure helpers for the Settings page. The providers and their models live on the server (GET /llm/providers) and the
 // agents and what each runs on in GET /llm; nothing here names a model.
 
-// How each provider is written on the page. The ids are the server's; anything it sends that is not listed reads as
-// itself.
-export const PROVIDER_NAMES = { openai: "OpenAI", openrouter: "OpenRouter", anthropic: "Anthropic", ollama: "Ollama" };
-
-export function providerName(id) {
-  return PROVIDER_NAMES[id] || id || "";
-}
-
 // What each agent is called and does, in plain words. An agent not listed reads as its own name.
 export const AGENTS = {
   decomposer: ["Question splitter", "Breaks a question into the parts that can be answered separately."],

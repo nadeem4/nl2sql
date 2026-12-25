@@ -10,8 +10,8 @@
 // cannot (no key yet, or replay answering only from recordings).
 
 import { NO_KEY_REASON, hostedNote, recordedQuestions } from "../shared/lib/firstRun.js";
-import { guidedGroups } from "./questions.js";
-import { providerName } from "../lib/settings.js";
+import { guidedGroups } from "../shared/lib/questions.js";
+import { providerName } from "../shared/lib/providers.js";
 
 // The replay sentence: it claims recorded answers only when the server loaded some.
 export function replayNote(recorded, total, canSet) {

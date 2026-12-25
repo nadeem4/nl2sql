@@ -6,7 +6,7 @@ import * as metaApi from "../shared/api/meta.js";
 import { fakeApi } from "../shared/api/fakeApi.js";
 import { demoFlow, startView } from "./startScreen.js";
 
-const META = JSON.parse(readFileSync(new URL("../api/fixtures/Meta.json", import.meta.url), "utf8"));
+const META = JSON.parse(readFileSync(new URL("../shared/api/fixtures/Meta.json", import.meta.url), "utf8"));
 const ADMIN = { id: "root", admin: true };
 const VISITOR = { id: null, admin: false };
 

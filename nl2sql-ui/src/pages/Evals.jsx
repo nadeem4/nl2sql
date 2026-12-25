@@ -3,7 +3,7 @@ import { listSuites, startEval } from "../api/evals.js";
 import { cancelJob, followJob } from "../shared/api/jobs.js";
 import JobProgress from "../shared/ui/JobProgress.jsx";
 import { money, percent, reportView } from "../evals/report.js";
-import { isAdmin } from "../lib/caller.js";
+import { isAdmin } from "../shared/lib/caller.js";
 
 // Evals: run the configured suites on the server and read the report. Every call is an admin call (a report holds
 // every role's cases, plans and SQL), so a caller who is not an admin is told so instead of being shown a form that
