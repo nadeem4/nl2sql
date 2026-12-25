@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 // The stylesheet is split into one file per area; index.css lists them in cascade
-// order, and the tests read them as the one sheet they were before the split.
+// order, and the tests read them joined into one sheet.
 const folder = new URL("./", import.meta.url);
 const parts = [...readFileSync(new URL("index.css", folder), "utf8").matchAll(/@import "([^"]+)"/g)].map((m) => m[1]);
 const css = parts.map((name) => readFileSync(new URL(name, folder), "utf8")).join("\n");

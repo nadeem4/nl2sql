@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { pipelineRows } from "./pipeline.js";
 import { pipelinePhases, stepStates, waterfall } from "./pipelinePhases.js";
 
-// The real list, as GET /api/pipeline returns it (nl2sql.pipeline.steps).
+// The real list, as GET /api/v1/about returns it (nl2sql.pipeline.steps).
 const step = (node, kind, parent = null) => ({ node, label: node, does: ".", kind, parent,
   agent: kind === "model" ? node : null, provider: kind === "model" ? "openai" : null,
   model: kind === "model" ? "gpt-5.4" : null });

@@ -448,7 +448,7 @@ The schema view, the retrieval inspector, index health, feedback, traces, the pi
 ## Features Are Layered and Self-Contained
 
 ### Definition
-Engine code is laid out by feature, and the web app's code by folder. Neither the engine's rules nor the web app's have allow-lists.
+The engine and the web app are both laid out by feature: one package or folder per feature, with shared code beside them. The rules have no allow-lists.
 
 In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PACKAGES` the rest; a package in neither fails):
 
@@ -462,13 +462,13 @@ In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PA
 
 In the web app (`nl2sql-ui/src/`):
 
-- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code lives in `features/`, `shared/` or the app shell, so a file anywhere else fails. The test reads `.js` and `.jsx` only, so CSS is not checked.
-- `shared/` holds what two or more places (features or the app shell) use. Shared never imports a feature, and a feature never imports another feature. `App.jsx`, `main.jsx` and `app/` are the app shell and may import anything; no feature or `shared/` file imports from it. `App.jsx` imports a path under `features/` only as that feature's `index.js`. A relative import of a module names a scanned file, extension included.
-- Only an API client (`src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks.
+- `features/<name>/` holds a feature's page, components, API client, state and CSS. Code lives in `features/`, `shared/` or the app shell, so a file anywhere else fails. The test reads `.js` and `.jsx` only, so where a stylesheet lives is left to review; `src/styles/styles.test.js` checks the motion, hover and touch rules of every sheet `src/styles/index.css` lists.
+- `shared/` holds what two or more places (features or the app shell) use; the test does not count the users, so review does. Shared never imports a feature, and a feature never imports another feature. `App.jsx`, `main.jsx` and `app/` are the app shell and may import anything; no feature or `shared/` file imports from it. `App.jsx` imports a path under `features/` only as that feature's `index.js`. A relative import includes the file extension, or the test fails.
+- Only an API client (a module in `src/shared/api/`, or a feature's `api.js`) calls the network. A page file calls clients and hands its components data and callbacks. A page file is a `.jsx` file that `App.jsx` imports, or that a `features/<name>/index.js` imported by `App.jsx` re-exports; every other `.jsx` file, except `App.jsx` and `main.jsx`, is a component. The test fails on `fetch(` outside a client and on a component that imports a client. It does not see a component that reaches a client through a plain `.js` file, or a network API other than `fetch`.
 
 ### Enforcement Points
 - `test_a_facade_lives_in_its_feature_package`, `test_only_a_store_calls_the_state_layer`, `test_a_feature_is_imported_only_through_its_surface`, `test_no_underscore_name_crosses_a_package`, `test_shared_code_is_named_for_what_it_is` and `test_production_code_does_not_import_the_test_doubles` in `packages/nl2sql/tests/architecture/test_boundaries.py`
-- `nl2sql-ui/src/architecture.test.js`, run by `npm test`
+- `nl2sql-ui/src/architecture.test.js` and `nl2sql-ui/src/styles/styles.test.js`, run by `npm test`
 
 ### Failure Behavior
 A failing test that states the rule and names each file or import that broke it.

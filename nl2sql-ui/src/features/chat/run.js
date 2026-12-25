@@ -1,4 +1,4 @@
-// Pure helpers over one `/api/ask` response. No React here, so `npm test`
+// Pure helpers over one query result. No React here, so `npm test`
 // covers them with node's own test runner.
 
 // "Role 'viewer' denied access to 'chinook.Customer'." -> "Customer"
@@ -59,7 +59,7 @@ export function humanCheck(name) {
   return CHECK_NAMES[name] || String(name).replace(/_/g, " ");
 }
 
-// ---------- node drill-down over a run trace (GET /api/trace/{id}) ----------
+// ---------- node drill-down over a run trace (GET /api/v1/traces/{id}) ----------
 
 // Where the run's trace can be fetched, or null when the run wrote none.
 export function traceUrl(result) {

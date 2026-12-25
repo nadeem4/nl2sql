@@ -2,7 +2,7 @@
 
 /* The front page. Flat on the paper like every page; the clips are the one
    raised thing. Its single moment of motion is the question's path filling
-   in, step by step, the way a run fills the spine on Ask. */
+   in, step by step, the way a run fills the spine in Chat. */
 .home { max-width: 1120px; padding-top: var(--sp-7); }
 .home > section + section { margin-top: var(--sp-8); }
 
@@ -145,7 +145,7 @@ a.home-more-link { text-decoration: underline; text-underline-offset: 4px; text-
   .home-feature[data-flip] .home-feature-copy { order: 0; }
   .home-more { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
 }
-/* On a phone the path stands up, like the spine on Ask. */
+/* On a phone the path stands up, like the spine in Chat. */
 @media (max-width: 640px) {
   .path { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
   .path::before { left: 7px; right: auto; top: 8px; bottom: 8px; width: 2px; height: auto; transform-origin: top center; }

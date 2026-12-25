@@ -7,10 +7,10 @@ import { startView } from "./startScreen.js";
 import { FEATURES, HERO, MORE, REPO, STEPS, clipFor, facts } from "./home.js";
 
 // The front page: what the product does in one sentence, the five steps a
-// question travels, then one section per page (Ask, Pipeline, Retrieval) with
+// question travels, then one section per page (Chat, Pipeline, Retrieval) with
 // a clip of the real page and a way into it. The words are in `home.js`.
 //
-// "Try a sample question" asks a guided question on Ask, one with a recorded
+// "Try a sample question" asks a guided question in Chat, one with a recorded
 // answer when the server has some, so it works without a key on the hosted
 // demo. Links are routes; "See how it works" moves focus rather than linking
 // to a bare fragment, because the hash belongs to the router.

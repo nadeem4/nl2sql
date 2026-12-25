@@ -1,4 +1,4 @@
-// What the Ask page owes a visitor who has just arrived.
+// What Chat owes a visitor who has just arrived.
 //
 // The hosted demo answers live on the visitor's own key (`hostedKey.js`). A
 // visitor without one is not locked out: the guided questions the server has
@@ -19,7 +19,7 @@ function held(apiKey) {
     .filter((key) => (key || "").trim());
 }
 
-// True when the Ask page should show the first-run block: on the hosted demo,
+// True when Chat should show the first-run block: on the hosted demo,
 // until a key is in this tab. Any one key ends it, since any one can answer.
 export function needsKey(meta, apiKey) {
   return Boolean(meta && meta.mode === "hosted") && !held(apiKey).length;

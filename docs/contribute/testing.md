@@ -82,7 +82,7 @@ Three more jobs test the package rather than the source tree:
   checks that every Dockerfile's `FROM python:X.Y` satisfies every package's
   `requires-python`.
 
-- **`build`** builds the web app first, then the three wheels and sdists (the
+- **`build`** builds the web app first, then the four wheels and sdists (the
   `nl2sql-api` wheel must carry `static/index.html`), installs them into a clean
   virtualenv and runs `import nl2sql` and `nl2sql --help`.
 - **`fresh-install`** takes those wheels and installs them the way a user

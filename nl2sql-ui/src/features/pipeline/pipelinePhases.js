@@ -1,6 +1,6 @@
 // The Pipeline page's three phases, each step's state after a run, and the
 // waterfall bars. All of it is read from the server's own step list
-// (GET /api/pipeline, from `nl2sql.pipeline.steps`) and the last run's
+// (GET /api/v1/about, from `nl2sql.pipeline.steps`) and the last run's
 // timings; nothing here invents a step.
 //
 // The phases are cut where the list itself changes shape: the steps before

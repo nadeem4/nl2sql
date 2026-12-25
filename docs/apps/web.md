@@ -1,5 +1,8 @@
 # Web app
 
+What each page of the web app does, for people who use it. To change its code,
+read the [web app README](https://github.com/nadeem4/nl2sql/blob/main/nl2sql-ui/README.md).
+
 The web app is the browser front end of NL2SQL. It lives in `nl2sql-ui/` at the
 repository root, is built into the API package, and talks to nothing but the
 [REST API](../api/index.md) through `nl2sql-ui/src/shared/api/http.js`. Anything the
@@ -96,8 +99,8 @@ server refuses a decision that is not yours, with its reason shown.
 
 ## Charts, diagrams, reports
 
-A chat answer can carry outputs. Each is drawn from data the API already holds, by the renderer for its kind
-(`src/shared/ui/outputs/Output.jsx` picks it from the `ToolOutput`). A body the page cannot read is shown as text, never dropped.
+A chat answer can carry outputs. Each is drawn from data the API already holds, by the renderer for its kind.
+A body the page cannot read is shown as text, never dropped.
 
 | Output | What you see |
 |---|---|
@@ -107,8 +110,8 @@ A chat answer can carry outputs. Each is drawn from data the API already holds, 
 | Rows | The result table, paged from `/results/{trace_id}/{result_id}`, with **CSV** download. |
 
 Charts use up to four series colours and then a neutral grey; every chart with two or more series has a legend, and
-each mark has a hover title with its full value. The series colours keep 3:1 contrast against the card in both themes
-(`src/shared/ui/outputs/palette.test.js`). Downloads are fetched with the page's own request headers, so they work with the
+each mark has a hover title with its full value. The series colours keep 3:1 contrast against the card in both themes.
+Downloads are fetched with the page's own request headers, so they work with the
 same keys and identity as every other call.
 
 ## Dashboards and workspaces
@@ -217,19 +220,3 @@ scope reaches. It shows the nearest entries with their similarity and which of t
 
 **Hosted first run.** A hosted visitor without a key sees the guided questions replay recorded runs. A question with no
 recording comes back as a `REPLAY_MISS` error, and Chat then points to Settings to add a key.
-
-## Source map
-
-| Path | What it holds |
-| --- | --- |
-| `src/features/chat/api.js` | Every conversation, feedback and trace call |
-| `src/features/chat/spine.js` | Folds stream events into the live run spine |
-| `src/features/chat/turns.js` | Reads a stored turn: answer, steps, pending questions, tool buttons |
-| `src/features/chat/ChatPage.jsx` | The page: list, transcript, composer, streaming |
-| `src/shared/api/approvals.js` | The approval calls |
-| `src/features/approvals/ApprovalsPage.jsx` | The approvals queue |
-| `src/features/evals/api.js`, `EvalsPage.jsx`, `report.js` | Run a suite and read the report |
-| `src/features/settings/api.js`, `SettingsPage.jsx`, `models.js` | The tab's keys and models, the server's model, API keys |
-| `src/features/home/HomePage.jsx`, `StartScreen.jsx` | The home page and the start screen |
-| `src/features/pipeline/PipelinePage.jsx`, `pipelinePhases.js` | The steps of a run, in their phases |
-| `src/features/retrieval/RetrievalPage.jsx` | The index search |
