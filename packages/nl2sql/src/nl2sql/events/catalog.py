@@ -30,7 +30,7 @@ from typing import Any, Dict, FrozenSet, List, Literal, Optional, Type
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nl2sql.charts.spec import ColumnKind
+from nl2sql.charts import ColumnKind
 from nl2sql.config.models import HookPoint
 
 # How a run ended. ``needs_clarification``: the run asked which reading of the question was meant

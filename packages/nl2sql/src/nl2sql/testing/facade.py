@@ -3,8 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Iterable, List, Union
 
-from nl2sql.datasources.facade import DatasourcesAPI
-from nl2sql.datasources.models import DatasourceInfo
+from nl2sql.datasources import DatasourceInfo, DatasourcesAPI
 
 
 class StubDatasources(DatasourcesAPI):

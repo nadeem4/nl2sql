@@ -21,9 +21,8 @@ from nl2sql.events import publish
 from nl2sql.execution.artifacts.results import ResultSummary
 from nl2sql.hooks import hooks_of
 from nl2sql.hooks.runner import COST_HOOK
-from nl2sql.policies import UserContext
-from nl2sql.policies.scope import default_schema
-from nl2sql.curated.models import CuratedSqlError, VerifiedQuery, inspect_verified_sql
+from nl2sql.policies import UserContext, default_schema, take_record
+from nl2sql.curated import CuratedSqlError, VerifiedQuery, inspect_verified_sql
 from nl2sql.runtime import Runtime
 from nl2sql.execution.contracts import ExecutorRequest
 from nl2sql.execution.executor import SqlExecutorService
@@ -33,7 +32,6 @@ from nl2sql.pipeline.nodes.decomposer.schemas import CombineGroup, CombineInput,
 from nl2sql.pipeline.pinned import PinnedSource
 from nl2sql.pipeline.nodes.validator.schemas import ValidationCheck
 from nl2sql.pipeline.subgraphs.schemas import SubgraphOutput
-from nl2sql.policies.cost import take_record
 from nl2sql_sdk.capabilities import DatasourceCapability
 from nl2sql_sdk.models import Estimate
 

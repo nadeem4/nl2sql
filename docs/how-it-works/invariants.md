@@ -454,7 +454,8 @@ In the engine (`FEATURE_PACKAGES` names the feature packages and `NON_FEATURE_PA
 
 - One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class. The test checks the facade's location only: it fails on any `.py` file in an `api/` folder of the engine.
 - A feature that keeps state has a `store.py`, and calls run facade, service, store. Only a store calls the state layer (`.state.<method>`); `nl2sql/storage/`, which is the state layer, is exempt, apart from `storage/facade.py`. `pipeline/plan_cache.py` is the pipeline's store: it holds the state store as `_store`. The test does not see a state store held under another name. Schema snapshots, their versions and diffs are read and written by `schema/store.py` (`SnapshotStore`), which other features take from `nl2sql.schema`; the index build lock is `indexing/store.py` and the answer ratings are `feedback/store.py`.
-- A feature imports another feature only through that feature's `__init__`.
+- A feature is imported only through its `__init__`, by other features and by every other engine module (the pipeline, the runtime, `config/`, `events/`, `execution/`, `storage/`). The one exception is `public_api.py`, which takes the public API classes from `<feature>.facade`.
+- No engine module imports an underscore name from another package. A package here is a feature, another folder of the engine, a module at its root, or the SDK.
 - Shared code lives in a module named for what it is, never `util`, `utils`, `helper`, `helpers` or `misc`, and only once a second feature uses it. There is no `common/` or `services/` folder. The names and the two folders are tested; the second-feature condition is left to review.
 - Production code never imports `nl2sql.testing`.
 - REST routes, CLI commands and MCP tools import only the top-level `nl2sql` (see [Package boundaries](#package-boundaries-are-one-way)) and hold no logic: parse, one facade call, shape the answer. Only the import half is tested; review holds the rest.
@@ -466,7 +467,7 @@ In the web app (`nl2sql-ui/src/`):
 - Only an API client (`src/api/`, `src/shared/api/`, a feature's `api.js`) calls the network. A component, which is a `.jsx` file that is neither imported by `App.jsx` nor re-exported by a `features/<name>/index.js` that `App.jsx` imports, takes data and callbacks (`COMPONENTS_CALLING_A_CLIENT`).
 
 ### Enforcement Points
-- `test_a_facade_lives_in_its_feature_package`, `test_only_a_store_calls_the_state_layer`, `test_a_feature_imports_another_only_through_its_surface`, `test_shared_code_is_named_for_what_it_is` and `test_production_code_does_not_import_the_test_doubles` in `packages/nl2sql/tests/architecture/test_boundaries.py`
+- `test_a_facade_lives_in_its_feature_package`, `test_only_a_store_calls_the_state_layer`, `test_a_feature_is_imported_only_through_its_surface`, `test_no_underscore_name_crosses_a_package`, `test_shared_code_is_named_for_what_it_is` and `test_production_code_does_not_import_the_test_doubles` in `packages/nl2sql/tests/architecture/test_boundaries.py`
 - `nl2sql-ui/src/architecture.test.js`, run by `npm test`
 
 ### Failure Behavior

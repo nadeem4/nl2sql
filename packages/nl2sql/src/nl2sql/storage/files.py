@@ -40,7 +40,7 @@ class FilesTraces:
 
     def write_file(self, trace_id: str, document: dict) -> Path:
         """``write``, returning the file written: the run reports it as its ``trace_path``."""
-        from nl2sql.tracing.document import write_trace
+        from nl2sql.tracing import write_trace
 
         return write_trace({**document, "trace_id": trace_id}, self.directory)
 
@@ -50,7 +50,7 @@ class FilesTraces:
         Raises:
             ValueError: ``trace_id`` is not a plain token, or the file is not a trace.
         """
-        from nl2sql.tracing.document import find_trace, load_trace
+        from nl2sql.tracing import find_trace, load_trace
 
         path = find_trace(trace_id, self.directory)
         return load_trace(path) if path is not None else None

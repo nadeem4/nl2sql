@@ -110,7 +110,7 @@ class PlanCache:
         return question, sub_query.datasource_id, sub_query.schema_version
 
     def _digest(self, datasource_id: str) -> str:
-        from nl2sql.knowledge.merge import Knowledge
+        from nl2sql.knowledge import Knowledge
 
         return (self._knowledge if self._knowledge is not None else Knowledge()).digest(datasource_id)
 

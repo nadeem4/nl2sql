@@ -81,7 +81,7 @@ its test holds a named allow-list that may only shrink; fix the entry when you t
 
 1. **One package per feature: `nl2sql/<feature>/` owns its models, service, store and facade class.** A feature spread over folders cannot be changed or removed as one piece.
 2. **A feature that keeps state has a `store.py`; calls run facade, service, store; only a store calls the state layer (`.state.<method>`).** Rules in the service stay testable without storage, and a change of storage touches one file per feature.
-3. **A feature imports another feature only through that feature's `__init__`.** An import of another feature's internals makes every internal rename a cross-feature change.
+3. **A feature is imported only through its `__init__`, by every engine module; `public_api.py` also takes the API classes from `<feature>.facade`. No module imports an underscore name from another package.** An import of a feature's internals makes every internal rename a change outside it.
 4. **Shared code lives in a module named for what it is (`errors`, `events`, `ownership`), never `util`, `utils`, `helper`, `helpers` or `misc`, and only once a second feature uses it. No `common/` or `services/` folder.** A grab-bag folder grows without an owner.
 5. **Production code never imports `nl2sql.testing`.** Test doubles in the shipped engine blur what runs for users.
 6. **REST routes, CLI commands and MCP tools import only the top-level `nl2sql` and hold no logic: parse, one facade call, shape the answer.** Whatever a second caller would need is an engine method. Only the import half is machine-tested; the no-logic half is a review rule.

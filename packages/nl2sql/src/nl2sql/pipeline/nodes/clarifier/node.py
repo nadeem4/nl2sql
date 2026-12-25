@@ -89,7 +89,7 @@ class ClarifierNode:
     def _digest(self, datasource_id: str) -> str:
         if self._knowledge is not None:
             return self._knowledge.digest(datasource_id)
-        from nl2sql.knowledge.merge import knowledge_digest
+        from nl2sql.knowledge import knowledge_digest
         from nl2sql_sdk.knowledge import DatasourceKnowledge
 
         return knowledge_digest(DatasourceKnowledge())

@@ -28,9 +28,8 @@ from nl2sql.pipeline.pinned import PinnedRun, check_pinned, pinned_from_approval
 from nl2sql.pipeline.state import GraphState
 from nl2sql.pipeline.timing import NodeTimingCallback
 from nl2sql.llm.usage import TokenUsageCallback
-from nl2sql.tracing.recorder import TraceRecorder
+from nl2sql.tracing import TraceRecorder, write_run_trace
 from nl2sql.execution.artifacts.results import ResultOwner
-from nl2sql.tracing.trace import write_run_trace
 
 if TYPE_CHECKING:
     from nl2sql.approvals import Approval

@@ -3,6 +3,7 @@ import importlib
 
 _EXPORTS = {
     "nl2sql.chat.models": ("Conversation", "ToolStep"),
+    "nl2sql.chat.runner": ("build_chat_tools",),
     "nl2sql.chat.service": ("Conversations",),
     "nl2sql.chat.store": ("ConversationStore",),
 }

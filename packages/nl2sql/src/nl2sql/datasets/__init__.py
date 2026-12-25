@@ -25,10 +25,13 @@ WEBANALYTICS_DB_PATH = _HERE / "webanalytics.sqlite"
 DEMO_GLOSSARY_PATH = _HERE / "glossary.yaml"
 
 
+_DEMO = ("DEMO_CURATED", "DEMO_DATASOURCES", "DEMO_POLICIES", "DEMO_QUESTIONS_BY_DATASOURCE")
+
+
 def __getattr__(name):
-    if name == "DEMO_CURATED":
-        return importlib.import_module("nl2sql.datasets.demo").DEMO_CURATED
+    if name in _DEMO:
+        return getattr(importlib.import_module("nl2sql.datasets.demo"), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-__all__ = ["CHINOOK_DB_PATH", "SUPPORT_DB_PATH", "WEBANALYTICS_DB_PATH", "DEMO_GLOSSARY_PATH", "DEMO_CURATED"]
+__all__ = ["CHINOOK_DB_PATH", "SUPPORT_DB_PATH", "WEBANALYTICS_DB_PATH", "DEMO_GLOSSARY_PATH", *_DEMO]

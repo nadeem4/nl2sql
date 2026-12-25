@@ -34,7 +34,7 @@ from typing import Any, Callable, ClassVar, Dict, Iterator, List, Optional, Set,
 from uuid import uuid4
 
 from nl2sql.logger import get_logger
-from nl2sql.schema.fingerprint import generate_schema_fingerprint
+from nl2sql.schema import generate_schema_fingerprint
 from nl2sql.storage import NoKeys
 from nl2sql_sdk.schema import SchemaContract, SchemaDiff, SchemaMetadata, SchemaSnapshot
 from nl2sql_sdk.stores import Proposal, ProposalStatus

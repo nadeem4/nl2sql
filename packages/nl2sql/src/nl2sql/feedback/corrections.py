@@ -325,10 +325,10 @@ def _ran(ctx: Any, datasource_id: str, sql: str) -> Dict[str, Any]:
     """Run ``sql`` once, read-only, the first batch only: ``{ran, row_count, columns}``; refused on failure."""
     from nl2sql_sdk.contracts import AdapterRequest
 
-    from nl2sql.execution.executor.sql_executor import _frames
+    from nl2sql.execution.executor.sql_executor import adapter_frames
 
     request = AdapterRequest(plan_type="sql", payload={"sql": sql}, parameters={}, limits={})
-    frames = _frames(ctx.ds_registry.get_adapter(datasource_id), request, ctx.settings.results.fetch_batch_size)
+    frames = adapter_frames(ctx.ds_registry.get_adapter(datasource_id), request, ctx.settings.results.fetch_batch_size)
     try:
         frame = next(frames, None)
     except Exception as error:  # a driver error the adapter did not wrap: its text may hold a host or a password

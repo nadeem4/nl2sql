@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from nl2sql.tracing.facade import TracesAPI
     from nl2sql.policies import UserContext
     from nl2sql.policies.facade import ApiKeysAPI, PoliciesAPI
-    from nl2sql.clarify.models import ClarificationChoice
+    from nl2sql.clarify import ClarificationChoice
     from nl2sql.approvals import Approval
     from nl2sql.events.facade import EventsAPI
     from nl2sql.llm.facade import LLMAPI
@@ -283,7 +283,7 @@ class NL2SQL:
         """
         from nl2sql.llm.providers import LLM_AGENTS
         from nl2sql.pipeline.steps import describe_pipeline
-        from nl2sql.tracing.trace import engine_info
+        from nl2sql.tracing import engine_info
 
         try:
             # The steps name each agent as the nodes ask for it (``astplanner``).

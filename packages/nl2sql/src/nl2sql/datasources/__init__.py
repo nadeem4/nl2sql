@@ -3,8 +3,9 @@ import importlib
 
 # Loaded on first use, so ``from nl2sql import DatasourceInfo`` loads neither the config nor the registry.
 _EXPORTS = {
-    "nl2sql.datasources.registry": ("DatasourceRegistry",),
-    "nl2sql.datasources.models": ("DatasourceConfig", "ConnectionConfig", "matches_table"),
+    "nl2sql.datasources.facade": ("DatasourcesAPI",),
+    "nl2sql.datasources.registry": ("DatasourceRegistry", "close_adapter", "with_index_scope"),
+    "nl2sql.datasources.models": ("DatasourceConfig", "DatasourceInfo", "ConnectionConfig", "matches_table"),
     "nl2sql.datasources.protocols": ("DatasourceAdapter",),
     "nl2sql_sdk.contracts": ("AdapterRequest", "ResultFrame"),
     "nl2sql_sdk.capabilities": ("DatasourceCapability",),

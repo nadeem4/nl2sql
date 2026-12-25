@@ -21,7 +21,7 @@ from nl2sql.curated.models import CuratedSqlError, VerifiedQuery, check_curated_
 from nl2sql.policies import UserContext
 from nl2sql.runtime import Runtime
 from nl2sql.datasources import DatasourceRegistry
-from nl2sql.execution.executor.sql_executor import _frames as adapter_frames
+from nl2sql.execution.executor.sql_executor import adapter_frames
 
 NO_CURATED = "The config has no curated section, so there are no verified queries to check."
 

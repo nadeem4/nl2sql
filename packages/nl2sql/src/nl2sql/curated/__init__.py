@@ -10,9 +10,10 @@ import importlib
 
 _EXPORTS = {
     "nl2sql.curated.facade": ("CuratedAPI",),
-    "nl2sql.curated.file": ("curated_path", "file_sha256", "write_curated"),
+    "nl2sql.curated.file": ("curated_path", "file_sha256", "loaded_sha256", "write_curated"),
     "nl2sql.curated.models": ("CuratedDatasource", "CuratedSqlError", "ParamSpec", "VerifiedQuery",
-                              "check_curated_queries", "fill_question", "inspect_verified_sql"),
+                              "check_curated", "check_curated_queries",
+                              "fill_question", "inspect_verified_sql"),
 }
 _LAZY = {name: module for module, names in _EXPORTS.items() for name in names}
 

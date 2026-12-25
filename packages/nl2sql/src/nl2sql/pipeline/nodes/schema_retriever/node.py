@@ -11,11 +11,11 @@ if TYPE_CHECKING:
 from nl2sql.cancellation import RunCancelled
 from nl2sql.errors import ErrorCode, ErrorSeverity, PipelineError, RunWarning
 from nl2sql.logger import get_logger
-from nl2sql.knowledge.models import KnowledgeUsed, TermMatch
+from nl2sql.knowledge import KnowledgeUsed, TermMatch
 from nl2sql.limits import LimitReached
 from nl2sql.runtime import Runtime
 from nl2sql.schema import SnapshotStore
-from nl2sql.datasources.models import matches_table
+from nl2sql.datasources import matches_table
 from .join_path import connect
 from .schema import Table, Column
 from .selector import TableSelector, catalog_entry
@@ -54,9 +54,8 @@ def schema_knowledge(knowledge: Any, datasource_id: str, snapshot: SchemaSnapsho
     A glossary join is a relationship only between two tables the caller may
     read, with comparable types.
     """
-    from nl2sql.knowledge.merge import Knowledge
-    from nl2sql.knowledge.resolve import derived_roles, resolve_column, resolve_join, resolve_table
-    from nl2sql.knowledge.scope import denied_pattern, deny_names, mentions, visible_knowledge
+    from nl2sql.knowledge import (Knowledge, denied_pattern, deny_names, derived_roles, mentions, resolve_column,
+                                  resolve_join, resolve_table, visible_knowledge)
 
     knowledge = knowledge if knowledge is not None else Knowledge()
     also_denied = deny_names(scope)
@@ -220,7 +219,7 @@ class SchemaRetrieverNode:
         retrieved set, and ``_knowledge_used`` sends the same terms to the
         planner. None without knowledge or a snapshot, and for a pinned plan.
         """
-        from nl2sql.knowledge.match import match_terms
+        from nl2sql.knowledge import match_terms
 
         if knowledge is None or snapshot is None or getattr(state, "pinned_plan", None) is not None:
             return None
@@ -245,8 +244,7 @@ class SchemaRetrieverNode:
         pinned plan, which no prompt plans. The planner publishes
         ``knowledge.used`` when a prompt carries it (not on a plan-cache hit).
         """
-        from nl2sql.knowledge.match import rules_for
-        from nl2sql.knowledge.render import fit_business_context
+        from nl2sql.knowledge import fit_business_context, rules_for
 
         if knowledge is None or snapshot is None or terms is None:
             return None
@@ -722,7 +720,7 @@ class SchemaRetrieverNode:
     def _term_tables(term: TermMatch, snapshot: SchemaSnapshot, visible: Dict[str, Any],
                      key_of: Dict[str, str]) -> List[Tuple[str, Optional[str]]]:
         """The readable tables a matched term names, each with the column it names (or None), in order."""
-        from nl2sql.knowledge.resolve import resolve_column, resolve_table
+        from nl2sql.knowledge import resolve_column, resolve_table
 
         found: List[Tuple[str, Optional[str]]] = []
         for name in term.tables:
