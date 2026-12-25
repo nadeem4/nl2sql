@@ -1,7 +1,7 @@
 // The words and shapes of the Connect flow: what a test, an add and a save say, and which step is current.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError } from "../shared/api/http.js";
+import { ApiError } from "../../shared/api/http.js";
 import { buildConfig, describeAdd, describeTest, fieldErrors, stepStates } from "./flow.js";
 
 test("the config is the datasource's id, type and connection, with a description only when there is one", () => {

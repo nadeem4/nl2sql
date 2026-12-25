@@ -1,5 +1,5 @@
 /* ---------- evals: the run form and the report ----------
-   The run form is Connect's card; these are only the figures, the small tables and the failing cases. */
+   The run form is the shared card (shared/ui/fields.css); these are only the figures, the small tables and the failing cases. */
 
 .ev-report { display: grid; gap: var(--sp-4); }
 .ev-figures { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0; }

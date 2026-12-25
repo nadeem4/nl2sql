@@ -1,5 +1,5 @@
 // Connect: the datasource routes. Admin-only calls answer 403 to everyone else, and always on the hosted demo.
-import { request } from "../shared/api/http.js";
+import { request } from "../../shared/api/http.js";
 
 const id = (value) => encodeURIComponent(value);
 

@@ -7,7 +7,7 @@ import {
   acceptBody, acceptOutcome, changeLines, editableFields, evidenceLines, groupByKind, joinEnd, rejectBody, summaryOf,
 } from "./proposals.js";
 
-const term = JSON.parse(readFileSync(new URL("../api/fixtures/Proposal.json", import.meta.url), "utf8"));
+const term = JSON.parse(readFileSync(new URL("./fixtures/Proposal.json", import.meta.url), "utf8"));
 const join = {
   ...term, id: "p-2", kind: "join", origin: "profiler", target: "Track.AlbumId->Album.AlbumId",
   change: { from: "Track.AlbumId", to: "Album.AlbumId", cardinality: "many-to-one", notes: "Found by value overlap." },

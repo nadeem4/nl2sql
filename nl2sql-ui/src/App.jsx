@@ -25,9 +25,9 @@ const Approvals = lazy(() => import("./features/approvals/index.js"));
 
 const LAZY_PAGES = {
   dashboards: lazy(() => import("./features/dashboards/index.js")),
-  connect: lazy(() => import("./pages/Connect.jsx")),
-  knowledge: lazy(() => import("./pages/Knowledge.jsx")),
-  evals: lazy(() => import("./pages/Evals.jsx")),
+  connect: lazy(() => import("./features/connect/index.js")),
+  knowledge: lazy(() => import("./features/knowledge/index.js")),
+  evals: lazy(() => import("./features/evals/index.js")),
   trace: lazy(() => import("./app/Trace.jsx")),
 };
 

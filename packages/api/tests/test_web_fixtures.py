@@ -5,8 +5,9 @@ an eval ``Job`` (its result an ``EvalReport``) and ``/meta`` for a signed-in cal
 Each is a real response of this API, so a route change that makes one stale fails here, as ``openapi.json``'s test does.
 Rewrite them with ``python packages/api/tests/test_web_fixtures.py``. The ``Turn*`` files live in
 ``nl2sql-ui/src/features/chat/fixtures/``, the ``Dashboard*`` files in
-``nl2sql-ui/src/features/dashboards/fixtures/``, the ``Proposal``, ``DriftReport*`` and ``JobEval`` files in
-``nl2sql-ui/src/api/fixtures/``, the rest in ``nl2sql-ui/src/shared/api/fixtures/``.
+``nl2sql-ui/src/features/dashboards/fixtures/``, the ``Proposal`` and ``DriftReport*`` files in
+``nl2sql-ui/src/features/knowledge/fixtures/``, ``JobEval`` in ``nl2sql-ui/src/features/evals/fixtures/``, the rest in
+``nl2sql-ui/src/shared/api/fixtures/``.
 """
 import json
 import pathlib
@@ -211,12 +212,12 @@ FOLDERS = {
     "ChartLine.json": "shared/api/fixtures",
     "Dashboard.json": "features/dashboards/fixtures",
     "DashboardView.json": "features/dashboards/fixtures",
-    "DriftReport.json": "api/fixtures",
-    "DriftReportUnchanged.json": "api/fixtures",
+    "DriftReport.json": "features/knowledge/fixtures",
+    "DriftReportUnchanged.json": "features/knowledge/fixtures",
     "Job.json": "shared/api/fixtures",
-    "JobEval.json": "api/fixtures",
+    "JobEval.json": "features/evals/fixtures",
     "Meta.json": "shared/api/fixtures",
-    "Proposal.json": "api/fixtures",
+    "Proposal.json": "features/knowledge/fixtures",
     "QueryResult.json": "shared/api/fixtures",
     "ResultPage.json": "shared/api/fixtures",
     "Turn.json": "features/chat/fixtures",

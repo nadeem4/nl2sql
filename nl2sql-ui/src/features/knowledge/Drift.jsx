@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { checkDrift } from "../api/knowledge.js";
+import { checkDrift } from "./api.js";
 import { driftSummary, sortReports } from "./drift.js";
 
 // Has the live database moved since the index was built? One check across the datasources, then each report in words:

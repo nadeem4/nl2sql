@@ -42,7 +42,7 @@ const REPORT = {
 };
 
 test("the committed Job fixture's report reads, with no boards", () => {
-  const job = JSON.parse(readFileSync(new URL("../api/fixtures/JobEval.json", import.meta.url), "utf8"));
+  const job = JSON.parse(readFileSync(new URL("./fixtures/JobEval.json", import.meta.url), "utf8"));
   const view = reportView(job.result);
   assert.equal(view.mode, "plans");
   assert.deepEqual(view.boards, []);

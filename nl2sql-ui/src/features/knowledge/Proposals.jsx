@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { acceptProposals, rejectProposals } from "../api/knowledge.js";
+import { acceptProposals, rejectProposals } from "./api.js";
 import {
   acceptBody, acceptOutcome, changeLines, editableFields, evidenceLines, groupByKind, rejectBody, summaryOf,
 } from "./proposals.js";
